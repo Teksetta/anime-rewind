@@ -44,8 +44,15 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --pile-stagger: 170ms;
   --pile-drop: 760ms;
   --pile-out: 380ms;
-  /* how dark the soft shadow under the standing tape is (0 = none, 1 = full) */
-  --tape-shadow: .8;
+  /* 3D light and shading for the big tape and the season pile (the Tune panel's Copy values gives lines to paste here) */
+  --t3d-exposure:.92;            /* overall brightness (was 1.05) */
+  --t3d-key:1.2;                 /* main light, up and to the left (was 1.4) */
+  --t3d-key-angle:0;             /* swing the main light around the tape, in degrees */
+  --t3d-rim:.95;                 /* warm back light on the edges */
+  --t3d-fill:.85;                /* soft room light and reflections */
+  --t3d-gloss:.15;               /* plastic shine on the sleeve and cassette (0 = matte) */
+  --tape-shadow:.8;              /* how dark the soft shadow under the standing tape is (0 = none, 1 = full) */
+  --t3d-shadow-soft:1;           /* how wide and soft that shadow is */
   --tape-shift: .45;              /* resting tape sits this many sleeve widths right of centre (wide screens), clear of the season pile */
   --reveal-delay:350ms;
   /* fly-forward: click a tape on the shelf, it spins toward you and stops hard where the big tape sits */

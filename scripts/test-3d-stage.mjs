@@ -27,7 +27,7 @@ w.console.warn = (...a) => errs.push(a.join(' ')); w.addEventListener('error', e
 w.eval(out2.outputFiles[0].text);
 const st = w.document.getElementById('st'); let rest = null, gateOpen;
 const gate = new Promise(r => gateOpen = r);
-const ms = (n, d) => d, cssv = n => '';
+const ms = (n, d) => d, cssv = n => w.document.documentElement.style.getPropertyValue(n).trim();
 const t = { id: 'x', title: 'Cowboy Bebop', art: {}, seasons: 4 };
 const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: j === 2 ? .1 : 0, flip: j === 1 }));
 const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, onFail: () => errs.push('FELL BACK to flat') });
@@ -52,6 +52,11 @@ check(sh.sleeve > .3 && sh.tape > .2, `soft shadows sit under the sleeve and the
 check(sh.ext > 0 && sh.ext <= 240 && st.querySelector('.t3d-hit[role=button]') && !st.querySelector('canvas.t3d[role]'), 'the canvas runs past the stage for the swing, and clicks go to the stage, not the canvas');
 const restL = (rest.left - 100) * (400 + sh.ext) / 400; /* the stub gives every box 400px; the canvas really runs 400 + ext */
 check(sh.shift > 0 && restL >= sh.shift + 20, `the resting tape sits right of centre, clear of the season pile (moved ${sh.shift}px, sleeve starts ${Math.round(restL)}px in)`);
+const L0 = S._light();
+check(Math.abs(L0.exp - .92) < 1e-6 && Math.abs(L0.key - 1.2) < 1e-6, `the 3D tape starts a notch darker than before (brightness ${L0.exp}, main light ${L0.key})`);
+{ const cs = w.document.documentElement.style; cs.setProperty('--t3d-exposure', '.7'); cs.setProperty('--t3d-key', '.5'); cs.setProperty('--t3d-gloss', '.6'); w.dispatchEvent(new w.Event('ar-tune'));
+  const L1 = S._light(); check(Math.abs(L1.exp - .7) < 1e-6 && Math.abs(L1.key - .5) < 1e-6 && Math.abs(L1.gloss - .55) < 1e-6 && (L1.pileExp == null || Math.abs(L1.pileExp - .7) < 1e-6), 'the light sliders change the big tape and the season pile live');
+  ['--t3d-exposure', '--t3d-key', '--t3d-gloss'].forEach(k => cs.removeProperty(k)); w.dispatchEvent(new w.Event('ar-tune')); }
 const pl = S._pile();
 check(pl && pl.n === 3, 'a 4-season show gets a pile of 3 more tapes' + (pl ? ` (got ${pl.n})` : ''));
 if (pl && pl.n) {

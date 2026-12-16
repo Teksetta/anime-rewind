@@ -648,7 +648,10 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--fly-ms','Flight from the shelf (ms)',400,2500,10,900,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,2000,10,900,'Timing: try it with a click','ms']];
+    ['--fly-ms','Flight from the shelf (ms)',400,2500,10,900,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,2000,10,900,'Timing: try it with a click','ms'],
+    ['--t3d-exposure','Overall brightness',.4,1.6,.01,.92,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,1.2,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,0,'Light and shading (changes live)'],
+    ['--t3d-rim','Warm edge light',0,2.5,.01,.95,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.85,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.15,'Light and shading (changes live)'],
+    ['--tape-shadow','Shadow darkness',0,1.5,.01,.8,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,2.5,.01,1,'Light and shading (changes live)']];
   const U=k=>(S.find(x=>x[0]===k)||[])[7]||'';
   const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
   const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));

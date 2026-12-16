@@ -81,6 +81,23 @@ function paintLabel(c, base, banner, t) {
   const [X, Y, W, H] = R(UV.label, S); x.save(); x.translate(X + W, Y); x.rotate(Math.PI / 2); x.drawImage(L, 0, 0, H, W); x.restore();
 }
 
+/* ---------- light: one set of values for the big tape and the season pile. Defaults come from the theme
+   (--t3d-exposure and friends); the Tune panel changes them live (it fires 'ar-tune', and each stage reads them again). ---------- */
+export const LIGHT = { exposure: .92, key: 1.2, keyAngle: 0, rim: .95, fill: .85, gloss: .15, shadow: .8, soft: 1 };
+export const LIGHT_VARS = { exposure: '--t3d-exposure', key: '--t3d-key', keyAngle: '--t3d-key-angle', rim: '--t3d-rim', fill: '--t3d-fill', gloss: '--t3d-gloss', shadow: '--tape-shadow', soft: '--t3d-shadow-soft' };
+export function readLight(cssv) { if (!cssv) return; for (const k in LIGHT_VARS) { const v = parseFloat(cssv(LIGHT_VARS[k])); if (!isNaN(v)) LIGHT[k] = v; } }
+const KEYPOS = new THREE.Vector3(-.5, .7, .9), UPY = new THREE.Vector3(0, 1, 0);
+function lightRig(r, key, rim, root, after) {
+  return () => {
+    r.toneMappingExposure = LIGHT.exposure; key.intensity = LIGHT.key; rim.intensity = LIGHT.rim;
+    key.position.copy(KEYPOS).applyAxisAngle(UPY, THREE.MathUtils.degToRad(LIGHT.keyAngle));
+    root.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) { if (!m.isMeshStandardMaterial) continue;
+      const b = m.userData.lightBase || (m.userData.lightBase = { e: m.envMapIntensity, r: m.roughness });   /* kept on the material, so clones start from the same base */
+      m.envMapIntensity = b.e * LIGHT.fill; if (m.roughnessMap && b.r === 1) m.roughness = Math.max(.05, 1.15 - LIGHT.gloss); } });
+    if (after) after();
+  };
+}
+
 /* ---------- motion ---------- */
 const easeIn = k => k * k * k, easeOut = k => 1 - Math.pow(1 - k, 3);
 /* CSS-style cubic-bezier easing, shared with the fly-forward in app.js so both moves feel like one family */
@@ -145,6 +162,7 @@ function reelTexture(pack) {
 /* ---------- the stage ---------- */
 /* opts: motion, ms(name,def), cssv(name), base, sleeve, art(t) -> {cover, banner, coverUrl, bannerUrl}, onFail() */
 export function tape3DStage(stage, opts) {
+  readLight(opts.cssv);
   /* the canvas runs wider than the stage on the right (--t3d-ext) so the cassette can swing out over the details text;
      it takes no clicks, the hit area over the stage does */
   const cv = document.createElement('canvas'); cv.className = 't3d cold'; /* fades in once the model has drawn its first frame */ cv.setAttribute('aria-hidden', 'true');
@@ -172,15 +190,15 @@ export function tape3DStage(stage, opts) {
   function shadows() {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
-    const fy = -M.SH / 2 - M.ST * .02, sh = (parseFloat(opts.cssv('--tape-shadow')) || .8) * shK;
+    const fy = -M.SH / 2 - M.ST * .02, sh = LIGHT.shadow * shK, so = Math.max(.3, LIGHT.soft);
     const sx = M.sg ? M.sg.position.x : 0;
-    shSleeve.position.set(M.SW * .06 + sx, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45, M.ST * 5.5, 1); shSleeve.material.opacity = .7 * sh;
+    shSleeve.position.set(M.SW * .06 + sx, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45 * so, M.ST * 5.5 * so, 1); shSleeve.material.opacity = .7 * sh / Math.sqrt(so);
     /* the cassette: darker and tighter the closer its lowest edge is to the floor, and only once it is out of the sleeve */
     const p = M.piv.position, rz = M.piv.rotation.z, c = Math.abs(Math.cos(rz)), s = Math.abs(Math.sin(rz));
     const low = p.y - (c * M.CH + s * M.CW) / 2, gap = Math.max(0, low - fy), clear = smooth(.25, .7, (p.x - M.home.x - sx) / M.SW);
     const spread = 1 + gap / (M.SH * .35);
-    shTape.position.set(p.x + M.SW * .05, fy + M.ST * .01, p.z - M.ST * .2); shTape.scale.set((c * M.CW + s * M.CH) * 1.35 * spread, M.ST * 4.5 * spread, 1);
-    shTape.material.opacity = .65 * sh * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread;
+    shTape.position.set(p.x + M.SW * .05, fy + M.ST * .01, p.z - M.ST * .2); shTape.scale.set((c * M.CW + s * M.CH) * 1.35 * spread * so, M.ST * 4.5 * spread * so, 1);
+    shTape.material.opacity = .65 * sh * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread / Math.sqrt(so);
   }
   const YAW = .2;
   let M = null, cur = null, out = false, want = null, busy = null, anims = [], dirty = true, raf = 0, failed = false;
@@ -190,7 +208,7 @@ export function tape3DStage(stage, opts) {
   const restAt = () => { const n = k => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? null : v; }; return { x: n('--cas-rest-x'), y: n('--cas-rest-y') }; };
   const pathFor = m => cassettePath(m, M, restAt());
   /* the tuning panel moved the cassette's rest spot: refit and, if it's out and still, put it there */
-  const onTune = () => { if (!M) return; fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
+  const onTune = () => { readLight(opts.cssv); if (P && P.lit) P.lit(); if (!M) return; M.lit(); fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
   addEventListener('ar-tune', onTune);
   let sMax = Infinity;   /* how far left the sleeve may drift before it would leave the canvas (set in fit) */
   function pose(p) {
@@ -302,8 +320,9 @@ export function tape3DStage(stage, opts) {
       const pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
       pr.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pr.outputEncoding = THREE.sRGBEncoding; pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 1.05;
       const ps = new THREE.Scene(), g = new THREE.PMREMGenerator(pr); ps.environment = g.fromScene(new RoomEnvironment(), .04).texture; g.dispose();
-      ps.add(key.clone(), rim.clone());
+      const pk = key.clone(), pk2 = rim.clone(); ps.add(pk, pk2);
       P = { c, r: pr, scene: ps, cam: new THREE.PerspectiveCamera(22, 1, .01, 10), nx: -1, spot: null, dirty: true };
+      P.lit = lightRig(pr, pk, pk2, ps, () => { P.dirty = true; }); P.lit();
     } catch (e) { console.info('season pile off:', e.message); P = false; }
     return P;
   }
@@ -361,7 +380,7 @@ export function tape3DStage(stage, opts) {
         q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0))
           .multiply(new THREE.Quaternion().setFromAxisAngle(AZ, s.flip ? Math.PI : 0)).multiply(LAY) };  /* flip: turned over, spine still to the camera, title upside down */
       y += M.ST * 1.01;
-      pile.tapes.push(T); P.scene.add(T.g);
+      pile.tapes.push(T); P.scene.add(T.g); P.lit();
       /* slides in flat from off the left edge at its own height (no drop onto the others) and eases to a stop in its
          spot; the little extra turn it carries settles out as it stops */
       const place = f => {
@@ -443,6 +462,7 @@ export function tape3DStage(stage, opts) {
     const keepR = rig.rotation.clone(); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
     const cs = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()); rig.rotation.copy(keepR); rig.updateMatrixWorld(true);
     M = { CW: cs.x, CH: cs.y, reels, piv, sg, home, sleeve, gltf: a.gltf, off: model.position.clone(), SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
+    M.lit = lightRig(r, key, rim, scene, () => { dirty = true; }); M.lit();
     note.remove(); fit();
   }).catch(e => { failed = true; console.warn('3D tape unavailable, using the flat tape:', e.message); destroy(); opts.onFail && opts.onFail(); });
 
@@ -539,6 +559,7 @@ export function tape3DStage(stage, opts) {
     current: () => (want && want.t) || cur,
     landInfo,
     hasPile: () => P !== false,
+    _light: () => ({ exp: r.toneMappingExposure, key: key.intensity, gloss: M && M.mats[0].roughness, pileExp: P ? P.r.toneMappingExposure : null }),
     _shadows: () => ({ shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext }),
     _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
