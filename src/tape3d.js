@@ -198,6 +198,50 @@ export function tape3DStage(stage, opts) {
   const foot = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; ground.add(m); return m; };
   const shSleeve = foot(), shTape = foot();
+  /* the two shadows are drawn on their own flat canvas that sits in the details panel under the scrolling column, so the
+     tape can pass over the details text while its shadow stays behind the text (Eli, Dec 16). Each is one drawImage,
+     mapped onto the floor as the 3D camera sees it. With no panel or no 2D canvas, they stay in the 3D scene. */
+  const host = stage.closest('.dwrap'), scroller = host && host.querySelector('.dscroll');
+  let sc = null, s2 = null;
+  if (host) {
+    const c = document.createElement('canvas'); c.className = 't3d-shadow'; c.setAttribute('aria-hidden', 'true');
+    try { s2 = c.getContext('2d'); } catch (e) { s2 = null; }
+    if (s2) { sc = c; host.insertBefore(sc, scroller || null); ground.visible = false; }
+  }
+  const imgOf = t => {
+    if (t.userData.img) return t.userData.img;
+    const { data, width, height } = t.image, c = document.createElement('canvas'); c.width = width; c.height = height;
+    const x = c.getContext('2d'), id = x.createImageData(width, height); id.data.set(data); x.putImageData(id, 0, 0);
+    return (t.userData.img = c);
+  };
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+  function placeShade() {
+    if (!sc) return null;
+    const cr = cv.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    const st = sc.style; st.left = (cr.left - hr.left - host.clientLeft) + 'px'; st.top = (cr.top - hr.top - host.clientTop) + 'px';
+    st.width = cr.width + 'px'; st.height = cr.height + 'px';
+    return cr;
+  }
+  function shade2d() {
+    const cr = placeShade(); if (!cr) return;
+    const dpr = r.getPixelRatio(), W = Math.max(1, Math.round(cr.width * dpr)), H = Math.max(1, Math.round(cr.height * dpr));
+    if (sc.width !== W || sc.height !== H) { sc.width = W; sc.height = H; }
+    s2.setTransform(1, 0, 0, 1, 0, 0); s2.clearRect(0, 0, W, H);
+    if (!M) return;
+    ground.updateMatrixWorld(true);
+    const px = (v, m, x, y) => { v.set(x, y, 0).applyMatrix4(m.matrixWorld).project(cam); v.set((v.x + 1) / 2 * W, (1 - v.y) / 2 * H, 0); return v; };
+    for (const m of [shSleeve, shTape]) {
+      const a = m.material.opacity, t = m.material.map; if (!(a > .003) || !t) continue;
+      const img = imgOf(t), C = px(_a, m, 0, 0).clone();
+      const X = px(_b, m, .5, 0).sub(px(_c, m, -.5, 0)), Y = px(_b, m, 0, .5).sub(px(_c, m, 0, -.5));
+      s2.globalAlpha = Math.min(1, a);
+      s2.setTransform(X.x / img.width, X.y / img.width, Y.x / img.height, Y.y / img.height, C.x - X.x / 2 - Y.x / 2, C.y - X.y / 2 - Y.y / 2);
+      s2.drawImage(img, 0, 0);
+    }
+    s2.setTransform(1, 0, 0, 1, 0, 0); s2.globalAlpha = 1;
+  }
+  const onScroll = () => placeShade();
+  if (sc && scroller) scroller.addEventListener('scroll', onScroll, { passive: true });
   let shK = 1;   /* shadow strength: 0 while the tape is in the air on the fly-forward, back to 1 as it lands */
   /* the floor is the season pile's floor. Group Y lifts the big tape above it (the camera shifts, the pile's doesn't), so the
      shadow drops by the same amount and lands on that floor, softer and lighter the higher the tape floats */
@@ -327,7 +371,7 @@ export function tape3DStage(stage, opts) {
     const ky = motion ? YAW + px * .14 : YAW, kx = motion ? py * .07 : 0; rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(M.sleeve), z = b.max.z;
     const a = new THREE.Vector3(b.min.x, b.max.y, z).project(cam), c = new THREE.Vector3(b.max.x, b.min.y, z).project(cam);
-    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); dirty = false; cv.classList.remove('cold');
+    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); shade2d(); dirty = false; cv.classList.remove('cold');
     const cr = cv.getBoundingClientRect(), X = v => cr.left + (v.x + 1) / 2 * cr.width, Y = v => cr.top + (1 - v.y) / 2 * cr.height;
     return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
       perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2 + shift, originY: cr.top + cr.height / 2 };
@@ -528,7 +572,7 @@ export function tape3DStage(stage, opts) {
       const w = reelW * reelW * (3 - 2 * reelW) * reelSpeed * Math.PI * 2;
       for (const R of M.reels) R.spin.rotation.y -= w * R.rate * dt; dirty = true;
     }
-    if (M && dirty) { shadows(); r.render(scene, cam); dirty = false; if (cv.classList.contains('cold')) requestAnimationFrame(() => cv.classList.remove('cold')); }
+    if (M && dirty) { shadows(); r.render(scene, cam); shade2d(); dirty = false; if (cv.classList.contains('cold')) requestAnimationFrame(() => cv.classList.remove('cold')); }
     if (P && P.dirty) { P.r.render(P.scene, P.cam); P.dirty = false; }
   }
   raf = requestAnimationFrame(frame);
@@ -544,6 +588,7 @@ export function tape3DStage(stage, opts) {
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     [shSleeve, shTape].forEach(m => { if (m.material.map) m.material.map.dispose(); m.geometry.dispose(); m.material.dispose(); });
+    if (sc) { sc.remove(); if (scroller) scroller.removeEventListener('scroll', onScroll); }
     removeEventListener('ar-tune', onTune);
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); hit.remove(); note.remove(); stage.style.removeProperty('--t3d-ext'); stage.style.removeProperty('--t3d-extl');
   }
@@ -569,7 +614,7 @@ export function tape3DStage(stage, opts) {
     r.setSize(W, H, false); cam.setViewOffset(w, h, -(sr.left + shift), -sr.top + yoff, W, H); cam.updateProjectionMatrix();
     const put = (x, y, k, ry, rx) => { rig.scale.setScalar(k); rig.position.set((x - rc.x) / ppu, -(y - rc.y) / ppu, 0); rig.rotation.set(rx * D2R, ry, 0); rig.updateMatrixWorld(true); dirty = true; };
     const k0 = s.h / restH, ry0 = (s.ry || 0) * D2R, lift = { x: s.cx, y: s.cy - 8, k: k0 * 1.06, ry: ry0 - 14 * D2R, rx: 5 };
-    put(s.cx, s.cy, k0, ry0, s.rx || 0); shadows(); r.render(scene, cam); dirty = false;
+    put(s.cx, s.cy, k0, ry0, s.rx || 0); shadows(); r.render(scene, cam); shade2d(); dirty = false;
     if (o.onLaunch) o.onLaunch();
     const spins = Math.max(0, Math.round(o.spins == null ? 2 : o.spins)), end = YAW + spins * Math.PI * 2, hit = .84;
     const dist = Math.hypot(rc.x - lift.x, rc.y - lift.y), arc = Math.max(70, dist * .32);
@@ -580,7 +625,7 @@ export function tape3DStage(stage, opts) {
       rig.scale.setScalar(1); rig.position.set(0, 0, 0); rig.rotation.set(motion ? py * .07 : 0, YAW, 0); shK = 1;
       if (o.onLand) o.onLand();
       cv.style.cssText = ''; if (back && back.parentNode === stage) stage.insertBefore(cv, back); else stage.prepend(cv);
-      flying = false; fit(); shadows(); r.render(scene, cam); dirty = false;
+      flying = false; fit(); shadows(); r.render(scene, cam); shade2d(); dirty = false;
     };
     return tween(o.windup != null ? o.windup : 160, f => { const k = upE(f);
         put(s.cx, s.cy + (lift.y - s.cy) * k, k0 + (lift.k - k0) * k, ry0 + (lift.ry - ry0) * k, (s.rx || 0) + (lift.rx - (s.rx || 0)) * k); })

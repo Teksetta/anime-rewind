@@ -8,7 +8,9 @@ body.lights-on #neon.home{display:none!important}   /* three sets display:block 
 body.neon-live.lights-off #home{color:transparent;text-shadow:none;animation:none}
 /* in the dark the #home button is the slot for the one-line "Anime REWIND" lockup: as tall as --lockup-h, as wide as
    the lettering, and never so wide that it crowds out search and the switches on the right */
-body.neon-live.lights-off #home{height:var(--lockup-h);width:calc(var(--lockup-h) * var(--lockup-ratio,10.7));max-width:calc(100% - 210px);overflow:hidden;flex:none}
+body.neon-live.lights-off #home{height:var(--lockup-h);width:calc(var(--lockup-h) * var(--lockup-ratio,10.7));max-width:calc(100% - 210px);overflow:hidden;flex:none;margin-left:calc(var(--lockup-left,16px) - max(4vw,16px))}
+/* in the bar, the glow and haze fade out before the canvas edge instead of stopping in a line */
+#neon.home{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent),linear-gradient(#0000,#000 30%,#000 70%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent),linear-gradient(#0000,#000 30%,#000 70%,#0000);mask-composite:intersect}
 @media(max-width:760px){body.neon-live.lights-off #home{max-width:calc(100% - 116px)}}
 /* the load-in plays on the prototype's black, then clears to the page */
 #intro.neon{background-color:#050407}

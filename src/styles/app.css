@@ -9,7 +9,8 @@ button{cursor:pointer}
 #wall.frozen{filter:blur(10px) brightness(.42) saturate(.8)}
 body.lights-on #wall.frozen{filter:blur(10px) brightness(1.05) saturate(.5) opacity(.45)}
 .nogl #wall{display:none}
-.top{position:relative;flex:none;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px max(4vw,16px);background:var(--bar,var(--solid));border-bottom:1px solid var(--line)}
+.top{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:14px max(4vw,16px);background:color-mix(in srgb,var(--bar,var(--solid)) var(--bar-alpha,86%),transparent);backdrop-filter:blur(var(--bar-blur,16px)) saturate(1.2);-webkit-backdrop-filter:blur(var(--bar-blur,16px)) saturate(1.2);border-bottom:1px solid var(--line)}
+/* the bar floats over the page, so each scroller starts below it and its content rolls under the blur (--top-h is set by app.js) */
 .sign{font:400 clamp(22px,3.4vw,34px)/1 var(--font-sign);letter-spacing:.04em;color:var(--neon);text-decoration:none;white-space:nowrap;background:none;border:0;padding:0}
 body.lights-off .sign{text-shadow:0 0 6px var(--neon),0 0 18px var(--neon),0 0 42px #ff2d95;animation:buzz 7s infinite}
 body.lights-on .sign{color:transparent;-webkit-text-stroke:1px #a89f91}
@@ -21,6 +22,8 @@ body.lights-on .sign{color:transparent;-webkit-text-stroke:1px #a89f91}
 .icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .icon-btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 main{position:relative;z-index:2;flex:1;min-height:0}
+.stagec,#results{padding-top:calc(var(--top-h,72px) + 4px)!important}
+.rail{top:calc(var(--top-h,72px) + 4px)!important}
 .view{display:none}
 .view.on{display:block}
 .stagec.on{display:grid}
@@ -295,6 +298,9 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 /* seasons: a pile of extra tapes off the left edge, half on screen. The 3D stage draws real tapes on .t3d-pile;
    the flat .pile below stands in when there is no 3D (app.js pileCtl). Timings: --pile-* in theme.css */
 .stage .t3d-pile{position:absolute;top:0;z-index:0;pointer-events:none;display:block}
+/* the big tape's shadow, under the details text (tape3d.js draws it; it follows the tape canvas and hides with it) */
+.t3d-shadow{position:absolute;z-index:0;pointer-events:none;display:block;transition:opacity var(--fly-handoff,520ms) cubic-bezier(.4,0,.2,1)}
+.dwrap:has(.stage.landing) .t3d-shadow,.dwrap:has(.t3d.cold) .t3d-shadow{opacity:0}
 @media (max-width:760px){.stage .t3d-pile{display:none}}
 .stage>.pile{position:absolute;top:0;bottom:0;left:var(--pl,0px);width:var(--pw,100%);z-index:0;pointer-events:none}
 .stage .t3d,.stage>.case{z-index:1}

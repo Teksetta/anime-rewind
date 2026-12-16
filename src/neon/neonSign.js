@@ -347,6 +347,7 @@ const raw = {};
 for (const [k, url] of Object.entries(SOUNDS)){
   fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { raw[k] = b; if (ac) decodeOne(k); }).catch(() => {});
 }
+setTimeout(() => prime(), 0);
 function decodeOne(k){
   const b = raw[k]; if (!b) return; raw[k] = null;
   ac.decodeAudioData(b).then(d => { bufs[k] = d; if (k === 'hum') startHum(); }).catch(() => {});
@@ -356,17 +357,22 @@ function startHum(){
   const src = ac.createBufferSource(); src.buffer = bufs.hum; src.loop = true;
   src.connect(hum); src.start();
 }
+// the audio context is made (paused) and the sounds decoded as soon as they arrive, so the very first pull already has
+// its real clink; the browser only lets it play once the visitor has clicked or pressed a key, which the pull itself is
+function prime(){
+  if (!soundOn || ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    hum = ac.createGain(); hum.gain.value = 0; hum.connect(ac.destination);
+    decodeAll();
+  } catch(e){ ac = null; }
+}
 function audio(){
   if (!gestured && navigator.userActivation?.hasBeenActive) gestured = true;   // a click before this loaded counts too
-  if (!soundOn || !gestured) return null;
-  try {
-    if (!ac){
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      hum = ac.createGain(); hum.gain.value = 0; hum.connect(ac.destination);
-      decodeAll();
-    }
-    if (ac.state === 'suspended') ac.resume();
-  } catch(e){ ac = null; }
+  if (!soundOn) return null;
+  prime();
+  if (!ac || !gestured) return null;
+  try { if (ac.state === 'suspended') ac.resume(); } catch(e){}
   return ac;
 }
 function play(name, gain, offset = 0, when = 0, dur = undefined){
@@ -489,7 +495,7 @@ function setLockup(on){         // on: "Anime" and "REWIND" side by side; off: s
   lineP.scale.setScalar(on ? lockK : 1);
   lineC.position.set(on ? lockC.x : 0, on ? lockC.y : 0, 0);
   switchBox.visible = chain.visible = !on;    // the pull chain belongs to the title screen, not the bar
-  for (const f of fogs) f.scale.set(on ? 1.35 : 1, on ? 0.5 : 1, 1);
+  for (const f of fogs) f.scale.set(on ? 1.3 : 1, on ? 0.3 : 1, 1);
 }
 // the slot in the top bar: the #home button is sized by CSS to the lockup (height --lockup-h, width from the
 // lockup's ratio, capped so search and the switches keep their room); the lettering fills it
@@ -520,11 +526,11 @@ function frame(){
 function homeRect(ppw){
   const bar = barSlot();
   const cx = innerWidth/2 + corner.x*ppw, cy = innerHeight/2 - corner.y*ppw, k = corner.s*ppw;
-  let x1 = cx + HW/2*k + 28, y0 = cy - 40, y1 = cy + 40;
+  let x1 = cx + HW/2*k + 110, y0 = cy - 40, y1 = cy + 40;
   if (bar){
     const {hr, tr} = bar, sf = D.getElementById('searchForm'), sr = sf && sf.getBoundingClientRect();
-    y0 = tr.top; y1 = Math.min(tr.bottom, hr.bottom + (hr.top - tr.top));
-    if (sr && sr.width && sr.left > hr.right && sr.top < hr.bottom && sr.bottom > hr.top) x1 = Math.min(x1, sr.left - 4);
+    y0 = tr.top; y1 = Math.min(tr.bottom, hr.bottom + (hr.top - tr.top)); const c = (y0 + y1)/2, hh = Math.max(y1 - y0, hr.height*3)/2; y0 = c - hh; y1 = c + hh;
+    if (sr && sr.width && sr.left > hr.right && sr.top < hr.bottom && sr.bottom > hr.top) x1 = Math.min(x1, sr.left + 40);
   }
   const x0 = 0, X1 = Math.min(innerWidth, Math.ceil(x1)), Y0 = Math.max(0, Math.floor(y0)), Y1 = Math.min(innerHeight, Math.ceil(y1));
   return {x:x0, y:Y0, w:Math.max(1, X1-x0), h:Math.max(1, Y1-Y0)};

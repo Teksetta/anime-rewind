@@ -114,7 +114,7 @@ const ytId=u=>{const m=String(u||'').match(/(?:youtube(?:-nocookie)?\.com\/(?:wa
 function watchNote(t){return SAMPLE?'sample':t.watchSource==='tmdb'?'JustWatch, '+(CATALOG.region||'US'):'from AniList'}
 
 /* ---------- sound (off until asked) ---------- */
-let AC=null,soundOn=store.get('sound',false);
+let AC=null,soundOn=store.get('sound2',CONFIG.soundOn!==false);   /* on by default for the neon sign's sounds (Eli, Dec 16); the button still turns it off and remembers */
 function sfx(kind){if(!soundOn)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.connect(g);g.connect(AC.destination);
   if(kind==='tick'){o.type='square';o.frequency.setValueAtTime(880,n);g.gain.setValueAtTime(.05,n);g.gain.exponentialRampToValueAtTime(.001,n+.06);o.start(n);o.stop(n+.07)}
   else{o.type='triangle';o.frequency.setValueAtTime(160,n);o.frequency.exponentialRampToValueAtTime(60,n+.18);g.gain.setValueAtTime(.18,n);g.gain.exponentialRampToValueAtTime(.001,n+.22);o.start(n);o.stop(n+.25)}}catch(e){}}
@@ -567,7 +567,7 @@ function openDetail(list,i,fromImg,flyFrom){
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
     mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
-    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
+    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
   requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
@@ -592,10 +592,11 @@ function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur
 /* ---------- global wiring ---------- */
 const pop=b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
 function setLights(on){document.body.classList.toggle('lights-on',on);document.body.classList.toggle('lights-off',!on);const b=$('#lightsBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn the lights off':'Turn the lights on');store.set('lights',on);wall.fog()}
-function setSound(on){soundOn=on;store.set('sound',on);const b=$('#soundBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')}
+function setSound(on){soundOn=on;store.set('sound2',on);const b=$('#soundBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')}
 $('#lightsBtn').onclick=()=>{setLights(!document.body.classList.contains('lights-on'));pop($('#lightsBtn'))};
 $('#soundBtn').onclick=()=>{setSound(!soundOn);pop($('#soundBtn'));sfx('tick')};
 setSound(soundOn);
+{const top=$('header.top'),setH=()=>document.documentElement.style.setProperty('--top-h',top.offsetHeight+'px');setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(top)}
 $('#q').addEventListener('focus',()=>document.body.classList.remove('point-search'));
 $('#home').onclick=()=>{while(stack.length)closeTop(false);query='';$('#q').value='';store.get('answers')?showWelcome():startQuiz()};
 $('#searchForm').onsubmit=e=>{e.preventDefault();query=$('#q').value;if(!$('#results').classList.contains('on')){wall.freeze();showResults(true)}else{computeList();renderGrid(true)}};
@@ -648,7 +649,7 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',16,64,1,38,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
     ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
     ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
     ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];
