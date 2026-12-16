@@ -53,6 +53,7 @@ check(sh.pad > 0 && Math.abs(sh.sx - sh.sgx) < sh.pad, `the sleeve's shadow sits
 { const R = w.document.documentElement.style; R.setProperty('--tape-group-y', '.2'); w.dispatchEvent(new w.Event('ar-tune'));
   const sh = S._shadows();
   check(sh.lift > 0 && Math.abs(sh.sy - (sh.floor - sh.lift)) < sh.lift * .2, `a lifted tape casts its shadow down on the season pile's floor (lift ${sh.lift.toFixed(3)}, shadow ${(sh.sy - sh.floor).toFixed(3)})`);
+  check(sh.tape > .2 && sh.tape <= sh.sleeve + 1e-6 && sh.tape > sh.sleeve * .5, `the slid-out cassette casts its own shadow on that floor too, as dark as the sleeve's once clear (${sh.tape.toFixed(2)} vs ${sh.sleeve.toFixed(2)})`);
   R.removeProperty('--tape-group-y'); w.dispatchEvent(new w.Event('ar-tune')); }
 check(sh.ext > 0 && sh.ext <= 240 && st.querySelector('.t3d-hit[role=button]') && !st.querySelector('canvas.t3d[role]'), 'the canvas runs past the stage for the swing, and clicks go to the stage, not the canvas');
 const restL = (rest.left - 100) * (400 + sh.ext + sh.extl) / 400 - sh.extl; /* the stub gives every box 400px; the canvas really runs extl + 400 + ext, starting extl left of the stage */

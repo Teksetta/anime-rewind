@@ -189,8 +189,8 @@ export function tape3DStage(stage, opts) {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = Math.abs(((i + .5) / W * 2 - 1) * (hw + pad)), z = Math.abs(((j + .5) / H * 2 - 1) * (hd + pad));
       const qx = x - (hw - rad), qz = z - (hd - rad), d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - rad;
-      let v; if (d <= 0) v = .9 + .1 * Math.min(1, -d / (hd * .8));
-      else { const t = Math.min(1, d / pad), e = 1 - t * t * (3 - 2 * t); v = (.62 * Math.exp(-d / (pad * .14)) + .38 * Math.exp(-d / (pad * .4))) * e; }
+      let v; if (d <= 0) v = .82 + .18 * Math.min(1, -d / (hd * .9));
+      else { const t = Math.min(1, d / pad), e = 1 - t * t * (3 - 2 * t); v = .82 * (.5 * Math.exp(-d / (pad * .2)) + .5 * Math.exp(-d / (pad * .55))) * e; }
       const k = (j * W + i) * 4; a[k] = a[k + 1] = a[k + 2] = 0; a[k + 3] = Math.round(255 * Math.min(1, v));
     }
     const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -202,12 +202,12 @@ export function tape3DStage(stage, opts) {
   /* the floor is the season pile's floor. Group Y lifts the big tape above it (the camera shifts, the pile's doesn't), so the
      shadow drops by the same amount and lands on that floor, softer and lighter the higher the tape floats */
   const lift = () => M ? Math.max(0, M.SH * grp('--tape-group-y')) : 0;
-  const shPad = () => M ? M.SW * .055 * Math.max(.3, LIGHT.soft) + lift() * .45 : 0;   /* how far the sleeve's shadow reaches past its edge, in model units */
+  const shPad = () => M ? M.SW * .075 * Math.max(.3, LIGHT.soft) + lift() * .7 : 0;   /* how far the sleeve's shadow reaches past its edge, in model units */
   let shKey = '';
   function shapeShadows() {
     const pad = shPad(), k = [M.SW, M.ST, pad].map(v => v.toFixed(4)).join();
     if (k === shKey) return; shKey = k;
-    const cp = M.CT * .9 + pad * .6;
+    const cp = M.CT * 1.2 + pad * .8;
     for (const [m, hw, hd, pd] of [[shSleeve, M.SW / 2, M.ST / 2, pad], [shTape, M.CW / 2, M.CT / 2, cp]]) {
       if (m.material.map) m.material.map.dispose(); m.material.map = footTex(hw, hd, pd, Math.min(hd, hw) * .45); m.material.needsUpdate = true;
       m.userData.w = 2 * (hw + pd); m.userData.d = 2 * (hd + pd);
@@ -221,13 +221,13 @@ export function tape3DStage(stage, opts) {
     const sx = M.sg ? M.sg.position.x : 0;
     /* right under the sleeve's bottom edge, nudged a hair away from the key light */
     shSleeve.position.set(sx + M.SW * .012, fy, -M.ST * .08); shSleeve.scale.set(shSleeve.userData.w, shSleeve.userData.d, 1);
-    shSleeve.material.opacity = Math.min(1, .52 * sh);
+    shSleeve.material.opacity = Math.min(1, .55 * sh);
     /* the cassette: its own footprint, darker and tighter the closer its lowest edge is to the floor, and only once it is out of the sleeve */
     const p = M.piv.position, rz = M.piv.rotation.z, c = Math.abs(Math.cos(rz)), s = Math.abs(Math.sin(rz));
     const low = p.y - (c * M.CH + s * M.CW) / 2, gap = Math.max(0, low - fy), clear = smooth(.25, .7, (p.x - M.home.x - sx) / M.SW);
-    const spread = 1 + gap / (M.SH * .35), wide = (c * M.CW + s * M.CH) / M.CW;
+    const spread = 1 + Math.max(0, gap - up) / (M.SH * 1.2), wide = (c * M.CW + s * M.CH) / M.CW;
     shTape.position.set(p.x + M.SW * .01, fy + M.ST * .005, p.z - M.ST * .05); shTape.scale.set(shTape.userData.w * wide * spread, shTape.userData.d * spread, 1);
-    shTape.material.opacity = Math.min(1, .5 * sh) * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread;
+    shTape.material.opacity = shSleeve.material.opacity * clear;   /* its own shadow on the pile's floor, as dark as the sleeve's (Eli: same value); only wider the higher it rides */
   }
   const YAW = .2;
   let M = null, cur = null, out = false, want = null, busy = null, anims = [], dirty = true, raf = 0, failed = false;

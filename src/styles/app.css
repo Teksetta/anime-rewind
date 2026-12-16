@@ -166,7 +166,10 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .pin .ptitle{font-weight:700;text-align:center;font-size:15px;color:var(--muted);min-height:24px}
 .pin .tip{font-size:13px;color:var(--muted);text-align:center}
 .rows{padding:10px clamp(16px,3vw,36px) 40vh}
-.row{padding:28px 0 46px;border-bottom:1px solid var(--line)}
+.row{padding:28px 0 calc(var(--row-space,160px) / 2);border-bottom:1px solid var(--line)}
+/* breathing room between one show's buttons and the next show: the divider sits halfway */
+.row+.row{padding-top:calc(var(--row-space,160px) / 2)}
+@media (max-width:760px){.row{padding-bottom:calc(min(var(--row-space,160px),104px) / 2)}.row+.row{padding-top:calc(min(var(--row-space,160px),104px) / 2)}}
 .hero{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(135deg,var(--a),var(--b));isolation:isolate}
 .hero .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block;transform-origin:62% 45%;transition:opacity 1.2s ease}
 .hero.kb .still{animation:kb var(--hero-pan) ease-in-out infinite alternate}
