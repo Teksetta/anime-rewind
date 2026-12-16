@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, sleeveShot, SHOT, LIGHT, LIGHT_VARS, readLight, setLight } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier } from './tape3d.js';
 
 function webglOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 
@@ -261,7 +261,6 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
 function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
   $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy"></span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
   $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));
-  shootTiles($('#grid'),b=>LIST[+b.dataset.i]);
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
@@ -335,17 +334,6 @@ function tapeStage(stage){
 const HI={};
 const art3d=t=>HI[t.id]||(HI[t.id]={cover:drawCover(t,780,1404),banner:drawCover(t,900,420,false),coverUrl:t.art.cover||null,bannerUrl:t.art.banner||t.art.cover||null});
 const use3dTape=()=>CONFIG.vhs3d!==false&&realGL();
-/* gallery tiles drawn once from the real 3D sleeve (spine edge, sheen, shading) and shown as plain images.
-   The flat cover stays where WebGL is off, or where the cover's image host won't let it be drawn. */
-const SHOTS={};
-const loadCors=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('cover blocked'));i.src=u});
-const shotFor=t=>SHOTS[t.id]||(SHOTS[t.id]=(t.art.cover?loadCors(t.art.cover):Promise.resolve(ART[t.id].cover)).then(c=>sleeveShot(t,c,{base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve})));
-function shootTiles(box,pick){if(!box||CONFIG.tileShots===false||!use3dTape())return;
-  const go=()=>box.querySelectorAll('.tape:not(.shot)').forEach(b=>{const t=pick(b),im=b.querySelector('img');if(!t||!im)return;
-    shotFor(t).then(u=>{if(!im.isConnected)return;const k=SHOT.box;if(k)for(const s of 'lrtb')box.style.setProperty('--shot-'+s,(k[s]*100).toFixed(2)+'%');
-      im.src=u;b.classList.add('shot')}).catch(()=>{})});
-  (window.requestIdleCallback||(f=>setTimeout(f,60)))(go,{timeout:1200})}
-
 function tapeStageAuto(stage){
   if(!use3dTape())return tapeStage(stage);
   let impl;
@@ -426,8 +414,7 @@ function flyForward(tile,t){
     await Promise.race([rested,wait(4000)]);if(dead)return;  /* the first click can land before the 3D tape has loaded */
     ctx.stage.classList.remove('landing');slv.style.visibility='';
     await new Promise(r=>requestAnimationFrame(()=>r()));
-    /* a real cross-fade: the 3D tape fades up (CSS) while the stand-in fades out over the same time and curve */
-    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',520),easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});
+    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',160),easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
     ov.remove();doneFn()}
   return{landed,
     rest(i){if(i)info=i;restFn()},
@@ -456,11 +443,7 @@ function landingFx(rect){const list=[].concat(CONFIG.landingFx||[]).filter(Boole
    tapes in all (counting the big one); the label carries the real number. The 3D stage draws the pile with real tapes;
    the flat stand-in below is only for browsers without 3D. ---------- */
 function pileShape(t){const n=Math.max(1,t.seasons|0),R=rng(hash(t.id)),k=Math.min(n,CONFIG.pileMax||5)-1,messy=n>=4,out=[];
-  /* stable per show (seeded by its id): left/right (tape lengths), front/back (sleeve widths), a turn, and once there are
-     two or more extra tapes, one of them lying upside down */
-  const flip=k>=2?Math.floor(R()*k):-1;
-  for(let j=0;j<k;j++){const side=j%2?1:-1;
-    out.push({dx:side*(messy?.03:.015)+(R()-.5)*(messy?.2:.08),dz:(R()-.5)*(messy?.3:.14),yaw:side*(messy?2:1)+(R()-.5)*(messy?22:9),flip:j===flip})}
+  for(let j=0;j<k;j++)out.push({dx:(R()-.5)*(messy?.16:.05)+(messy?0:(j%2?.015:-.015)),yaw:(R()-.5)*(messy?14:4),dz:(R()-.5)*(messy?.08:.03)});
   return out}
 function pileCtl(box,label,owns){let id=null;
   return{show(t,o={}){if(!box||t.id===id)return;id=t.id;const n=Math.max(1,t.seasons|0);
@@ -469,7 +452,7 @@ function pileCtl(box,label,owns){let id=null;
     const stage=box.parentElement,sr=stage.getBoundingClientRect(),ed=(box.closest('.dscroll')||document.body).getBoundingClientRect().left,off=Math.min(0,ed-sr.left);
     box.style.setProperty('--pl',off+'px');box.style.setProperty('--pw',(stage.clientWidth-off)+'px');box.style.setProperty('--tw',Math.round(Math.min(stage.clientHeight*.62,stage.clientWidth*.9))+'px');
     const lead=(o.gate?ms('--fly-reveal-delay',120):ms('--reveal-delay',350))+ms('--pile-lead',250),stag=ms('--pile-stagger',170);
-    box.innerHTML=shape.map((p,j)=>`<span class="ptape" style="--x:${(p.dx*100).toFixed(1)}%;--y:${j};--r:${(p.yaw*.35+(p.flip?180:0)).toFixed(1)}deg;--a:${pal[j%2]};--b:${pal[2]};--d:${lead+j*stag}ms"><b>${esc(t.title)}</b><i>${j+2}</i></span>`).join('');
+    box.innerHTML=shape.map((p,j)=>`<span class="ptape" style="--x:${(p.dx*100).toFixed(1)}%;--y:${j};--r:${(p.yaw*.35).toFixed(1)}deg;--a:${pal[j%2]};--b:${pal[2]};--d:${lead+j*stag}ms"><b>${esc(t.title)}</b><i>${j+2}</i></span>`).join('');
     box.classList.toggle('on',shape.length>0);box.classList.remove('drop');if(MOTION&&!o.instant&&shape.length){void box.offsetWidth;box.classList.add('drop')}}}}
 
 /* ---------- hero header: still banner, then a muted looping trailer when there is one ---------- */
@@ -558,7 +541,7 @@ function openDetail(list,i,fromImg,flyFrom){
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
     mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
-    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))});shootTiles(box,b=>byId[b.dataset.id])});
+    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
   requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap')});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
@@ -619,30 +602,6 @@ function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;l
     .add(glide,'+='+Math.max(.1,S('--intro-flicker',1200)-.8));
 })}
 
-/* ---------- lighting panel (dev and preview builds only: npm run dev, or a build with VITE_TUNING=1) ----------
-   Sliders change the 3D light live. Copy values gives theme lines to paste into src/styles/theme.css. */
-const TUNE=(()=>{try{const e=import.meta.env;return !!(e&&(e.DEV||e.VITE_TUNING==='1'))}catch(e){return false}})();
-function tunePanel(){
-  readLight(cssv);const theme={...LIGHT};
-  try{const saved=JSON.parse(localStorage.getItem('ar-light')||'null');if(saved)setLight(saved)}catch(e){}
-  const S=[['exposure','Brightness',.4,1.6,.01],['key','Main light',0,3,.05],['keyAngle','Main light angle',-90,90,1],['rim','Edge light',0,3,.05],
-    ['fill','Room light',0,2,.05],['gloss','Shine',0,.9,.01],['shadow','Shadow darkness',0,1.5,.05],['soft','Shadow softness',.5,2,.05]];
-  const btn=document.createElement('button');btn.className='tune-btn';btn.type='button';btn.textContent='Lighting';btn.setAttribute('aria-expanded','false');
-  const box=document.createElement('div');box.className='tune';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Lighting');
-  box.innerHTML=`<p class="th">Lighting <small>preview only</small></p>${S.map(([k,l,lo,hi,st])=>`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')}<div class="tb"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button></div><textarea readonly hidden></textarea>`;
-  const sync=()=>box.querySelectorAll('input[data-k]').forEach(i=>{i.value=LIGHT[i.dataset.k];box.querySelector(`b[data-v="${i.dataset.k}"]`).textContent=(+LIGHT[i.dataset.k]).toFixed(i.step<1?2:0)});
-  box.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;setLight({[k]:+e.target.value});sync();try{localStorage.setItem('ar-light',JSON.stringify(LIGHT))}catch(_){}});
-  const lines=()=>Object.keys(LIGHT_VARS).map(k=>`  ${LIGHT_VARS[k]}: ${+(+LIGHT[k]).toFixed(2)};`).join('\n');
-  box.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
-    if(a==='reset'){setLight(theme);try{localStorage.removeItem('ar-light')}catch(_){}sync();return}
-    const txt=lines(),ta=box.querySelector('textarea'),b=e.target;
-    try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(_){ta.hidden=false;ta.value=txt;ta.select();b.textContent='Select and copy below'}
-    setTimeout(()=>{b.textContent='Copy values'},1800)});
-  const toggle=on=>{box.hidden=!on;btn.setAttribute('aria-expanded',String(on));if(on)sync()};
-  btn.onclick=()=>toggle(box.hidden);
-  document.addEventListener('keydown',e=>{if(e.shiftKey&&(e.key==='L'||e.key==='l')&&!/input|textarea/i.test(e.target.tagName))toggle(box.hidden)});
-  document.body.append(btn,box);sync()}
-
 /* ---------- boot ---------- */
 async function boot(){
   await Promise.race([Promise.all([document.fonts.load('800 40px Archivo'),document.fonts.load('20px VT323'),document.fonts.load('40px Monoton')]),wait(2500)]).catch(()=>{});
@@ -650,7 +609,6 @@ async function boot(){
   setLights(store.get('lights',false));
   if(store.get('answers'))showWelcome();else startQuiz(!store.get('visited'));
   intro();
-  if(TUNE&&use3dTape())tunePanel();
   if(use3dTape())setTimeout(()=>preloadTape3D(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve).catch(()=>{}),1500);
 }
 
