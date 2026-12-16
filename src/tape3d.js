@@ -199,7 +199,10 @@ export function tape3DStage(stage, opts) {
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; ground.add(m); return m; };
   const shSleeve = foot(), shTape = foot();
   let shK = 1;   /* shadow strength: 0 while the tape is in the air on the fly-forward, back to 1 as it lands */
-  const shPad = () => M ? M.SW * .055 * Math.max(.3, LIGHT.soft) : 0;   /* how far the sleeve's shadow reaches past its edge, in model units */
+  /* the floor is the season pile's floor. Group Y lifts the big tape above it (the camera shifts, the pile's doesn't), so the
+     shadow drops by the same amount and lands on that floor, softer and lighter the higher the tape floats */
+  const lift = () => M ? Math.max(0, M.SH * grp('--tape-group-y')) : 0;
+  const shPad = () => M ? M.SW * .055 * Math.max(.3, LIGHT.soft) + lift() * .45 : 0;   /* how far the sleeve's shadow reaches past its edge, in model units */
   let shKey = '';
   function shapeShadows() {
     const pad = shPad(), k = [M.SW, M.ST, pad].map(v => v.toFixed(4)).join();
@@ -214,7 +217,7 @@ export function tape3DStage(stage, opts) {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
     shapeShadows();
-    const fy = -M.SH / 2 - M.ST * .01, sh = LIGHT.shadow * shK;
+    const up = lift(), fy = -M.SH / 2 - up - M.ST * .01, sh = LIGHT.shadow * shK * (1 - Math.min(.6, up / M.SH * 1.1));
     const sx = M.sg ? M.sg.position.x : 0;
     /* right under the sleeve's bottom edge, nudged a hair away from the key light */
     shSleeve.position.set(sx + M.SW * .012, fy, -M.ST * .08); shSleeve.scale.set(shSleeve.userData.w, shSleeve.userData.d, 1);
@@ -593,7 +596,7 @@ export function tape3DStage(stage, opts) {
     landInfo,
     hasPile: () => P !== false,
     _light: () => ({ exp: r.toneMappingExposure, key: key.intensity, gloss: M && M.mats[0].roughness, pileExp: P ? P.r.toneMappingExposure : null }),
-    _shadows: () => ({ shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext, extl, pad: shPad(), sx: shSleeve.position.x, sgx: M && M.sg ? M.sg.position.x : 0 }),
+    _shadows: () => (shadows(), { shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext, extl, pad: shPad(), sx: shSleeve.position.x, sy: shSleeve.position.y, floor: M ? -M.SH / 2 : 0, lift: lift(), sgx: M && M.sg ? M.sg.position.x : 0 }),
     _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
     spin() {},

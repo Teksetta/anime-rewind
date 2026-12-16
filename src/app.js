@@ -687,7 +687,7 @@ async function boot(){
   buildArt();if(!webglOK()){GL=false;document.body.classList.add('nogl')}else wall.init();
   setLights(store.get('lights',false));
   if(store.get('answers'))showWelcome();else startQuiz(!store.get('visited'));
-  intro();
+  if(CONFIG.neonSign!==false&&GL)import('./neon/neonSign.js').then(m=>m.neonIntro()).catch(e=>{console.warn('Neon sign unavailable, using the text intro',e);intro()});else intro();
   if(TUNE)tunePanel();
   if(use3dTape())setTimeout(()=>preloadTape3D(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve).catch(()=>{}),1500);
 }

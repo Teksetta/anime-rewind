@@ -1,0 +1,16 @@
+/* Neon sign (src/neon/neonSign.js). The canvas is screen-blended, so its black is see-through over the page. */
+#neon{position:fixed;left:0;top:0;z-index:101;pointer-events:none;mix-blend-mode:screen;display:block}
+/* in its home it sits with the header: under the details page, the tape flight and the effects, like the text logo did */
+#neon.home{z-index:6}
+/* the lights-on room keeps the printed sign; the neon steps aside */
+body.lights-on #neon.home{display:none!important}   /* three sets display:block inline */
+/* while the neon is home, the text logo stays as the button (keyboard, screen readers) but shows nothing in the dark */
+body.neon-live.lights-off #home{color:transparent;text-shadow:none;animation:none}
+/* the load-in plays on the prototype's black, then clears to the page */
+#intro.neon{background-color:#050407}
+#intro.neon.out{background-color:transparent}
+#intro.neon .iwrap{display:none}
+#neonHint{position:fixed;left:0;top:0;z-index:102;transform:translate(-115%,-50%);padding:6px 10px;border-radius:8px;background:rgba(16,12,20,.75);border:1px solid rgba(255,255,255,.12);font:13px/1.45 var(--font-body,system-ui),sans-serif;color:#f3eef7;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}
+#neonHint.on{opacity:1;animation:neonNudge 1.6s ease-in-out infinite}
+@keyframes neonNudge{50%{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){#neonHint.on{animation:none}}

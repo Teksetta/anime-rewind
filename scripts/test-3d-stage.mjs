@@ -50,6 +50,10 @@ check(w.__frames - f1 > 30, 'reels keep turning once the tape is out');
 const sh = S._shadows();
 check(sh.sleeve > .3 && sh.tape > .2, `soft shadows sit under the sleeve and the slid-out cassette (${sh.sleeve.toFixed(2)}, ${sh.tape.toFixed(2)})`);
 check(sh.pad > 0 && Math.abs(sh.sx - sh.sgx) < sh.pad, `the sleeve's shadow sits right under the sleeve and moves with it (${(sh.sx - sh.sgx).toFixed(3)} off)`);
+{ const R = w.document.documentElement.style; R.setProperty('--tape-group-y', '.2'); w.dispatchEvent(new w.Event('ar-tune'));
+  const sh = S._shadows();
+  check(sh.lift > 0 && Math.abs(sh.sy - (sh.floor - sh.lift)) < sh.lift * .2, `a lifted tape casts its shadow down on the season pile's floor (lift ${sh.lift.toFixed(3)}, shadow ${(sh.sy - sh.floor).toFixed(3)})`);
+  R.removeProperty('--tape-group-y'); w.dispatchEvent(new w.Event('ar-tune')); }
 check(sh.ext > 0 && sh.ext <= 240 && st.querySelector('.t3d-hit[role=button]') && !st.querySelector('canvas.t3d[role]'), 'the canvas runs past the stage for the swing, and clicks go to the stage, not the canvas');
 const restL = (rest.left - 100) * (400 + sh.ext + sh.extl) / 400 - sh.extl; /* the stub gives every box 400px; the canvas really runs extl + 400 + ext, starting extl left of the stage */
 check(sh.shift > 0 && restL >= sh.shift + 20, `the resting tape sits right of centre, clear of the season pile (moved ${sh.shift}px, sleeve starts ${Math.round(restL)}px in)`);
