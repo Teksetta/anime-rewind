@@ -292,7 +292,7 @@ export function tape3DStage(stage, opts) {
   const LAY = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(  /* standing sleeve -> lying flat, spine to camera, title reading left to right */
     new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
   const AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
-  const dropEase = cubicBezier(.33, 0, .2, 1);
+  const slideIn = cubicBezier(.22, .61, .36, 1);   /* season tapes: quick start, long glide to a stop */
   const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
   let P = null; const pile = { id: null, tapes: [], shadow: null };
   function pileGL() {
@@ -326,12 +326,12 @@ export function tape3DStage(stage, opts) {
     const z = -M.SW * .5 - M.ST * 1.4, tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     return { x: cam.position.x + P.nx * (cam.position.z - z) * tf * cam.aspect, y: -M.SH / 2, z };
   }
-  function pileTape(j) {
+  function pileTape(j, flip) {
     const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     x.drawImage(M.slvC, 0, 0, S, S);
-    /* a season sticker at the end of the spine that stays on screen */
+    /* a season sticker at the end of the spine that stays on screen (the other end when the tape lies upside down) */
     const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), lw = sh * .1, lh = sw * .64;
-    x.save(); x.translate(sx + sw / 2, sy + sh * .915); x.rotate(Math.PI / 2);
+    x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .085 : .915)); x.rotate(Math.PI / 2);
     x.fillStyle = '#efe6d2'; x.fillRect(-lw / 2, -lh / 2, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(-lw / 2, -lh / 2, lw * .12, lh);
     x.fillStyle = '#1d1b18'; x.font = `800 ${Math.round(lh * .6)}px Archivo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(j + 2), lw * .06, lh * .04); x.restore();
     const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
@@ -346,7 +346,6 @@ export function tape3DStage(stage, opts) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; return m;
   }
-  const bez = (Q, u) => { const v = 1 - u; return [0, 1].map(i => v * v * v * Q[0][i] + 3 * v * v * u * Q[1][i] + 3 * v * u * u * Q[2][i] + u * u * u * Q[3][i]); };
   function pileBuild(t, delay, instant) {
     if (pile.id === t.id && pile.tapes.length) return;
     pileClear(false); pile.id = t.id;
@@ -357,16 +356,17 @@ export function tape3DStage(stage, opts) {
     pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.scale.set(M.SH * 1.3, M.SW * 1.5, 1); pile.shadow.material.opacity = 0;
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
-      const T = pileTape(j);
+      const T = pileTape(j, !!s.flip);
       T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW,
-        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0)).multiply(LAY) };
+        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0))
+          .multiply(new THREE.Quaternion().setFromAxisAngle(AZ, s.flip ? Math.PI : 0)).multiply(LAY) };  /* flip: turned over, spine still to the camera, title upside down */
       y += M.ST * 1.01;
       pile.tapes.push(T); P.scene.add(T.g);
-      /* from off the left edge and a little above, curving down onto the pile; it levels out as it lands */
+      /* slides in flat from off the left edge at its own height (no drop onto the others) and eases to a stop in its
+         spot; the little extra turn it carries settles out as it stops */
       const place = f => {
-        const e = dropEase(f), E = T.end, k = 1 - smooth(0, .92, e);
-        const p = bez([[E.x - M.SH * 1.15, E.y + M.SH * .3], [E.x - M.SH * .45, E.y + M.SH * .32], [E.x - M.SH * .06, E.y + M.ST * 1.8], [E.x, E.y]], e);
-        T.g.position.set(p[0], p[1], E.z); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AZ, k * .3); T.g.rotateOnWorldAxis(AY, k * .45); P.dirty = true;
+        const e = slideIn(f), E = T.end, k = 1 - e;
+        T.g.position.set(E.x - M.SH * 1.25 * k, E.y, E.z + M.SW * .04 * k); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AY, k * .22); P.dirty = true;
       };
       place(instant || !motion ? 1 : 0);
       tween(dur, place, { instant, delay: delay + j * stag, alive: () => pile.tapes.includes(T) }).then(() => {
