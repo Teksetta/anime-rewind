@@ -204,6 +204,8 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .seemore[hidden]{display:none}
 .person{flex:0 0 150px;background:var(--chip);border-radius:12px;padding:10px}
 .av{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:800;color:#fff;margin-bottom:8px}
+.av{position:relative;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .person b{display:block;font-size:14px;line-height:1.25}
 .person span{display:block;font-size:13px;color:var(--muted)}
 .seemore{margin-top:10px;background:none;border:0;padding:6px 0;color:var(--accent);font-weight:700;font-size:14px}
