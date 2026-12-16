@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit } from './tape3d.js';
 
 let glAny=null;  /* asked once: each probe opens a WebGL context, and browsers keep only a handful alive */
 function webglOK(){if(glAny===null){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glAny=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){glAny=false}}return glAny}
@@ -110,6 +110,7 @@ function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting)return;A.pai
     ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
   im.src=t.art.cover}
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
+const trailerYT=t=>{const v=t.trailerVideo;if(v&&v.site==='youtube'&&/^[\w-]{11}$/.test(v.id||''))return v.id;return ytId(t.trailer)};
 const ytId=u=>{const m=String(u||'').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null};
 function watchNote(t){return SAMPLE?'sample':t.watchSource==='tmdb'?'JustWatch, '+(CATALOG.region||'US'):'from AniList'}
 
@@ -141,9 +142,17 @@ const wall={speed:1,tapes:[],frozen:false,
     for(let i=0;i<CONFIG.wallCount;i++){const t=this.pool[i%this.pool.length];const m=new THREE.Mesh(this.geo,this.mat(t.id));
       m.position.set(-12+R()*24,-8+R()*16,-9+R()*8);m.rotation.set((R()-.5)*.3,(R()-.5)*.9,(R()-.5)*.3);m.userData={id:t.id,ph:R()*6,ry:m.rotation.y};this.scene.add(m);this.tapes.push(m)}
     this.resize();addEventListener('resize',()=>this.resize());
+    /* swap the plain boxes for the same VHS model as the big tape once it loads; if it can't, the boxes stay */
+    if(use3dTape())wallKit(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve).then(k=>this.upgrade(k)).catch(e=>console.warn('Wall keeps the flat tapes:',e.message));
     this.last=performance.now();this.swapT=0;this.loop=this.loop.bind(this);requestAnimationFrame(this.loop);
   },
-  mat(id){if(this.mats[id])return this.mats[id];const t=byId[id];
+  upgrade(k){this.kit=k;this.m3={};const todo=[...this.tapes];
+    /* a few tapes per frame, so painting the sleeves never stalls the drift */
+    const step=()=>{for(const m of todo.splice(0,6)){m.geometry=k.sleeveGeo;m.material=this.mat(m.userData.id);m.add(new THREE.Mesh(k.caseGeo,k.casMat))}
+      this.geo=todo.length?this.geo:k.sleeveGeo;if(this.frozen)this.render();if(todo.length)requestAnimationFrame(step)};step()},
+  mat(id){if(this.kit){if(this.m3[id])return this.m3[id].mat;const t=byId[id],A=ART[id],m=this.m3[id]=this.kit.sleeveMat(t,A.cover);
+      A.tex.push({set needsUpdate(v){if(v)m.paint(A.cover)}});paintReal(t);return m.mat}
+    if(this.mats[id])return this.mats[id];const t=byId[id];
     const sp=new THREE.MeshStandardMaterial({color:new THREE.Color(t.art.palette[2]).lerp(new THREE.Color('#111'),.3),roughness:.6});
     const ed=new THREE.MeshStandardMaterial({color:0x151517,roughness:.5});
     return this.mats[id]=[sp,sp,ed,ed,new THREE.MeshStandardMaterial({map:texFor(t,4),roughness:.38}),sp]},
@@ -157,12 +166,12 @@ const wall={speed:1,tapes:[],frozen:false,
         if(MOTION&&!m.userData.busy)m.rotation.y=m.userData.ry+Math.sin(now/1600+m.userData.ph)*.12}
       this.swapT+=dt;if(MOTION&&this.swapT>CONFIG.swapEvery&&this.speed<3){this.swapT=0;this.swap()}
       this.render();requestAnimationFrame(this.loop)}else this.running=false},
-  swap(){const m=this.tapes[Math.floor(Math.random()*this.tapes.length)];if(m.userData.busy)return;m.userData.busy=true;const nt=this.pool[Math.floor(Math.random()*this.pool.length)];
+  swap(){const m=this.tapes[Math.floor(Math.random()*this.tapes.length)];if(m.userData.busy)return;m.userData.busy=true;const nt=this.pool[Math.floor(Math.random()*this.pool.length)];m.userData.id=nt.id;
     if(Math.random()<.5){gsap.to(m.rotation,{y:m.rotation.y+Math.PI*2,duration:1.2,ease:'power2.inOut',onComplete:()=>{m.rotation.y=m.userData.ry;m.userData.busy=false}});setTimeout(()=>{m.material=this.mat(nt.id)},300)}
     else{gsap.to(m.position,{y:m.position.y-.9,duration:.35,ease:'power2.in',yoyo:true,repeat:1,onRepeat:()=>{m.material=this.mat(nt.id)},onComplete:()=>m.userData.busy=false})}},
   speedOff(ids){return new Promise(res=>{if(!this.r||!MOTION){this.freeze();return res()}
       gsap.to(this,{speed:28,duration:1.1,ease:'power2.in'});
-      ids.slice(0,6).forEach((id,i)=>{const m=new THREE.Mesh(this.geo,this.mat(id));m.position.set((i%3-1)*1.4,(i<3?.8:-.8),-24);this.scene.add(m);
+      ids.slice(0,6).forEach((id,i)=>{const m=new THREE.Mesh(this.geo,this.mat(id));if(this.kit)m.add(new THREE.Mesh(this.kit.caseGeo,this.kit.casMat));m.position.set((i%3-1)*1.4,(i<3?.8:-.8),-24);this.scene.add(m);
         gsap.to(m.position,{z:7.5,duration:1.15,delay:.25+i*.11,ease:'power2.in',onComplete:()=>this.scene.remove(m)});gsap.to(m.rotation,{y:(i%2?1:-1)*.5,duration:1.2,delay:.25+i*.11})});
       gsap.to('#wall',{opacity:0,duration:.35,delay:1.25,onComplete:()=>{this.speed=1;this.freeze();gsap.to('#wall',{opacity:1,duration:.7});res()}})})},
   freeze(){this.frozen=true;$('#wall').classList.add('frozen');setTimeout(()=>this.render(),40)},
@@ -520,7 +529,7 @@ function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list
 const charArt=c=>safeUrl(c&&(c.image||c.img));
 function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
   return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
-   <div class="hero" data-yt="${ytId(t.trailer)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
+   <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
     <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
    <dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}</dl>

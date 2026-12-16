@@ -657,3 +657,38 @@ export function tape3DStage(stage, opts) {
     resize() { fit(); }
   };
 }
+
+/* ---------- the drifting wall: the same VHS model, shared by every tape ----------
+   One geometry for the sleeve and one for the cassette inside it, baked standing up with the cover facing the camera
+   (+z) and 1 unit tall, so the wall can swap them in for its plain boxes. Each show gets one small sleeve texture;
+   the cassette shares one material. Nothing here needs an environment map, so metal stays off. */
+export function wallKit(base = 'vhs/', sleeve) {
+  return preloadTape3D(base, sleeve).then(a => {
+    const root = a.gltf.scene.clone(true); root.updateMatrixWorld(true);
+    const sleeve = root.getObjectByName('Sleeve'), body = root.getObjectByName('CaseBody');
+    if (!sleeve || !body) throw new Error('model is missing Sleeve or CaseBody');
+    const bake = o => { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.rotateZ(Math.PI / 2); return g; };
+    const gs = bake(sleeve), gb = bake(body);
+    /* turn the pair so the cover's face points at +z: average the normals of the triangles painted with the front art */
+    const P = gs.attributes.position, U = gs.attributes.uv, N = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    const idx = gs.index ? gs.index.array : [...Array(P.count).keys()], [u0, v0, u1, v1] = UV.sleeveFront;
+    for (let i = 0; i < idx.length; i += 3) { const k = idx[i]; const u = (U.getX(k) % 1 + 1) % 1, v = (U.getY(k) % 1 + 1) % 1;
+      if (u < u0 || u > u1 || v < v0 || v > v1) continue;
+      A.fromBufferAttribute(P, idx[i]); B.fromBufferAttribute(P, idx[i + 1]); C.fromBufferAttribute(P, idx[i + 2]);
+      N.add(ab.subVectors(B, A).cross(ac.subVectors(C, A))); }
+    N.y = 0; if (N.lengthSq() > 1e-12) { const ang = Math.atan2(N.x, N.z); gs.rotateY(-ang); gb.rotateY(-ang); }
+    gs.computeBoundingBox(); const bb = gs.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 1 / (bb.max.y - bb.min.y);
+    for (const g of [gs, gb]) { g.translate(-c.x, -c.y, -c.z); g.scale(s, s, s); g.computeBoundingSphere(); }
+    /* the real cassette has ~15k triangles; dozens of them on the wall would cost frames for something that only shows
+       through the sleeve's open end, so the wall uses a plain black block of the same size there */
+    gb.computeBoundingBox(); const cbx = gb.boundingBox, cs = cbx.getSize(new THREE.Vector3()), cc = cbx.getCenter(new THREE.Vector3());
+    gb.dispose(); const block = new THREE.BoxGeometry(cs.x * .97, cs.y * .97, cs.z * .97); block.translate(cc.x, cc.y, cc.z);
+    const casMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: .55, metalness: 0 });
+    const SZ = 512;
+    const sleeveMat = (t, cover) => { const cv = document.createElement('canvas'); cv.width = cv.height = SZ;
+      const tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding;
+      const paint = im => { paintSleeve(cv, a.I.slv.color, im, t); tx.needsUpdate = true; }; paint(cover);
+      return { mat: new THREE.MeshStandardMaterial({ map: tx, normalMap: a.T.slvN, roughnessMap: a.T.slvO, roughness: 1, metalness: 0, side: THREE.DoubleSide }), paint }; };
+    return { sleeveGeo: gs, caseGeo: block, casMat, sleeveMat, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
+  });
+}
