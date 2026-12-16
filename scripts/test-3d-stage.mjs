@@ -49,11 +49,12 @@ const f1 = w.__frames; await sleep(1000);
 check(w.__frames - f1 > 30, 'reels keep turning once the tape is out');
 const sh = S._shadows();
 check(sh.sleeve > .3 && sh.tape > .2, `soft shadows sit under the sleeve and the slid-out cassette (${sh.sleeve.toFixed(2)}, ${sh.tape.toFixed(2)})`);
+check(sh.pad > 0 && Math.abs(sh.sx - sh.sgx) < sh.pad, `the sleeve's shadow sits right under the sleeve and moves with it (${(sh.sx - sh.sgx).toFixed(3)} off)`);
 check(sh.ext > 0 && sh.ext <= 240 && st.querySelector('.t3d-hit[role=button]') && !st.querySelector('canvas.t3d[role]'), 'the canvas runs past the stage for the swing, and clicks go to the stage, not the canvas');
-const restL = (rest.left - 100) * (400 + sh.ext) / 400; /* the stub gives every box 400px; the canvas really runs 400 + ext */
+const restL = (rest.left - 100) * (400 + sh.ext + sh.extl) / 400 - sh.extl; /* the stub gives every box 400px; the canvas really runs extl + 400 + ext, starting extl left of the stage */
 check(sh.shift > 0 && restL >= sh.shift + 20, `the resting tape sits right of centre, clear of the season pile (moved ${sh.shift}px, sleeve starts ${Math.round(restL)}px in)`);
 const L0 = S._light();
-check(Math.abs(L0.exp - .92) < 1e-6 && Math.abs(L0.key - 1.2) < 1e-6, `the 3D tape starts a notch darker than before (brightness ${L0.exp}, main light ${L0.key})`);
+check(Math.abs(L0.exp - 1.11) < 1e-6 && Math.abs(L0.key - .47) < 1e-6, `the 3D tape starts with Eli's light (brightness ${L0.exp}, main light ${L0.key})`);
 { const cs = w.document.documentElement.style; cs.setProperty('--t3d-exposure', '.7'); cs.setProperty('--t3d-key', '.5'); cs.setProperty('--t3d-gloss', '.6'); w.dispatchEvent(new w.Event('ar-tune'));
   const L1 = S._light(); check(Math.abs(L1.exp - .7) < 1e-6 && Math.abs(L1.key - .5) < 1e-6 && Math.abs(L1.gloss - .55) < 1e-6 && (L1.pileExp == null || Math.abs(L1.pileExp - .7) < 1e-6), 'the light sliders change the big tape and the season pile live');
   ['--t3d-exposure', '--t3d-key', '--t3d-gloss'].forEach(k => cs.removeProperty(k)); w.dispatchEvent(new w.Event('ar-tune')); }

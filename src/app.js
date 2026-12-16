@@ -387,13 +387,13 @@ function flyForward(tile,t){
   const upE=cubicBezier(.3,.7,.4,1);
   let wound=null;
   /* the CSS stand-in: only when the 3D tape isn't loaded yet (or there's no WebGL) */
-  const pageIn=()=>{if(ctx&&ctx.fadeIn)ctx.fadeIn(ms('--fly-page-fade',900)/1000)};
+  const pageIn=()=>{if(ctx&&ctx.fadeIn)ctx.fadeIn(ms('--fly-page-fade',2000)/1000)};
   function startFlat(){pageIn();put(from,.22);slv.style.visibility='hidden';ov.style.visibility='';apply({...c0,ry:twist,rx:0,h:0});
     wound=play(p=>{const k=upE(p);return{x:c0.x,y:lerp(c0.y,lift.y,k),w:lerp(c0.w,lift.w,k),ry:lerp(twist,lift.ry,k),rx:lift.rx*k,h:lift.h*k}},ms('--fly-windup',160))}  /* a little lift on the shelf */
   /* the real 3D tape takes the flight itself: it appears right over the clicked tile, so the only swap is there, at tile size */
   async function go3d(){
     const ok=await Promise.race([rested.then(()=>true),wait(1200).then(()=>false)]);if(dead)return;
-    const run=ok&&ctx.stg.fly3d({cx:c0.x,cy:c0.y,h:from.height,ry:twist,rx:0},{spins,windup:ms('--fly-windup',160),ms:ms('--fly-ms',900),
+    const run=ok&&ctx.stg.fly3d({cx:c0.x,cy:c0.y,h:from.height,ry:twist,rx:0},{spins,windup:ms('--fly-windup',160),ms:ms('--fly-ms',1000),
       onLaunch(){slv.style.visibility='hidden';pageIn()},onImpact:R=>impact(R),onLand(){ctx.stage.classList.remove('landing')}});
     if(!run){startFlat();fadeIn3D();return go()}
     await run.catch(()=>{});
@@ -422,7 +422,7 @@ function flyForward(tile,t){
         return{x:bz(0,u),y:bz(1,u),w:lerp(lift.w,W,u)+W*.16*bump,ry:lerp(lift.ry,end,u),rx:lift.rx*(1-u)-7*bump,h:Math.pow(bump,1.2)}}
       const q=(p-hit)/(1-hit),d=Math.exp(-4.5*q)*Math.sin(2.6*Math.PI*q)*(1-q);
       return{x:X,y:Y+3*d,w:W*(1-.022*d),ry:end+5*d,rx:1.5*d,h:.03*Math.max(0,d)}},
-      ms('--fly-ms',900),[{p:hit,fn:()=>impact(R)}]);
+      ms('--fly-ms',1000),[{p:hit,fn:()=>impact(R)}]);
     if(dead)return;
     await Promise.race([rested,wait(4000)]);if(dead)return;  /* the first click can land before the 3D tape has loaded */
     ctx.stage.classList.remove('landing');slv.style.visibility='';
@@ -648,10 +648,10 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--fly-ms','Flight from the shelf (ms)',400,2500,10,900,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,2000,10,900,'Timing: try it with a click','ms'],
-    ['--t3d-exposure','Overall brightness',.4,1.6,.01,.92,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,1.2,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,0,'Light and shading (changes live)'],
-    ['--t3d-rim','Warm edge light',0,2.5,.01,.95,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.85,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.15,'Light and shading (changes live)'],
-    ['--tape-shadow','Shadow darkness',0,1.5,.01,.8,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,2.5,.01,1,'Light and shading (changes live)']];
+    ['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
+    ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
+    ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];
   const U=k=>(S.find(x=>x[0]===k)||[])[7]||'';
   const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
   const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));
