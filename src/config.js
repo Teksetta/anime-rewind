@@ -12,5 +12,7 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   // vhs3d:false uses the flat drawn sleeve instead. vhsSleeve is the sleeve texture under each show's cover art;
   // swap in your own retro template here (same 2048 sheet layout as tex/slv_08.jpg).
   vhs3d:true, vhsBase:'vhs/', vhsSleeve:'tex/slv_08.jpg',
+  // Shows with more than one season get a pile of extra tapes behind the selected one. This many tapes at most, in all.
+  pileMax:5,
   grewImages:{pokemon:'',pixar:'',starwars:'',potter:'',scooby:'',rangers:'',sports:'',twilight:'',fairy:''}
 };

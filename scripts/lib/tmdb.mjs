@@ -51,6 +51,11 @@ export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fe
         const prov = await get(`${BASE}/${type}/${best.id}/watch/providers`, key, fetchImpl);
         const watch = mapProviders(prov.results?.[region]);
         if (watch.length) { t.watch = watch; t.watchSource = 'tmdb'; hits++; }
+        if (type === 'tv' && DATA_CONFIG.seasonSource === 'tmdb') {
+          const show = await get(`${BASE}/tv/${best.id}`, key, fetchImpl);
+          const n = (show.seasons || []).filter(x => x.season_number > 0).length || show.number_of_seasons;
+          if (Number.isInteger(n) && n > 0) { t.seasons = n; t.seasonSource = 'tmdb'; }
+        }
       }
     } catch (e) {
       log(`  TMDB skipped "${t.title}": ${e.message}`);

@@ -1,41 +1,487 @@
 {
-  "_note": "Made-up records shaped like AniList's API answer, for testing the script offline. Not real titles.",
-  "media": [
-    {"id": 9001, "idMal": 1, "isAdult": false, "format": "TV", "status": "FINISHED", "episodes": 12, "duration": 24, "seasonYear": 2014, "startDate": {"year": 2014},
-     "title": {"romaji": "Tesuto Kurabu", "english": "Test Club", "native": "テストクラブ"},
-     "description": "Three friends start a <i>very</i> small club.<br><br>Then things get weird. (Source: Example)",
-     "genres": ["Comedy", "Slice of Life", "Mystery"], "tags": [{"name": "Time Loop", "rank": 80, "isMediaSpoiler": false, "isAdult": false}, {"name": "School", "rank": 90, "isMediaSpoiler": false, "isAdult": false}, {"name": "Big Twist", "rank": 95, "isMediaSpoiler": true, "isAdult": false}],
-     "averageScore": 81, "popularity": 500000, "coverImage": {"extraLarge": "https://example.invalid/cover-9001.jpg", "large": null, "color": "#e4a15d"}, "bannerImage": null,
-     "trailer": {"id": "abc123", "site": "youtube"}, "nextAiringEpisode": null,
-     "relations": {"edges": [{"relationType": "SEQUEL", "node": {"id": 9002, "type": "ANIME", "format": "TV"}}]},
-     "characters": {"edges": [{"node": {"name": {"full": "Aki"}}, "voiceActors": [{"name": {"full": "Voice One"}}]}, {"node": {"name": {"full": "Bo"}}, "voiceActors": []}]},
-     "externalLinks": [{"site": "Crunchyroll", "type": "STREAMING"}, {"site": "Official Site", "type": "INFO"}, {"site": "Netflix", "type": "STREAMING"}]},
-    {"id": 9002, "idMal": 2, "isAdult": false, "format": "TV", "status": "FINISHED", "episodes": 13, "duration": 24, "seasonYear": 2016, "startDate": {"year": 2016},
-     "title": {"romaji": "Tesuto Kurabu 2", "english": "Test Club Season 2", "native": "テストクラブ2"}, "description": "More club.",
-     "genres": ["Comedy"], "tags": [], "averageScore": 79, "popularity": 300000, "coverImage": {"extraLarge": null, "large": null, "color": null}, "bannerImage": null,
-     "trailer": null, "nextAiringEpisode": null,
-     "relations": {"edges": [{"relationType": "PREQUEL", "node": {"id": 9001, "type": "ANIME", "format": "TV"}}]},
-     "characters": {"edges": []}, "externalLinks": []},
-    {"id": 9003, "idMal": 3, "isAdult": false, "format": "MOVIE", "status": "FINISHED", "episodes": 1, "duration": 112, "seasonYear": 1997, "startDate": {"year": 1997},
-     "title": {"romaji": "Sora no Eiga", "english": null, "native": "空の映画"}, "description": "A pilot and a war that will not end. A quiet, heavy film that stays with you long after it ends, and people still argue about the last scene.",
-     "genres": ["Drama", "Action", "Psychological"], "tags": [{"name": "War", "rank": 85, "isMediaSpoiler": false, "isAdult": false}],
-     "averageScore": 84, "popularity": 20000, "coverImage": {"extraLarge": null, "large": "https://example.invalid/cover-9003.jpg", "color": "#2b4a78"}, "bannerImage": "https://example.invalid/banner-9003.jpg",
-     "trailer": null, "nextAiringEpisode": null, "relations": {"edges": []}, "characters": {"edges": []}, "externalLinks": [{"site": "Tubi TV", "type": "STREAMING"}]},
-    {"id": 9004, "idMal": 4, "isAdult": false, "format": "TV", "status": "RELEASING", "episodes": null, "duration": 23, "seasonYear": 2026, "startDate": {"year": 2026},
-     "title": {"romaji": "Ima no Sakuhin", "english": "Airing Now", "native": "今の作品"}, "description": "Still on the air.",
-     "genres": ["Action", "Fantasy"], "tags": [], "averageScore": 70, "popularity": 90000, "coverImage": {"extraLarge": null, "large": null, "color": "#c1272d"}, "bannerImage": null,
-     "trailer": null, "nextAiringEpisode": {"episode": 7}, "relations": {"edges": []}, "characters": {"edges": []}, "externalLinks": []},
-    {"id": 9005, "idMal": 5, "isAdult": false, "format": "TV", "status": "FINISHED", "episodes": 12, "duration": 24, "seasonYear": 2019, "startDate": {"year": 2019},
-     "title": {"romaji": "Ecchi Test", "english": "Should Be Left Out", "native": "テスト"}, "description": "x",
-     "genres": ["Comedy", "Ecchi"], "tags": [], "averageScore": 60, "popularity": 80000, "coverImage": {"color": null}, "bannerImage": null,
-     "trailer": null, "nextAiringEpisode": null, "relations": {"edges": []}, "characters": {"edges": []}, "externalLinks": []},
-    {"id": 9006, "idMal": 6, "isAdult": true, "format": "OVA", "status": "FINISHED", "episodes": 2, "duration": 30, "seasonYear": 2005, "startDate": {"year": 2005},
-     "title": {"romaji": "Adult Test", "english": "Also Left Out", "native": "テスト"}, "description": "x",
-     "genres": ["Drama"], "tags": [], "averageScore": 60, "popularity": 70000, "coverImage": {"color": null}, "bannerImage": null,
-     "trailer": null, "nextAiringEpisode": null, "relations": {"edges": []}, "characters": {"edges": []}, "externalLinks": []},
-    {"id": 9007, "idMal": null, "isAdult": false, "format": "ONA", "status": "FINISHED", "episodes": 40, "duration": 12, "seasonYear": 2021, "startDate": {"year": 2021},
-     "title": {"romaji": "Nagai Web", "english": "Long Web Show", "native": "長いウェブ"}, "description": "A web series that runs long.",
-     "genres": ["Romance", "Supernatural"], "tags": [{"name": "Coming of Age", "rank": 70, "isMediaSpoiler": false, "isAdult": false}], "averageScore": 74, "popularity": 15000, "coverImage": {"color": "#7a5cff"}, "bannerImage": null,
-     "trailer": {"id": "x9", "site": "dailymotion"}, "nextAiringEpisode": null, "relations": {"edges": []}, "characters": {"edges": []}, "externalLinks": [{"site": "Hulu", "type": "STREAMING"}]}
-  ]
+ "_note": "Made-up records shaped like AniList's API answer, for testing the script offline. Not real titles.",
+ "media": [
+  {
+   "id": 9001,
+   "idMal": 1,
+   "isAdult": false,
+   "format": "TV",
+   "status": "FINISHED",
+   "episodes": 12,
+   "duration": 24,
+   "seasonYear": 2014,
+   "startDate": {
+    "year": 2014
+   },
+   "title": {
+    "romaji": "Tesuto Kurabu",
+    "english": "Test Club",
+    "native": "テストクラブ"
+   },
+   "description": "Three friends start a <i>very</i> small club.<br><br>Then things get weird. (Source: Example)",
+   "genres": [
+    "Comedy",
+    "Slice of Life",
+    "Mystery"
+   ],
+   "tags": [
+    {
+     "name": "Time Loop",
+     "rank": 80,
+     "isMediaSpoiler": false,
+     "isAdult": false
+    },
+    {
+     "name": "School",
+     "rank": 90,
+     "isMediaSpoiler": false,
+     "isAdult": false
+    },
+    {
+     "name": "Big Twist",
+     "rank": 95,
+     "isMediaSpoiler": true,
+     "isAdult": false
+    }
+   ],
+   "averageScore": 81,
+   "popularity": 500000,
+   "coverImage": {
+    "extraLarge": "https://example.invalid/cover-9001.jpg",
+    "large": null,
+    "color": "#e4a15d"
+   },
+   "bannerImage": null,
+   "trailer": {
+    "id": "abc123",
+    "site": "youtube"
+   },
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": [
+     {
+      "relationType": "SEQUEL",
+      "node": {
+       "id": 9002,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     }
+    ]
+   },
+   "characters": {
+    "edges": [
+     {
+      "node": {
+       "name": {
+        "full": "Aki"
+       }
+      },
+      "voiceActors": [
+       {
+        "name": {
+         "full": "Voice One"
+        }
+       }
+      ]
+     },
+     {
+      "node": {
+       "name": {
+        "full": "Bo"
+       }
+      },
+      "voiceActors": []
+     }
+    ]
+   },
+   "externalLinks": [
+    {
+     "site": "Crunchyroll",
+     "type": "STREAMING"
+    },
+    {
+     "site": "Official Site",
+     "type": "INFO"
+    },
+    {
+     "site": "Netflix",
+     "type": "STREAMING"
+    }
+   ],
+   "studios": {
+    "edges": [
+     {
+      "isMain": true,
+      "node": {
+       "id": 501,
+       "name": "Test Animation",
+       "isAnimationStudio": true,
+       "siteUrl": "https://anilist.co/studio/501"
+      }
+     },
+     {
+      "isMain": true,
+      "node": {
+       "id": 502,
+       "name": "Big Licensor",
+       "isAnimationStudio": false,
+       "siteUrl": "https://anilist.co/studio/502"
+      }
+     },
+     {
+      "isMain": true,
+      "node": {
+       "id": 503,
+       "name": "Studio Nologo",
+       "isAnimationStudio": true,
+       "siteUrl": "https://anilist.co/studio/503"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": 9002,
+   "idMal": 2,
+   "isAdult": false,
+   "format": "TV",
+   "status": "FINISHED",
+   "episodes": 13,
+   "duration": 24,
+   "seasonYear": 2016,
+   "startDate": {
+    "year": 2016
+   },
+   "title": {
+    "romaji": "Tesuto Kurabu 2",
+    "english": "Test Club Season 2",
+    "native": "テストクラブ2"
+   },
+   "description": "More club.",
+   "genres": [
+    "Comedy"
+   ],
+   "tags": [],
+   "averageScore": 79,
+   "popularity": 300000,
+   "coverImage": {
+    "extraLarge": null,
+    "large": null,
+    "color": null
+   },
+   "bannerImage": null,
+   "trailer": null,
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": [
+     {
+      "relationType": "PREQUEL",
+      "node": {
+       "id": 9001,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     },
+     {
+      "relationType": "SEQUEL",
+      "node": {
+       "id": 9101,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     }
+    ]
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 9003,
+   "idMal": 3,
+   "isAdult": false,
+   "format": "MOVIE",
+   "status": "FINISHED",
+   "episodes": 1,
+   "duration": 112,
+   "seasonYear": 1997,
+   "startDate": {
+    "year": 1997
+   },
+   "title": {
+    "romaji": "Sora no Eiga",
+    "english": null,
+    "native": "空の映画"
+   },
+   "description": "A pilot and a war that will not end. A quiet, heavy film that stays with you long after it ends, and people still argue about the last scene.",
+   "genres": [
+    "Drama",
+    "Action",
+    "Psychological"
+   ],
+   "tags": [
+    {
+     "name": "War",
+     "rank": 85,
+     "isMediaSpoiler": false,
+     "isAdult": false
+    }
+   ],
+   "averageScore": 84,
+   "popularity": 20000,
+   "coverImage": {
+    "extraLarge": null,
+    "large": "https://example.invalid/cover-9003.jpg",
+    "color": "#2b4a78"
+   },
+   "bannerImage": "https://example.invalid/banner-9003.jpg",
+   "trailer": null,
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": []
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": [
+    {
+     "site": "Tubi TV",
+     "type": "STREAMING"
+    }
+   ],
+   "studios": {
+    "edges": [
+     {
+      "isMain": true,
+      "node": {
+       "id": 501,
+       "name": "Test Animation",
+       "isAnimationStudio": true,
+       "siteUrl": "https://anilist.co/studio/501"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": 9004,
+   "idMal": 4,
+   "isAdult": false,
+   "format": "TV",
+   "status": "RELEASING",
+   "episodes": null,
+   "duration": 23,
+   "seasonYear": 2026,
+   "startDate": {
+    "year": 2026
+   },
+   "title": {
+    "romaji": "Ima no Sakuhin",
+    "english": "Airing Now",
+    "native": "今の作品"
+   },
+   "description": "Still on the air.",
+   "genres": [
+    "Action",
+    "Fantasy"
+   ],
+   "tags": [],
+   "averageScore": 70,
+   "popularity": 90000,
+   "coverImage": {
+    "extraLarge": null,
+    "large": null,
+    "color": "#c1272d"
+   },
+   "bannerImage": null,
+   "trailer": null,
+   "nextAiringEpisode": {
+    "episode": 7
+   },
+   "relations": {
+    "edges": []
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 9005,
+   "idMal": 5,
+   "isAdult": false,
+   "format": "TV",
+   "status": "FINISHED",
+   "episodes": 12,
+   "duration": 24,
+   "seasonYear": 2019,
+   "startDate": {
+    "year": 2019
+   },
+   "title": {
+    "romaji": "Ecchi Test",
+    "english": "Should Be Left Out",
+    "native": "テスト"
+   },
+   "description": "x",
+   "genres": [
+    "Comedy",
+    "Ecchi"
+   ],
+   "tags": [],
+   "averageScore": 60,
+   "popularity": 80000,
+   "coverImage": {
+    "color": null
+   },
+   "bannerImage": null,
+   "trailer": null,
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": []
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 9006,
+   "idMal": 6,
+   "isAdult": true,
+   "format": "OVA",
+   "status": "FINISHED",
+   "episodes": 2,
+   "duration": 30,
+   "seasonYear": 2005,
+   "startDate": {
+    "year": 2005
+   },
+   "title": {
+    "romaji": "Adult Test",
+    "english": "Also Left Out",
+    "native": "テスト"
+   },
+   "description": "x",
+   "genres": [
+    "Drama"
+   ],
+   "tags": [],
+   "averageScore": 60,
+   "popularity": 70000,
+   "coverImage": {
+    "color": null
+   },
+   "bannerImage": null,
+   "trailer": null,
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": []
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": []
+  },
+  {
+   "id": 9007,
+   "idMal": null,
+   "isAdult": false,
+   "format": "ONA",
+   "status": "FINISHED",
+   "episodes": 40,
+   "duration": 12,
+   "seasonYear": 2021,
+   "startDate": {
+    "year": 2021
+   },
+   "title": {
+    "romaji": "Nagai Web",
+    "english": "Long Web Show",
+    "native": "長いウェブ"
+   },
+   "description": "A web series that runs long.",
+   "genres": [
+    "Romance",
+    "Supernatural"
+   ],
+   "tags": [
+    {
+     "name": "Coming of Age",
+     "rank": 70,
+     "isMediaSpoiler": false,
+     "isAdult": false
+    }
+   ],
+   "averageScore": 74,
+   "popularity": 15000,
+   "coverImage": {
+    "color": "#7a5cff"
+   },
+   "bannerImage": null,
+   "trailer": {
+    "id": "x9",
+    "site": "dailymotion"
+   },
+   "nextAiringEpisode": null,
+   "relations": {
+    "edges": []
+   },
+   "characters": {
+    "edges": []
+   },
+   "externalLinks": [
+    {
+     "site": "Hulu",
+     "type": "STREAMING"
+    }
+   ]
+  }
+ ],
+ "extra": [
+  {
+   "id": 9101,
+   "format": "TV",
+   "episodes": 12,
+   "relations": {
+    "edges": [
+     {
+      "relationType": "PREQUEL",
+      "node": {
+       "id": 9002,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     },
+     {
+      "relationType": "SEQUEL",
+      "node": {
+       "id": 9102,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": 9102,
+   "format": "TV",
+   "episodes": 12,
+   "relations": {
+    "edges": [
+     {
+      "relationType": "PREQUEL",
+      "node": {
+       "id": 9101,
+       "type": "ANIME",
+       "format": "TV"
+      }
+     }
+    ]
+   }
+  }
+ ]
 }

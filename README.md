@@ -64,3 +64,7 @@ The look is kept apart from the flow on purpose: restyle `theme.css` and the que
 ## Going live
 
 See `DEPLOY-NETLIFY.md` (private GitHub repo plus Netlify on a subdomain). `DEPLOY.md` has the older GoDaddy and GitHub Pages routes.
+
+## Seasons and studio credits (Dec 16)
+- Seasons: counted from AniList, following each show's SEQUEL links between TV entries (the script looks past the top titles for later seasons). Shows with 2 to 3 seasons get a neat stack of tapes behind the selected one, 4 or more a messy pile, capped at `pileMax` (5) tapes in src/config.js; the label shows the real number. Set `seasonSource: 'tmdb'` in scripts/lib/config.mjs to use TMDB's count instead (needs TMDB_API_KEY).
+- Studio credits: animation studios from AniList. `npm run data` also looks up each studio's official site (Wikidata) and logo (Wikimedia Commons), saves logos to public/data/studios/ and remembers lookups in scripts/cache/studios.json. Commit both with the catalog. A studio without a logo shows its name as a wordmark; one without a site links to its AniList page. Fix a wrong match in scripts/studio-overrides.json (see the top of scripts/lib/studios.mjs). Skip the lookup with `npm run data -- --no-studios`.

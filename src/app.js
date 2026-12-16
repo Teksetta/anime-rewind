@@ -340,6 +340,21 @@ function tapeStageAuto(stage){
     onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
   return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize()}}
 
+/* ---------- seasons: extra tapes behind the selected one. 1 season = no pile, 2-3 = a neat short stack, 4-5 = a messy pile.
+   Never more than CONFIG.pileMax tapes in all; the label carries the real number. ---------- */
+function pileShape(n,seed){const R=rng(seed),k=Math.min(n,CONFIG.pileMax||5)-1,out=[];if(k<=0)return out;
+  const messy=n>=4;
+  for(let j=0;j<k;j++){
+    if(!messy)out.push({x:j*3-2,y:j,r:(R()-.5)*1.6,lie:true});            /* neat: lying flat, stacked */
+    else if(j===k-1&&k>=3)out.push({x:0,y:0,r:(R()-.5)*8,lie:false});        /* one leaning up against the pile */
+    else out.push({x:(R()-.5)*18,y:j,r:(R()-.5)*12,lie:true})}   /* messy: crooked and shifted */
+  return out}
+function pileCtl(box,label){let id=null;
+  return{show(t,o={}){if(!box||t.id===id)return;id=t.id;const n=Math.max(1,t.seasons|0),shape=pileShape(n,hash(t.id)),pal=t.art.palette;
+    box.innerHTML=shape.map((p,j)=>`<span class="ptape${p.lie?'':' up'}" style="--x:${p.x}%;--y:${p.y}%;--r:${p.r.toFixed(1)}deg;--a:${pal[j%2]};--b:${pal[2]};--d:${j*70}ms"><b>${esc(t.title)}</b><i>${j+2}</i></span>`).join('');
+    box.classList.toggle('on',shape.length>0);box.classList.remove('drop');if(MOTION&&!o.instant&&shape.length){void box.offsetWidth;box.classList.add('drop')}
+    label.hidden=n<2;label.textContent=n>1?`${n} seasons`:''}}}
+
 /* ---------- hero header: still banner, then a muted looping trailer when there is one ---------- */
 function heroCtl(onSpin){let row=null,timer=0;
   const ifr=()=>row&&row.querySelector('.hero iframe');
@@ -367,6 +382,14 @@ function depths(){const res=$('#results');res.classList.toggle('depth-back',stac
   document.documentElement.style.overflow=stack.length?'hidden':''}
 function similar(t){return CAT.filter(x=>x.id!==t.id).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>r.x)}
 function fmtLen(t){if(t.format==='movie')return t.runtimeMin?`${t.runtimeMin} min`:'Feature';const e=t.episodes?`${t.episodes}${t.airing?' so far':''}`:'Still airing';return t.epMin?`${e} × ${t.epMin} min`:e}
+/* studio credits: logo (saved locally by the data script) or the studio's name set as a wordmark; links open in a new tab */
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
+function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list.length)return'';
+  const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,tag=url?'a':'div';
+    const mark=`<span class="wm" ${logo?'hidden':''}>${esc(s.name)}</span>${logo?`<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.hidden=true;this.previousElementSibling.hidden=false">`:''}`;
+    return `<${tag} class="studio"${url?` href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab"`:''}><span class="plate">${mark}</span><span class="sn"><b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}</span></${tag}>`};
+  const credits=list.filter(s=>s.logo&&safeUrl(s.logoCredit));
+  return `<aside class="studios" aria-label="Animation studio"><h3>Animated by <span class="n">${list.length>1?list.length+' studios':'1 studio'}</span></h3><div class="slist">${list.map(card).join('')}</div>${credits.length?`<p class="lcred">Logo${credits.length>1?'s':''} via ${credits.map(s=>`<a href="${esc(s.logoCredit)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>`).join(', ')}. Trademarks of their studios.</p>`:''}</aside>`}
 function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
   return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
    <div class="hero" data-yt="${ytId(t.trailer)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
@@ -374,6 +397,7 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
    <dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}</dl>
    <p class="syn">${esc(t.synopsis)}</p>
+   ${studiosHTML(t)}
    ${cast.length?`<h3>Cast <span class="n">${cast.length}</span></h3><div class="castwrap"><div class="cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div><button class="seemore" data-x="cast" hidden>Show all ${cast.length}</button>`:''}
    <h3>Genres and tags <span class="n">${tags.length}</span></h3><div class="chips tagz">${tags.map((g,k)=>`<span class="chip" ${k>=6?'hidden':''}>${esc(g)}</span>`).join('')}</div>${tags.length>6?`<button class="seemore" data-x="tags">See all ${tags.length}</button>`:''}
    ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="where">${t.watch.map(w=>`<div class="prov"><i style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div>`:''}
@@ -386,15 +410,16 @@ function openDetail(list,i,fromImg){
    <button class="icon-btn" data-nav="-1" aria-label="Previous tape"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
    <button class="icon-btn" data-nav="1" aria-label="Next tape"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
    <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
-   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"></div><div class="ptitle"></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
+   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
   $('#layers').append(el);
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
   stack.push(L);depths();
   L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
   L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title};
+  L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'));
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
-  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
+  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
   /* cast row: clip with the last card peeking, and only offer "Show all" when something is hidden */
   L.fit=()=>L.rows.forEach(r=>{const w=r.querySelector('.castwrap'),c=r.querySelector('.cast'),b=r.querySelector('[data-x=cast]');if(!c||!b||c.classList.contains('open'))return;
     const over=c.scrollWidth>w.clientWidth+1;b.hidden=!over;w.classList.toggle('over',over)});

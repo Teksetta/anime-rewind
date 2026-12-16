@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { buildCatalog, stripHtml, trimSynopsis, paletteOf } from './lib/map.mjs';
 import { validateCatalog } from './lib/contract.mjs';
-import { fetchAll } from './lib/anilist.mjs';
+import { fetchAll, fetchSequelChains } from './lib/anilist.mjs';
+import { enrichStudios, pickEntity } from './lib/studios.mjs';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { mapProviders, enrichWatch } from './lib/tmdb.mjs';
 
 const fx = JSON.parse(await readFile(new URL('./fixtures/anilist-sample.json', import.meta.url), 'utf8'));
@@ -56,5 +60,40 @@ const tmdbFetch = async url => ({ status: 200, ok: true, json: async () => url.i
 const copy = JSON.parse(JSON.stringify(cat.titles.slice(0, 2)));
 await enrichWatch(copy, { key: 'test', fetchImpl: tmdbFetch, log: () => {} });
 ok(copy[0].watch[0].service === 'Netflix' && copy[0].watchSource === 'tmdb', 'TMDB result replaces AniList links');
+
+// seasons follow the run past the pull
+const cat2 = buildCatalog(fx.media, { extra: fx.extra });
+const club2 = cat2.titles.find(t => t.id === 'al9001');
+ok(club2.seasons === 4 && club2.episodes === 49, 'season run followed past the pull: ' + club2.seasons + ' seasons, ' + club2.episodes + ' eps');
+let chainCalls = 0;
+const chainFetch = async (url, opts) => { chainCalls++; const ids = JSON.parse(opts.body).variables.ids; return { status: 200, ok: true, headers: { get: () => null }, json: async () => ({ data: { Page: { media: fx.extra.filter(m => ids.includes(m.id)) } } }) }; };
+const ex = await fetchSequelChains(fx.media, { fetchImpl: chainFetch, log: () => {}, rounds: 6 });
+ok(ex.length === 2 && chainCalls === 2, 'sequel lookup walks two hops: ' + ex.map(m => m.id));
+
+// studios: animation studios only, AniList link until a site is found
+ok(club.studios.length === 2 && club.studios.every(s => s.urlKind === 'anilist' && s.url.startsWith('https://anilist.co/studio/')), 'animation studios only, AniList link by default');
+ok(pickEntity('Bones', [{ id: 'Q1', labels: { en: { value: 'Bones' } }, descriptions: { en: { value: 'American television series' } } }, { id: 'Q2', labels: { en: { value: 'Bones' } }, descriptions: { en: { value: 'Japanese animation studio' } }, claims: { P856: [] } }]).id === 'Q2', 'picks the studio, not the TV show with the same name');
+ok(pickEntity('Studio Nologo', [{ id: 'Q9', labels: { en: { value: 'Someone Else' } }, descriptions: { en: { value: 'Japanese voice actress' } } }]) === null, 'no match when nothing looks like the studio');
+const dir = await mkdtemp(join(tmpdir(), 'studios-'));
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+const wdFetch = async url => {
+  const u = String(url);
+  if (u.includes('wbsearchentities')) return { status: 200, ok: true, json: async () => ({ search: u.includes('Test') ? [{ id: 'Q501' }] : [{ id: 'Q503' }] }) };
+  if (u.includes('wbgetentities')) return { status: 200, ok: true, json: async () => ({ entities: u.includes('Q501')
+    ? { Q501: { id: 'Q501', labels: { en: { value: 'Test Animation' } }, descriptions: { en: { value: 'Japanese animation studio' } },
+        claims: { P856: [{ rank: 'normal', mainsnak: { datavalue: { value: 'https://test-anim.example/' } } }], P154: [{ rank: 'normal', mainsnak: { datavalue: { value: 'Test Animation logo.svg' } } }] } } }
+    : { Q503: { id: 'Q503', labels: { en: { value: 'Studio Nologo' } }, descriptions: { en: { value: 'Japanese animation studio' } }, claims: {} } } }) };
+  if (u.includes('Special:FilePath')) return { status: 200, ok: true, headers: { get: () => 'image/png' }, arrayBuffer: async () => PNG };
+  return { status: 404, ok: false };
+};
+const sc = JSON.parse(JSON.stringify(cat.titles));
+const res = await enrichStudios(sc, { fetchImpl: wdFetch, log: () => {}, cachePath: join(dir, 'cache.json'), overridesPath: join(dir, 'none.json'), outDir: join(dir, 'studios') });
+const s1 = sc.find(t => t.id === 'al9001').studios;
+ok(s1[0].url === 'https://test-anim.example/' && s1[0].urlKind === 'site' && s1[0].logo === 'data/studios/501.png' && s1[0].logoCredit.includes('commons.wikimedia.org/wiki/File:Test_Animation_logo.svg'), 'studio site and logo filled: ' + JSON.stringify(s1[0]));
+ok(s1[1].logo === null && s1[1].urlKind === 'anilist', 'studio with no logo keeps its name and AniList link');
+ok((await readdir(join(dir, 'studios'))).includes('501.png') && res.withLogo === 1, 'logo saved locally, once for a studio used twice');
+ok(validateCatalog({ ...cat, titles: sc }).length === 0, 'catalog with studios passes the contract');
+const bad = JSON.parse(JSON.stringify(sc)); bad[0].studios = [{ name: 'X', url: 'javascript:alert(1)', logo: null }];
+ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a non-http studio link');
 
 console.log(`All ${n} data checks passed. ${cat.titles.length} of ${fx.media.length} fixture records kept.`);

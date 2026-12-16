@@ -23,18 +23,27 @@ query ($page: Int, $perPage: Int, $formats: [MediaFormat]) {
         edges { node { name { full } } voiceActors(language: JAPANESE, sort: [RELEVANCE]) { name { full } } }
       }
       externalLinks { site type }
+      studios(isMain: true) { edges { isMain node { id name isAnimationStudio siteUrl } } }
     }
+  }
+}`;
+
+// Later seasons that did not make the popularity cut, looked up by id so the season count can follow the whole run.
+export const CHAIN_QUERY = `
+query ($ids: [Int]) {
+  Page(page: 1, perPage: 50) {
+    media(id_in: $ids, type: ANIME) { id format episodes relations { edges { relationType node { id type format } } } }
   }
 }`;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function fetchPage(page, { fetchImpl = fetch, log = console.log } = {}) {
+async function post(query, variables, { fetchImpl = fetch, log = console.log, what = 'a query' } = {}) {
   for (let attempt = 1; attempt <= 5; attempt++) {
     const res = await fetchImpl(ANILIST_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query: QUERY, variables: { page, perPage: DATA_CONFIG.perPage, formats: DATA_CONFIG.formats } }),
+      body: JSON.stringify({ query, variables }),
     });
     if (res.status === 429) {
       const wait = (Number(res.headers.get('retry-after')) || 60) * 1000;
@@ -42,12 +51,44 @@ export async function fetchPage(page, { fetchImpl = fetch, log = console.log } =
       await sleep(wait);
       continue;
     }
-    if (!res.ok) throw new Error(`AniList answered ${res.status} on page ${page}`);
+    if (!res.ok) throw new Error(`AniList answered ${res.status} on ${what}`);
     const json = await res.json();
     if (json.errors) throw new Error('AniList error: ' + json.errors.map(e => e.message).join('; '));
     return json.data.Page;
   }
-  throw new Error(`AniList kept rate limiting page ${page}`);
+  throw new Error(`AniList kept rate limiting ${what}`);
+}
+
+export function fetchPage(page, { fetchImpl = fetch, log = console.log } = {}) {
+  return post(QUERY, { page, perPage: DATA_CONFIG.perPage, formats: DATA_CONFIG.formats }, { fetchImpl, log, what: `page ${page}` });
+}
+
+/**
+ * Follows SEQUEL links of TV entries past the edge of the pull, so a show whose later seasons are less popular
+ * still counts all of them. Returns extra records (id, format, episodes, relations) used only for counting.
+ */
+export async function fetchSequelChains(media, { fetchImpl = fetch, log = console.log, rounds = DATA_CONFIG.seasonChainRounds } = {}) {
+  const known = new Map(media.map(m => [m.id, m]));
+  const extra = [];
+  const isSeries = f => f === 'TV' || f === 'TV_SHORT';
+  let frontier = media;
+  for (let r = 0; r < rounds; r++) {
+    const want = new Set();
+    for (const m of frontier) {
+      if (!isSeries(m.format)) continue;
+      for (const e of m.relations?.edges || []) if (e.relationType === 'SEQUEL' && isSeries(e.node.format) && !known.has(e.node.id)) want.add(e.node.id);
+    }
+    if (!want.size) break;
+    const ids = [...want];
+    frontier = [];
+    for (let i = 0; i < ids.length; i += 50) {
+      await sleep(DATA_CONFIG.anilistDelayMs);
+      const page = await post(CHAIN_QUERY, { ids: ids.slice(i, i + 50) }, { fetchImpl, log, what: 'the season lookup' });
+      for (const m of page.media) { known.set(m.id, m); extra.push(m); frontier.push(m); }
+    }
+    log(`  followed ${ids.length} later seasons outside the top titles`);
+  }
+  return extra;
 }
 
 export async function fetchAll({ pages = DATA_CONFIG.pages, fetchImpl, log = console.log } = {}) {

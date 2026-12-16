@@ -14,6 +14,18 @@ export const DATA_CONFIG = {
   synopsisMaxChars: 320,
   // Cast members per title, main roles first, then supporting. Was 4, which is why every show stopped at 4.
   castMax: 10,
+  // Seasons = the run of TV entries linked by AniList SEQUEL relations (each new season is its own AniList entry).
+  // The script follows that run past the top titles, up to this many hops.
+  seasonChainRounds: 6,
+  // Set to 'tmdb' to use TMDB's season count instead when TMDB_API_KEY is set and TMDB found the show.
+  // TMDB splits long shows by broadcast year or arc, so its numbers run higher (One Piece is 1 on AniList, 20+ on TMDB).
+  seasonSource: 'anilist',
+  // Studio credits: official site and logo from Wikidata / Wikimedia Commons, saved into public/data/studios/.
+  // Looked-up studios are remembered in scripts/cache/studios.json and checked again after this many days.
+  studioRecheckDays: 90,
+  studioDelayMs: 400,
+  studioLogoMaxBytes: 1500000,
+  studioLogoWidth: 480,
 };
 
 // AniList genre -> our genre list. Anything not listed is dropped.

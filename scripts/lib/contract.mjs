@@ -25,6 +25,8 @@ export function validateCatalog(cat) {
     if (!Array.isArray(t.mood) || !t.mood.length || t.mood.some(m => !ENUMS.mood.includes(m))) errs.push(`${at}: mood must list known moods`);
     if (!Array.isArray(t.genres) || !t.genres.length) errs.push(`${at}: genres must not be empty`);
     if (!Array.isArray(t.cast)) errs.push(`${at}: cast must be a list`);
+    if (t.studios != null && (!Array.isArray(t.studios) || t.studios.some(st => !st || !st.name || (st.url != null && !/^https?:\/\//.test(st.url)) || (st.logo != null && !/^data\/studios\/[\w.-]+$/.test(st.logo))))) errs.push(`${at}: studios need a name, an http(s) link or none, and a local logo path or none`);
+    if (t.seasons != null && (!Number.isInteger(t.seasons) || t.seasons < 1)) errs.push(`${at}: seasons must be a whole number from 1`);
     if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
     if (t.audio != null && (!Array.isArray(t.audio) || t.audio.some(a => !ENUMS.audio.includes(a)))) errs.push(`${at}: audio must be sub and/or dub`);
     if (!t.art || !Array.isArray(t.art.palette) || t.art.palette.length !== 3) errs.push(`${at}: art.palette needs three colours`);

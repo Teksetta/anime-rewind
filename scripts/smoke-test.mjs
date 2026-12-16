@@ -57,6 +57,11 @@ check(d.querySelectorAll('.layer .stage .case').length === 1, 'one sleeve and ca
 check(!/clamshell/.test(d.querySelector('.layer').innerHTML), 'no clamshell anywhere');
 check(!!d.querySelector('.layer .stage .cas .lab .art img'), 'cassette label carries the show art');
 check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set');
+{ const st = d.querySelectorAll('.layer .row .studios .studio'); check(st.length > 0 && [...st].every(x => x.querySelector('.wm') || x.querySelector('img')), `studio credits show on the detail (${st.length} cards)`);
+  const links = d.querySelectorAll('.layer .studios a.studio'); check([...links].every(a => a.target === '_blank' && /noopener/.test(a.rel)), 'studio links open in a new tab with noopener');
+  check(!/missing|no logo/i.test(d.querySelector('.layer .studios').textContent), 'no "missing logo" wording'); }
+{ const t0 = d.querySelector('.layer .row h2').textContent; const pile = d.querySelectorAll('.layer .pile .ptape').length, lab = d.querySelector('.layer .pseasons');
+  check(pile <= 4 && (lab.hidden ? pile === 0 : pile >= 1), `season pile matches the label for ${t0}: ${pile} extra tapes, label "${lab.hidden ? '' : lab.textContent}"`); }
 d.querySelector('.layer [data-nav="1"]').click(); await sleep(1500);
 check(d.querySelectorAll('.layer .stage .case').length === 1, 'switching tapes leaves exactly one tape on stage');
 d.querySelector('.layer .stage .case').click(); await sleep(300);

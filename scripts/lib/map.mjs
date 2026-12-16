@@ -98,26 +98,44 @@ export function shouldKeep(m) {
  * Seasons: a TV entry whose PREQUEL is also a TV entry in the pull is folded into the first season.
  * Returns { keep: Set of ids that start a run, seasons: Map id -> season count, totalEps: Map id -> episodes }.
  */
-export function foldSeasons(media) {
+export function foldSeasons(media, extra = []) {
   const byId = new Map(media.map(m => [m.id, m]));
+  const chain = new Map([...extra.map(m => [m.id, m]), ...media.map(m => [m.id, m])]); // extra records only lengthen a run
   const isSeries = m => m && (m.format === 'TV' || m.format === 'TV_SHORT');
   const prequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'PREQUEL' && byId.has(e.node.id) && isSeries(byId.get(e.node.id)));
-  const sequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'SEQUEL' && byId.has(e.node.id) && isSeries(byId.get(e.node.id)));
+  const sequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'SEQUEL' && chain.has(e.node.id) && isSeries(chain.get(e.node.id)));
   const keep = new Set(), seasons = new Map(), totalEps = new Map();
   for (const m of media) {
     if (isSeries(m) && prequelOf(m)) continue; // a later season, folded into its first
     keep.add(m.id);
     let n = 1, eps = m.episodes || 0, cur = m, guard = 0;
-    while (isSeries(cur) && guard++ < 20) {
+    const visited = new Set([m.id]);
+    while (isSeries(cur) && guard++ < 40) {
       const s = sequelOf(cur);
-      if (!s) break;
-      cur = byId.get(s.node.id);
+      if (!s || visited.has(s.node.id)) break;
+      visited.add(s.node.id);
+      cur = chain.get(s.node.id);
       n++; eps += cur.episodes || 0;
     }
     seasons.set(m.id, n);
     totalEps.set(m.id, eps);
   }
   return { keep, seasons, totalEps };
+}
+
+// Animation studios only (not producers or licensors), main credit first. Site and logo are filled in later by studios.mjs;
+// until then each one links to its AniList studio page.
+export function studiosOf(m) {
+  const out = [], seen = new Set();
+  const edges = [...(m.studios?.edges || [])].sort((a, b) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0));
+  for (const e of edges) {
+    const n = e.node;
+    if (!n || !n.isAnimationStudio || !n.name || seen.has(n.id)) continue;
+    seen.add(n.id);
+    const anilistUrl = /^https:\/\/anilist\.co\//.test(n.siteUrl || '') ? n.siteUrl : `https://anilist.co/studio/${n.id}`;
+    out.push({ name: n.name, anilistId: n.id, url: anilistUrl, urlKind: 'anilist', logo: null });
+  }
+  return out.slice(0, 4);
 }
 
 // reach: most popular third is mainstream; well rated but less known is a hidden gem; the rest is cult.
@@ -159,6 +177,7 @@ export function toRecord(m, ctx) {
     reach: reachOf(m, ctx.popRank.get(m.id) ?? 0, ctx.total),
     synopsis: trimSynopsis(stripHtml(m.description || '')),
     cast,
+    studios: studiosOf(m),
     watch: watchFromLinks(m.externalLinks),
     trailer: trailerOf(m.trailer),
     art: {
@@ -175,18 +194,18 @@ export function toRecord(m, ctx) {
   return rec;
 }
 
-export function buildCatalog(media, { source = 'AniList', generatedAt = new Date().toISOString() } = {}) {
+export function buildCatalog(media, { source = 'AniList', generatedAt = new Date().toISOString(), extra = [] } = {}) {
   const kept0 = media.filter(shouldKeep);
   const byPop = [...kept0].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
   const popRank = new Map(byPop.map((m, i) => [m.id, i]));
-  const fold = foldSeasons(kept0);
+  const fold = foldSeasons(kept0, extra);
   const titles = kept0.filter(m => fold.keep.has(m.id)).map(m => toRecord(m, { ...fold, popRank, total: kept0.length }));
   return {
     contract: CONTRACT,
     source,
     generatedAt,
     attribution: [
-      'Title data from AniList (anilist.co).',
+      'Title, season and studio data from AniList (anilist.co).',
     ],
     titles,
   };

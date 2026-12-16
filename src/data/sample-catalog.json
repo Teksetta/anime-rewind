@@ -1,1 +1,1685 @@
-{"contract": "anime-picker/catalog@0.1", "source": "sample, hand-entered for the preview", "titles": [{"id": "bebop", "title": "Cowboy Bebop", "titleJa": "カウボーイビバップ", "format": "series", "year": 1998, "episodes": 26, "epMin": 24, "seasons": 1, "length": "short", "mood": ["intense", "emotional"], "genres": ["sci-fi", "action", "drama"], "tags": ["space western", "jazz", "bounty hunters", "found family", "noir"], "era": "80s90s", "reach": "mainstream", "synopsis": "A broke crew of bounty hunters drifts around the solar system on a beat-up ship, chasing payouts and running from their pasts. Every episode plays a different genre, all of it set to jazz.", "cast": [{"character": "Spike Spiegel", "va": "Kōichi Yamadera"}, {"character": "Jet Black", "va": "Unshō Ishizuka"}, {"character": "Faye Valentine", "va": "Megumi Hayashibara"}, {"character": "Ed", "va": "Aoi Tada"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Hulu", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#f2b134", "#d4462c", "#1b1a33"], "motif": "bars"}, "case": "side"}, {"id": "spirited", "title": "Spirited Away", "titleJa": "千と千尋の神隠し", "format": "movie", "year": 2001, "runtimeMin": 125, "seasons": 1, "length": "movie", "mood": ["emotional", "light"], "genres": ["fantasy", "adventure"], "tags": ["Studio Ghibli", "spirit world", "coming of age", "bathhouse"], "era": "2000s", "reach": "mainstream", "synopsis": "A sulky ten-year-old wanders into a town of spirits and has to work in a bathhouse for gods to free her parents, who have been turned into pigs.", "cast": [{"character": "Chihiro", "va": "Rumi Hiiragi"}, {"character": "Haku", "va": "Miyu Irino"}, {"character": "Yubaba", "va": "Mari Natsuki"}], "watch": [{"service": "Max", "kind": "subscription"}, {"service": "Prime Video", "kind": "rent"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#f6d36b", "#e0574f", "#2b6f7a"], "motif": "sun"}, "case": "clamshell"}, {"id": "yourname", "title": "Your Name", "titleJa": "君の名は。", "format": "movie", "year": 2016, "runtimeMin": 106, "seasons": 1, "length": "movie", "mood": ["emotional", "mind"], "genres": ["romance", "drama", "fantasy"], "tags": ["body swap", "comet", "small town", "long distance"], "era": "2010s", "reach": "mainstream", "synopsis": "A city boy and a country girl start waking up in each other's bodies, then try to find each other before something in the sky changes everything.", "cast": [{"character": "Taki Tachibana", "va": "Ryūnosuke Kamiki"}, {"character": "Mitsuha Miyamizu", "va": "Mone Kamishiraishi"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Prime Video", "kind": "rent"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ffd7f0", "#5b6cff", "#141a4a"], "motif": "moon"}, "case": "clamshell"}, {"id": "fmab", "title": "Fullmetal Alchemist: Brotherhood", "titleJa": "鋼の錬金術師 FULLMETAL ALCHEMIST", "format": "series", "year": 2009, "episodes": 64, "epMin": 24, "seasons": 1, "length": "long", "mood": ["intense", "emotional"], "genres": ["action", "adventure", "fantasy", "drama"], "tags": ["alchemy", "brothers", "conspiracy", "war"], "era": "2000s", "reach": "mainstream", "synopsis": "Two brothers pay a terrible price for trying to bring their mother back with alchemy, then cross a whole country looking for a way to fix their bodies.", "cast": [{"character": "Edward Elric", "va": "Romi Park"}, {"character": "Alphonse Elric", "va": "Rie Kugimiya"}, {"character": "Roy Mustang", "va": "Shin-ichiro Miki"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#e9b949", "#9b1d20", "#1d1a17"], "motif": "rings"}, "case": "side"}, {"id": "deathnote", "title": "Death Note", "titleJa": "デスノート", "format": "series", "year": 2006, "episodes": 37, "epMin": 23, "seasons": 1, "length": "long", "mood": ["intense", "mind"], "genres": ["mystery", "psychological", "supernatural"], "tags": ["cat and mouse", "genius rivals", "notebook"], "era": "2000s", "reach": "mainstream", "synopsis": "A top student finds a notebook that kills anyone whose name is written in it, and a reclusive detective starts closing in on him.", "cast": [{"character": "Light Yagami", "va": "Mamoru Miyano"}, {"character": "L", "va": "Kappei Yamaguchi"}, {"character": "Ryuk", "va": "Shidō Nakamura"}], "watch": [{"service": "Netflix", "kind": "subscription"}, {"service": "Hulu", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#d8d2c4", "#2a2a2e", "#0b0b0d"], "motif": "shards"}, "case": "side"}, {"id": "akira", "title": "Akira", "titleJa": "AKIRA", "format": "movie", "year": 1988, "runtimeMin": 124, "seasons": 1, "length": "movie", "mood": ["intense", "mind"], "genres": ["sci-fi", "action"], "tags": ["cyberpunk", "Neo-Tokyo", "biker gangs", "psychic powers"], "era": "80s90s", "reach": "cult", "synopsis": "In a rebuilt Tokyo, a biker kid gains psychic powers he can't control, and his best friend is the only one who might stop him.", "cast": [{"character": "Shōtarō Kaneda", "va": "Mitsuo Iwata"}, {"character": "Tetsuo Shima", "va": "Nozomu Sasaki"}], "watch": [{"service": "Hulu", "kind": "subscription"}, {"service": "Prime Video", "kind": "rent"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ff3b30", "#c1121f", "#120d0c"], "motif": "bolt"}, "case": "clamshell"}, {"id": "mob", "title": "Mob Psycho 100", "titleJa": "モブサイコ100", "format": "series", "year": 2016, "episodes": 37, "epMin": 24, "seasons": 3, "length": "long", "mood": ["light", "intense"], "genres": ["action", "comedy", "supernatural"], "tags": ["psychic powers", "coming of age", "con man mentor"], "era": "2010s", "reach": "mainstream", "synopsis": "The most powerful psychic alive is a shy middle schooler who mostly wants to fit in, working for a con artist who sells fake exorcisms.", "cast": [{"character": "Shigeo Kageyama", "va": "Setsuo Itō"}, {"character": "Arataka Reigen", "va": "Takahiro Sakurai"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#7cf2c4", "#7b2ff7", "#1a0f2e"], "motif": "wave"}, "case": "bottom"}, {"id": "steins", "title": "Steins;Gate", "titleJa": "STEINS;GATE", "format": "series", "year": 2011, "episodes": 24, "epMin": 24, "seasons": 1, "length": "short", "mood": ["mind", "emotional"], "genres": ["sci-fi", "mystery", "drama"], "tags": ["time travel", "slow burn", "conspiracy"], "era": "2010s", "reach": "cult", "synopsis": "A self-styled mad scientist accidentally invents a way to text the past, and every small change starts costing more than he can bear.", "cast": [{"character": "Rintarō Okabe", "va": "Mamoru Miyano"}, {"character": "Kurisu Makise", "va": "Asami Imai"}, {"character": "Mayuri Shiina", "va": "Kana Hanazawa"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#9bd17a", "#2f5d50", "#0d1412"], "motif": "grid"}, "case": "side"}, {"id": "haikyu", "title": "Haikyu!!", "titleJa": "ハイキュー!!", "format": "series", "year": 2014, "episodes": 85, "epMin": 24, "seasons": 4, "length": "long", "mood": ["light", "intense"], "genres": ["sports", "comedy", "drama"], "tags": ["volleyball", "underdogs", "teamwork", "rivals"], "era": "2010s", "reach": "mainstream", "synopsis": "A short kid with a huge jump joins a fallen high school volleyball team and is forced to partner with the rival who once crushed him.", "cast": [{"character": "Shōyō Hinata", "va": "Ayumu Murase"}, {"character": "Tobio Kageyama", "va": "Kaito Ishikawa"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ff8a1f", "#1f2a44", "#0e1220"], "motif": "sun"}, "case": "bottom"}, {"id": "spyfam", "title": "Spy x Family", "titleJa": "SPY×FAMILY", "format": "series", "year": 2022, "episodes": 25, "epMin": 24, "seasons": 1, "length": "short", "mood": ["light"], "genres": ["comedy", "action"], "tags": ["found family", "spies", "assassins", "telepathy"], "era": "now", "reach": "mainstream", "synopsis": "A spy needs a fake family for a mission, so he adopts a girl who can read minds and marries a woman who is secretly an assassin. Nobody tells anyone anything.", "cast": [{"character": "Loid Forger", "va": "Takuya Eguchi"}, {"character": "Anya Forger", "va": "Atsumi Tanezaki"}, {"character": "Yor Forger", "va": "Saori Hayami"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Hulu", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#f4c6d0", "#3c8d5a", "#16221b"], "motif": "petals"}, "case": "side"}, {"id": "frieren", "title": "Frieren: Beyond Journey's End", "titleJa": "葬送のフリーレン", "format": "series", "year": 2023, "episodes": 28, "epMin": 24, "seasons": 1, "length": "long", "mood": ["emotional"], "genres": ["fantasy", "adventure", "drama"], "tags": ["after the adventure", "elves", "grief", "quiet"], "era": "now", "reach": "mainstream", "synopsis": "The hero's party already saved the world. Decades later, their elf mage sets out again to understand the friends she barely took the time to know.", "cast": [{"character": "Frieren", "va": "Atsumi Tanezaki"}, {"character": "Fern", "va": "Kana Ichinose"}, {"character": "Stark", "va": "Chiaki Kobayashi"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#e8f1ff", "#6f9fd8", "#1c2b45"], "motif": "petals"}, "case": "side"}, {"id": "violet", "title": "Violet Evergarden", "titleJa": "ヴァイオレット・エヴァーガーデン", "format": "series", "year": 2018, "episodes": 13, "epMin": 24, "seasons": 1, "length": "short", "mood": ["emotional"], "genres": ["drama", "fantasy", "slice of life"], "tags": ["letters", "grief", "postwar", "healing"], "era": "2010s", "reach": "mainstream", "synopsis": "A former child soldier takes a job writing letters for other people, trying to learn what the last words her commander said to her meant.", "cast": [{"character": "Violet Evergarden", "va": "Yui Ishikawa"}, {"character": "Gilbert Bougainvillea", "va": "Daisuke Namikawa"}], "watch": [{"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#f3e2b3", "#2e4a7d", "#0f1a2e"], "motif": "rings"}, "case": "bottom"}, {"id": "totoro", "title": "My Neighbor Totoro", "titleJa": "となりのトトロ", "format": "movie", "year": 1988, "runtimeMin": 86, "seasons": 1, "length": "movie", "mood": ["light"], "genres": ["fantasy", "slice of life"], "tags": ["Studio Ghibli", "countryside", "sisters", "forest spirits"], "era": "80s90s", "reach": "mainstream", "synopsis": "Two sisters move to the country to be near their sick mother and discover a huge, sleepy forest spirit living next door.", "cast": [{"character": "Satsuki", "va": "Noriko Hidaka"}, {"character": "Mei", "va": "Chika Sakamoto"}, {"character": "Totoro", "va": "Hitoshi Takagi"}], "watch": [{"service": "Max", "kind": "subscription"}, {"service": "Prime Video", "kind": "rent"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#b8e07a", "#3f7f4a", "#143024"], "motif": "leaf"}, "case": "clamshell"}, {"id": "perfectblue", "title": "Perfect Blue", "titleJa": "パーフェクトブルー", "format": "movie", "year": 1997, "runtimeMin": 81, "seasons": 1, "length": "movie", "mood": ["intense", "mind"], "genres": ["psychological", "thriller", "horror"], "tags": ["pop idol", "identity", "stalker", "Satoshi Kon"], "era": "80s90s", "reach": "cult", "synopsis": "A pop idol quits singing to become an actress, and as a stalker fixates on her, she stops being sure which parts of her life are real.", "cast": [{"character": "Mima Kirigoe", "va": "Junko Iwao"}], "watch": [{"service": "Prime Video", "kind": "rent"}, {"service": "Tubi", "kind": "free"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#8fd3ff", "#c2185b", "#120814"], "motif": "shards"}, "case": "clamshell"}, {"id": "gits", "title": "Ghost in the Shell", "titleJa": "攻殻機動隊", "format": "movie", "year": 1995, "runtimeMin": 82, "seasons": 1, "length": "movie", "mood": ["mind", "intense"], "genres": ["sci-fi", "action"], "tags": ["cyberpunk", "cyborgs", "philosophy"], "era": "80s90s", "reach": "cult", "synopsis": "A cyborg agent hunts a hacker who can rewrite people's memories, and starts asking how much of her is still her.", "cast": [{"character": "Motoko Kusanagi", "va": "Atsuko Tanaka"}, {"character": "Batou", "va": "Akio Ōtsuka"}], "watch": [{"service": "Prime Video", "kind": "rent"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#5ef2d0", "#1b4d5c", "#071417"], "motif": "grid"}, "case": "side"}, {"id": "eva", "title": "Neon Genesis Evangelion", "titleJa": "新世紀エヴァンゲリオン", "format": "series", "year": 1995, "episodes": 26, "epMin": 24, "seasons": 1, "length": "short", "mood": ["mind", "intense", "emotional"], "genres": ["sci-fi", "mecha", "psychological"], "tags": ["giant robots", "apocalypse", "teen pilots"], "era": "80s90s", "reach": "cult", "synopsis": "A teenager is ordered by his distant father to pilot a giant bio-machine against monsters. It is less about the fights than about everyone falling apart.", "cast": [{"character": "Shinji Ikari", "va": "Megumi Ogata"}, {"character": "Rei Ayanami", "va": "Megumi Hayashibara"}, {"character": "Asuka Langley Soryu", "va": "Yūko Miyamura"}], "watch": [{"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#9cff57", "#6a2bd8", "#150b26"], "motif": "bolt"}, "case": "side"}, {"id": "flcl", "title": "FLCL", "titleJa": "フリクリ", "format": "ova", "year": 2000, "episodes": 6, "epMin": 25, "seasons": 1, "length": "short", "mood": ["light", "mind"], "genres": ["comedy", "sci-fi", "mecha"], "tags": ["coming of age", "guitars", "chaos"], "era": "2000s", "reach": "cult", "synopsis": "A bored kid gets hit in the head with a bass guitar by a woman on a Vespa, and robots start coming out of his forehead. It makes more sense than it sounds.", "cast": [], "watch": [{"service": "Hulu", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ffe14d", "#ff5c8a", "#2b1b3f"], "motif": "wave"}, "case": "bottom"}, {"id": "oddtaxi", "title": "Odd Taxi", "titleJa": "オッドタクシー", "format": "series", "year": 2021, "episodes": 13, "epMin": 24, "seasons": 1, "length": "short", "mood": ["mind"], "genres": ["mystery", "comedy", "drama"], "tags": ["taxi driver", "ensemble", "missing girl", "twist"], "era": "now", "reach": "gem", "synopsis": "A grumpy walrus cab driver keeps picking up passengers tied to a missing high school girl, and the small talk slowly turns into a thriller.", "cast": [{"character": "Hiroshi Odokawa", "va": "Natsuki Hanae"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}], "audio": ["sub"], "trailer": null, "art": {"palette": ["#ffcf4d", "#2c2c34", "#0f0f12"], "motif": "grid"}, "case": "side"}, {"id": "opm", "title": "One Punch Man", "titleJa": "ワンパンマン", "format": "series", "year": 2015, "episodes": 24, "epMin": 24, "seasons": 2, "length": "short", "mood": ["light", "intense"], "genres": ["action", "comedy"], "tags": ["superheroes", "parody", "overpowered"], "era": "2010s", "reach": "mainstream", "synopsis": "A hero who can beat anything with one punch is bored out of his mind and can't get the hero association to take him seriously.", "cast": [{"character": "Saitama", "va": "Makoto Furukawa"}, {"character": "Genos", "va": "Kaito Ishikawa"}], "watch": [{"service": "Hulu", "kind": "subscription"}, {"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ffd400", "#e3242b", "#1b1b1f"], "motif": "bars"}, "case": "side"}, {"id": "mononoke", "title": "Princess Mononoke", "titleJa": "もののけ姫", "format": "movie", "year": 1997, "runtimeMin": 134, "seasons": 1, "length": "movie", "mood": ["intense", "emotional"], "genres": ["fantasy", "adventure", "action"], "tags": ["Studio Ghibli", "nature vs industry", "gods", "cursed prince"], "era": "80s90s", "reach": "mainstream", "synopsis": "A cursed prince travels west and lands in the middle of a war between an iron town and the forest gods, with no side clearly right.", "cast": [{"character": "Ashitaka", "va": "Yōji Matsuda"}, {"character": "San", "va": "Yuriko Ishida"}], "watch": [{"service": "Max", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#e94f37", "#3b6b3a", "#101c12"], "motif": "leaf"}, "case": "clamshell"}, {"id": "kiki", "title": "Kiki's Delivery Service", "titleJa": "魔女の宅急便", "format": "movie", "year": 1989, "runtimeMin": 103, "seasons": 1, "length": "movie", "mood": ["light", "emotional"], "genres": ["fantasy", "slice of life"], "tags": ["Studio Ghibli", "witches", "first job", "seaside town"], "era": "80s90s", "reach": "mainstream", "synopsis": "A thirteen-year-old witch moves to a seaside city on her own and starts a flying delivery business, then loses her magic.", "cast": [{"character": "Kiki", "va": "Minami Takayama"}], "watch": [{"service": "Max", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ffb3c1", "#3a5ba0", "#121b33"], "motif": "moon"}, "case": "side"}, {"id": "demonslayer", "title": "Demon Slayer", "titleJa": "鬼滅の刃", "format": "series", "year": 2019, "episodes": 26, "epMin": 24, "seasons": 1, "length": "short", "mood": ["intense", "emotional"], "genres": ["action", "fantasy"], "tags": ["swordplay", "demons", "siblings", "training arc"], "era": "2010s", "reach": "mainstream", "synopsis": "After demons kill his family and turn his sister into one of them, a kind boy trains as a demon hunter to find a cure.", "cast": [{"character": "Tanjiro Kamado", "va": "Natsuki Hanae"}, {"character": "Nezuko Kamado", "va": "Akari Kitō"}, {"character": "Zenitsu Agatsuma", "va": "Hiro Shimono"}, {"character": "Inosuke Hashibira", "va": "Yoshitsugu Matsuoka"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Netflix", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#46c2a5", "#b0232a", "#120b0e"], "motif": "wave"}, "case": "bottom"}, {"id": "pingpong", "title": "Ping Pong the Animation", "titleJa": "ピンポン", "format": "series", "year": 2014, "episodes": 11, "epMin": 23, "seasons": 1, "length": "short", "mood": ["emotional", "intense"], "genres": ["sports", "drama"], "tags": ["table tennis", "rivals", "Masaaki Yuasa"], "era": "2010s", "reach": "gem", "synopsis": "Two childhood friends play table tennis for very different reasons. Rough, wild animation and one of the best sports stories in any medium.", "cast": [], "watch": [{"service": "Crunchyroll", "kind": "subscription"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#ff6f3c", "#2b59c3", "#101529"], "motif": "rings"}, "case": "side"}, {"id": "mushishi", "title": "Mushishi", "titleJa": "蟲師", "format": "series", "year": 2005, "episodes": 26, "epMin": 24, "seasons": 1, "length": "short", "mood": ["emotional", "mind"], "genres": ["fantasy", "slice of life", "mystery"], "tags": ["folklore", "wanderer", "calm", "nature"], "era": "2000s", "reach": "gem", "synopsis": "A wandering expert travels the countryside helping people troubled by mushi, strange life forms most people can't see. Quiet, one story per episode.", "cast": [{"character": "Ginko", "va": "Yuto Nakano"}], "watch": [{"service": "Crunchyroll", "kind": "subscription"}, {"service": "Tubi", "kind": "free"}], "audio": ["sub", "dub"], "trailer": null, "art": {"palette": ["#d9e7b5", "#4e6b4a", "#121a14"], "motif": "leaf"}, "case": "bottom"}]}
+{
+ "contract": "anime-picker/catalog@0.1",
+ "source": "sample, hand-entered for the preview",
+ "titles": [
+  {
+   "id": "bebop",
+   "title": "Cowboy Bebop",
+   "titleJa": "カウボーイビバップ",
+   "format": "series",
+   "year": 1998,
+   "episodes": 26,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "intense",
+    "emotional"
+   ],
+   "genres": [
+    "sci-fi",
+    "action",
+    "drama"
+   ],
+   "tags": [
+    "space western",
+    "jazz",
+    "bounty hunters",
+    "found family",
+    "noir"
+   ],
+   "era": "80s90s",
+   "reach": "mainstream",
+   "synopsis": "A broke crew of bounty hunters drifts around the solar system on a beat-up ship, chasing payouts and running from their pasts. Every episode plays a different genre, all of it set to jazz.",
+   "cast": [
+    {
+     "character": "Spike Spiegel",
+     "va": "Kōichi Yamadera"
+    },
+    {
+     "character": "Jet Black",
+     "va": "Unshō Ishizuka"
+    },
+    {
+     "character": "Faye Valentine",
+     "va": "Megumi Hayashibara"
+    },
+    {
+     "character": "Ed",
+     "va": "Aoi Tada"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#f2b134",
+     "#d4462c",
+     "#1b1a33"
+    ],
+    "motif": "bars"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Sunrise",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "spirited",
+   "title": "Spirited Away",
+   "titleJa": "千と千尋の神隠し",
+   "format": "movie",
+   "year": 2001,
+   "runtimeMin": 125,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "emotional",
+    "light"
+   ],
+   "genres": [
+    "fantasy",
+    "adventure"
+   ],
+   "tags": [
+    "Studio Ghibli",
+    "spirit world",
+    "coming of age",
+    "bathhouse"
+   ],
+   "era": "2000s",
+   "reach": "mainstream",
+   "synopsis": "A sulky ten-year-old wanders into a town of spirits and has to work in a bathhouse for gods to free her parents, who have been turned into pigs.",
+   "cast": [
+    {
+     "character": "Chihiro",
+     "va": "Rumi Hiiragi"
+    },
+    {
+     "character": "Haku",
+     "va": "Miyu Irino"
+    },
+    {
+     "character": "Yubaba",
+     "va": "Mari Natsuki"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Max",
+     "kind": "subscription"
+    },
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#f6d36b",
+     "#e0574f",
+     "#2b6f7a"
+    ],
+    "motif": "sun"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "Studio Ghibli",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "yourname",
+   "title": "Your Name",
+   "titleJa": "君の名は。",
+   "format": "movie",
+   "year": 2016,
+   "runtimeMin": 106,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "emotional",
+    "mind"
+   ],
+   "genres": [
+    "romance",
+    "drama",
+    "fantasy"
+   ],
+   "tags": [
+    "body swap",
+    "comet",
+    "small town",
+    "long distance"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "A city boy and a country girl start waking up in each other's bodies, then try to find each other before something in the sky changes everything.",
+   "cast": [
+    {
+     "character": "Taki Tachibana",
+     "va": "Ryūnosuke Kamiki"
+    },
+    {
+     "character": "Mitsuha Miyamizu",
+     "va": "Mone Kamishiraishi"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ffd7f0",
+     "#5b6cff",
+     "#141a4a"
+    ],
+    "motif": "moon"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "CoMix Wave Films",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "fmab",
+   "title": "Fullmetal Alchemist: Brotherhood",
+   "titleJa": "鋼の錬金術師 FULLMETAL ALCHEMIST",
+   "format": "series",
+   "year": 2009,
+   "episodes": 64,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "long",
+   "mood": [
+    "intense",
+    "emotional"
+   ],
+   "genres": [
+    "action",
+    "adventure",
+    "fantasy",
+    "drama"
+   ],
+   "tags": [
+    "alchemy",
+    "brothers",
+    "conspiracy",
+    "war"
+   ],
+   "era": "2000s",
+   "reach": "mainstream",
+   "synopsis": "Two brothers pay a terrible price for trying to bring their mother back with alchemy, then cross a whole country looking for a way to fix their bodies.",
+   "cast": [
+    {
+     "character": "Edward Elric",
+     "va": "Romi Park"
+    },
+    {
+     "character": "Alphonse Elric",
+     "va": "Rie Kugimiya"
+    },
+    {
+     "character": "Roy Mustang",
+     "va": "Shin-ichiro Miki"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#e9b949",
+     "#9b1d20",
+     "#1d1a17"
+    ],
+    "motif": "rings"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Bones",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "deathnote",
+   "title": "Death Note",
+   "titleJa": "デスノート",
+   "format": "series",
+   "year": 2006,
+   "episodes": 37,
+   "epMin": 23,
+   "seasons": 1,
+   "length": "long",
+   "mood": [
+    "intense",
+    "mind"
+   ],
+   "genres": [
+    "mystery",
+    "psychological",
+    "supernatural"
+   ],
+   "tags": [
+    "cat and mouse",
+    "genius rivals",
+    "notebook"
+   ],
+   "era": "2000s",
+   "reach": "mainstream",
+   "synopsis": "A top student finds a notebook that kills anyone whose name is written in it, and a reclusive detective starts closing in on him.",
+   "cast": [
+    {
+     "character": "Light Yagami",
+     "va": "Mamoru Miyano"
+    },
+    {
+     "character": "L",
+     "va": "Kappei Yamaguchi"
+    },
+    {
+     "character": "Ryuk",
+     "va": "Shidō Nakamura"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    },
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#d8d2c4",
+     "#2a2a2e",
+     "#0b0b0d"
+    ],
+    "motif": "shards"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Madhouse",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "akira",
+   "title": "Akira",
+   "titleJa": "AKIRA",
+   "format": "movie",
+   "year": 1988,
+   "runtimeMin": 124,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "intense",
+    "mind"
+   ],
+   "genres": [
+    "sci-fi",
+    "action"
+   ],
+   "tags": [
+    "cyberpunk",
+    "Neo-Tokyo",
+    "biker gangs",
+    "psychic powers"
+   ],
+   "era": "80s90s",
+   "reach": "cult",
+   "synopsis": "In a rebuilt Tokyo, a biker kid gains psychic powers he can't control, and his best friend is the only one who might stop him.",
+   "cast": [
+    {
+     "character": "Shōtarō Kaneda",
+     "va": "Mitsuo Iwata"
+    },
+    {
+     "character": "Tetsuo Shima",
+     "va": "Nozomu Sasaki"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    },
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ff3b30",
+     "#c1121f",
+     "#120d0c"
+    ],
+    "motif": "bolt"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "TMS Entertainment",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "mob",
+   "title": "Mob Psycho 100",
+   "titleJa": "モブサイコ100",
+   "format": "series",
+   "year": 2016,
+   "episodes": 37,
+   "epMin": 24,
+   "seasons": 3,
+   "length": "long",
+   "mood": [
+    "light",
+    "intense"
+   ],
+   "genres": [
+    "action",
+    "comedy",
+    "supernatural"
+   ],
+   "tags": [
+    "psychic powers",
+    "coming of age",
+    "con man mentor"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "The most powerful psychic alive is a shy middle schooler who mostly wants to fit in, working for a con artist who sells fake exorcisms.",
+   "cast": [
+    {
+     "character": "Shigeo Kageyama",
+     "va": "Setsuo Itō"
+    },
+    {
+     "character": "Arataka Reigen",
+     "va": "Takahiro Sakurai"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#7cf2c4",
+     "#7b2ff7",
+     "#1a0f2e"
+    ],
+    "motif": "wave"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "Bones",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "steins",
+   "title": "Steins;Gate",
+   "titleJa": "STEINS;GATE",
+   "format": "series",
+   "year": 2011,
+   "episodes": 24,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "mind",
+    "emotional"
+   ],
+   "genres": [
+    "sci-fi",
+    "mystery",
+    "drama"
+   ],
+   "tags": [
+    "time travel",
+    "slow burn",
+    "conspiracy"
+   ],
+   "era": "2010s",
+   "reach": "cult",
+   "synopsis": "A self-styled mad scientist accidentally invents a way to text the past, and every small change starts costing more than he can bear.",
+   "cast": [
+    {
+     "character": "Rintarō Okabe",
+     "va": "Mamoru Miyano"
+    },
+    {
+     "character": "Kurisu Makise",
+     "va": "Asami Imai"
+    },
+    {
+     "character": "Mayuri Shiina",
+     "va": "Kana Hanazawa"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#9bd17a",
+     "#2f5d50",
+     "#0d1412"
+    ],
+    "motif": "grid"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "White Fox",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "haikyu",
+   "title": "Haikyu!!",
+   "titleJa": "ハイキュー!!",
+   "format": "series",
+   "year": 2014,
+   "episodes": 85,
+   "epMin": 24,
+   "seasons": 4,
+   "length": "long",
+   "mood": [
+    "light",
+    "intense"
+   ],
+   "genres": [
+    "sports",
+    "comedy",
+    "drama"
+   ],
+   "tags": [
+    "volleyball",
+    "underdogs",
+    "teamwork",
+    "rivals"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "A short kid with a huge jump joins a fallen high school volleyball team and is forced to partner with the rival who once crushed him.",
+   "cast": [
+    {
+     "character": "Shōyō Hinata",
+     "va": "Ayumu Murase"
+    },
+    {
+     "character": "Tobio Kageyama",
+     "va": "Kaito Ishikawa"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ff8a1f",
+     "#1f2a44",
+     "#0e1220"
+    ],
+    "motif": "sun"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "Production I.G",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "spyfam",
+   "title": "Spy x Family",
+   "titleJa": "SPY×FAMILY",
+   "format": "series",
+   "year": 2022,
+   "episodes": 25,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "light"
+   ],
+   "genres": [
+    "comedy",
+    "action"
+   ],
+   "tags": [
+    "found family",
+    "spies",
+    "assassins",
+    "telepathy"
+   ],
+   "era": "now",
+   "reach": "mainstream",
+   "synopsis": "A spy needs a fake family for a mission, so he adopts a girl who can read minds and marries a woman who is secretly an assassin. Nobody tells anyone anything.",
+   "cast": [
+    {
+     "character": "Loid Forger",
+     "va": "Takuya Eguchi"
+    },
+    {
+     "character": "Anya Forger",
+     "va": "Atsumi Tanezaki"
+    },
+    {
+     "character": "Yor Forger",
+     "va": "Saori Hayami"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#f4c6d0",
+     "#3c8d5a",
+     "#16221b"
+    ],
+    "motif": "petals"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Wit Studio",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    },
+    {
+     "name": "CloverWorks",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "frieren",
+   "title": "Frieren: Beyond Journey's End",
+   "titleJa": "葬送のフリーレン",
+   "format": "series",
+   "year": 2023,
+   "episodes": 28,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "long",
+   "mood": [
+    "emotional"
+   ],
+   "genres": [
+    "fantasy",
+    "adventure",
+    "drama"
+   ],
+   "tags": [
+    "after the adventure",
+    "elves",
+    "grief",
+    "quiet"
+   ],
+   "era": "now",
+   "reach": "mainstream",
+   "synopsis": "The hero's party already saved the world. Decades later, their elf mage sets out again to understand the friends she barely took the time to know.",
+   "cast": [
+    {
+     "character": "Frieren",
+     "va": "Atsumi Tanezaki"
+    },
+    {
+     "character": "Fern",
+     "va": "Kana Ichinose"
+    },
+    {
+     "character": "Stark",
+     "va": "Chiaki Kobayashi"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#e8f1ff",
+     "#6f9fd8",
+     "#1c2b45"
+    ],
+    "motif": "petals"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Madhouse",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "violet",
+   "title": "Violet Evergarden",
+   "titleJa": "ヴァイオレット・エヴァーガーデン",
+   "format": "series",
+   "year": 2018,
+   "episodes": 13,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "emotional"
+   ],
+   "genres": [
+    "drama",
+    "fantasy",
+    "slice of life"
+   ],
+   "tags": [
+    "letters",
+    "grief",
+    "postwar",
+    "healing"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "A former child soldier takes a job writing letters for other people, trying to learn what the last words her commander said to her meant.",
+   "cast": [
+    {
+     "character": "Violet Evergarden",
+     "va": "Yui Ishikawa"
+    },
+    {
+     "character": "Gilbert Bougainvillea",
+     "va": "Daisuke Namikawa"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#f3e2b3",
+     "#2e4a7d",
+     "#0f1a2e"
+    ],
+    "motif": "rings"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "Kyoto Animation",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "totoro",
+   "title": "My Neighbor Totoro",
+   "titleJa": "となりのトトロ",
+   "format": "movie",
+   "year": 1988,
+   "runtimeMin": 86,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "light"
+   ],
+   "genres": [
+    "fantasy",
+    "slice of life"
+   ],
+   "tags": [
+    "Studio Ghibli",
+    "countryside",
+    "sisters",
+    "forest spirits"
+   ],
+   "era": "80s90s",
+   "reach": "mainstream",
+   "synopsis": "Two sisters move to the country to be near their sick mother and discover a huge, sleepy forest spirit living next door.",
+   "cast": [
+    {
+     "character": "Satsuki",
+     "va": "Noriko Hidaka"
+    },
+    {
+     "character": "Mei",
+     "va": "Chika Sakamoto"
+    },
+    {
+     "character": "Totoro",
+     "va": "Hitoshi Takagi"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Max",
+     "kind": "subscription"
+    },
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#b8e07a",
+     "#3f7f4a",
+     "#143024"
+    ],
+    "motif": "leaf"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "Studio Ghibli",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "perfectblue",
+   "title": "Perfect Blue",
+   "titleJa": "パーフェクトブルー",
+   "format": "movie",
+   "year": 1997,
+   "runtimeMin": 81,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "intense",
+    "mind"
+   ],
+   "genres": [
+    "psychological",
+    "thriller",
+    "horror"
+   ],
+   "tags": [
+    "pop idol",
+    "identity",
+    "stalker",
+    "Satoshi Kon"
+   ],
+   "era": "80s90s",
+   "reach": "cult",
+   "synopsis": "A pop idol quits singing to become an actress, and as a stalker fixates on her, she stops being sure which parts of her life are real.",
+   "cast": [
+    {
+     "character": "Mima Kirigoe",
+     "va": "Junko Iwao"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    },
+    {
+     "service": "Tubi",
+     "kind": "free"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#8fd3ff",
+     "#c2185b",
+     "#120814"
+    ],
+    "motif": "shards"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "Madhouse",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "gits",
+   "title": "Ghost in the Shell",
+   "titleJa": "攻殻機動隊",
+   "format": "movie",
+   "year": 1995,
+   "runtimeMin": 82,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "mind",
+    "intense"
+   ],
+   "genres": [
+    "sci-fi",
+    "action"
+   ],
+   "tags": [
+    "cyberpunk",
+    "cyborgs",
+    "philosophy"
+   ],
+   "era": "80s90s",
+   "reach": "cult",
+   "synopsis": "A cyborg agent hunts a hacker who can rewrite people's memories, and starts asking how much of her is still her.",
+   "cast": [
+    {
+     "character": "Motoko Kusanagi",
+     "va": "Atsuko Tanaka"
+    },
+    {
+     "character": "Batou",
+     "va": "Akio Ōtsuka"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Prime Video",
+     "kind": "rent"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#5ef2d0",
+     "#1b4d5c",
+     "#071417"
+    ],
+    "motif": "grid"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Production I.G",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "eva",
+   "title": "Neon Genesis Evangelion",
+   "titleJa": "新世紀エヴァンゲリオン",
+   "format": "series",
+   "year": 1995,
+   "episodes": 26,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "mind",
+    "intense",
+    "emotional"
+   ],
+   "genres": [
+    "sci-fi",
+    "mecha",
+    "psychological"
+   ],
+   "tags": [
+    "giant robots",
+    "apocalypse",
+    "teen pilots"
+   ],
+   "era": "80s90s",
+   "reach": "cult",
+   "synopsis": "A teenager is ordered by his distant father to pilot a giant bio-machine against monsters. It is less about the fights than about everyone falling apart.",
+   "cast": [
+    {
+     "character": "Shinji Ikari",
+     "va": "Megumi Ogata"
+    },
+    {
+     "character": "Rei Ayanami",
+     "va": "Megumi Hayashibara"
+    },
+    {
+     "character": "Asuka Langley Soryu",
+     "va": "Yūko Miyamura"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#9cff57",
+     "#6a2bd8",
+     "#150b26"
+    ],
+    "motif": "bolt"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Gainax",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    },
+    {
+     "name": "Tatsunoko Production",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "flcl",
+   "title": "FLCL",
+   "titleJa": "フリクリ",
+   "format": "ova",
+   "year": 2000,
+   "episodes": 6,
+   "epMin": 25,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "light",
+    "mind"
+   ],
+   "genres": [
+    "comedy",
+    "sci-fi",
+    "mecha"
+   ],
+   "tags": [
+    "coming of age",
+    "guitars",
+    "chaos"
+   ],
+   "era": "2000s",
+   "reach": "cult",
+   "synopsis": "A bored kid gets hit in the head with a bass guitar by a woman on a Vespa, and robots start coming out of his forehead. It makes more sense than it sounds.",
+   "cast": [],
+   "watch": [
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ffe14d",
+     "#ff5c8a",
+     "#2b1b3f"
+    ],
+    "motif": "wave"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "Gainax",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    },
+    {
+     "name": "Production I.G",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "oddtaxi",
+   "title": "Odd Taxi",
+   "titleJa": "オッドタクシー",
+   "format": "series",
+   "year": 2021,
+   "episodes": 13,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "mind"
+   ],
+   "genres": [
+    "mystery",
+    "comedy",
+    "drama"
+   ],
+   "tags": [
+    "taxi driver",
+    "ensemble",
+    "missing girl",
+    "twist"
+   ],
+   "era": "now",
+   "reach": "gem",
+   "synopsis": "A grumpy walrus cab driver keeps picking up passengers tied to a missing high school girl, and the small talk slowly turns into a thriller.",
+   "cast": [
+    {
+     "character": "Hiroshi Odokawa",
+     "va": "Natsuki Hanae"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ffcf4d",
+     "#2c2c34",
+     "#0f0f12"
+    ],
+    "motif": "grid"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "OLM",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    },
+    {
+     "name": "P.I.C.S.",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "opm",
+   "title": "One Punch Man",
+   "titleJa": "ワンパンマン",
+   "format": "series",
+   "year": 2015,
+   "episodes": 24,
+   "epMin": 24,
+   "seasons": 2,
+   "length": "short",
+   "mood": [
+    "light",
+    "intense"
+   ],
+   "genres": [
+    "action",
+    "comedy"
+   ],
+   "tags": [
+    "superheroes",
+    "parody",
+    "overpowered"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "A hero who can beat anything with one punch is bored out of his mind and can't get the hero association to take him seriously.",
+   "cast": [
+    {
+     "character": "Saitama",
+     "va": "Makoto Furukawa"
+    },
+    {
+     "character": "Genos",
+     "va": "Kaito Ishikawa"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Hulu",
+     "kind": "subscription"
+    },
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ffd400",
+     "#e3242b",
+     "#1b1b1f"
+    ],
+    "motif": "bars"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Madhouse",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    },
+    {
+     "name": "J.C.Staff",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "mononoke",
+   "title": "Princess Mononoke",
+   "titleJa": "もののけ姫",
+   "format": "movie",
+   "year": 1997,
+   "runtimeMin": 134,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "intense",
+    "emotional"
+   ],
+   "genres": [
+    "fantasy",
+    "adventure",
+    "action"
+   ],
+   "tags": [
+    "Studio Ghibli",
+    "nature vs industry",
+    "gods",
+    "cursed prince"
+   ],
+   "era": "80s90s",
+   "reach": "mainstream",
+   "synopsis": "A cursed prince travels west and lands in the middle of a war between an iron town and the forest gods, with no side clearly right.",
+   "cast": [
+    {
+     "character": "Ashitaka",
+     "va": "Yōji Matsuda"
+    },
+    {
+     "character": "San",
+     "va": "Yuriko Ishida"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Max",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#e94f37",
+     "#3b6b3a",
+     "#101c12"
+    ],
+    "motif": "leaf"
+   },
+   "case": "clamshell",
+   "studios": [
+    {
+     "name": "Studio Ghibli",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "kiki",
+   "title": "Kiki's Delivery Service",
+   "titleJa": "魔女の宅急便",
+   "format": "movie",
+   "year": 1989,
+   "runtimeMin": 103,
+   "seasons": 1,
+   "length": "movie",
+   "mood": [
+    "light",
+    "emotional"
+   ],
+   "genres": [
+    "fantasy",
+    "slice of life"
+   ],
+   "tags": [
+    "Studio Ghibli",
+    "witches",
+    "first job",
+    "seaside town"
+   ],
+   "era": "80s90s",
+   "reach": "mainstream",
+   "synopsis": "A thirteen-year-old witch moves to a seaside city on her own and starts a flying delivery business, then loses her magic.",
+   "cast": [
+    {
+     "character": "Kiki",
+     "va": "Minami Takayama"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Max",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ffb3c1",
+     "#3a5ba0",
+     "#121b33"
+    ],
+    "motif": "moon"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Studio Ghibli",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "demonslayer",
+   "title": "Demon Slayer",
+   "titleJa": "鬼滅の刃",
+   "format": "series",
+   "year": 2019,
+   "episodes": 63,
+   "epMin": 24,
+   "seasons": 5,
+   "length": "long",
+   "mood": [
+    "intense",
+    "emotional"
+   ],
+   "genres": [
+    "action",
+    "fantasy"
+   ],
+   "tags": [
+    "swordplay",
+    "demons",
+    "siblings",
+    "training arc"
+   ],
+   "era": "2010s",
+   "reach": "mainstream",
+   "synopsis": "After demons kill his family and turn his sister into one of them, a kind boy trains as a demon hunter to find a cure.",
+   "cast": [
+    {
+     "character": "Tanjiro Kamado",
+     "va": "Natsuki Hanae"
+    },
+    {
+     "character": "Nezuko Kamado",
+     "va": "Akari Kitō"
+    },
+    {
+     "character": "Zenitsu Agatsuma",
+     "va": "Hiro Shimono"
+    },
+    {
+     "character": "Inosuke Hashibira",
+     "va": "Yoshitsugu Matsuoka"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Netflix",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#46c2a5",
+     "#b0232a",
+     "#120b0e"
+    ],
+    "motif": "wave"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "ufotable",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "pingpong",
+   "title": "Ping Pong the Animation",
+   "titleJa": "ピンポン",
+   "format": "series",
+   "year": 2014,
+   "episodes": 11,
+   "epMin": 23,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "emotional",
+    "intense"
+   ],
+   "genres": [
+    "sports",
+    "drama"
+   ],
+   "tags": [
+    "table tennis",
+    "rivals",
+    "Masaaki Yuasa"
+   ],
+   "era": "2010s",
+   "reach": "gem",
+   "synopsis": "Two childhood friends play table tennis for very different reasons. Rough, wild animation and one of the best sports stories in any medium.",
+   "cast": [],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#ff6f3c",
+     "#2b59c3",
+     "#101529"
+    ],
+    "motif": "rings"
+   },
+   "case": "side",
+   "studios": [
+    {
+     "name": "Tatsunoko Production",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  },
+  {
+   "id": "mushishi",
+   "title": "Mushishi",
+   "titleJa": "蟲師",
+   "format": "series",
+   "year": 2005,
+   "episodes": 26,
+   "epMin": 24,
+   "seasons": 1,
+   "length": "short",
+   "mood": [
+    "emotional",
+    "mind"
+   ],
+   "genres": [
+    "fantasy",
+    "slice of life",
+    "mystery"
+   ],
+   "tags": [
+    "folklore",
+    "wanderer",
+    "calm",
+    "nature"
+   ],
+   "era": "2000s",
+   "reach": "gem",
+   "synopsis": "A wandering expert travels the countryside helping people troubled by mushi, strange life forms most people can't see. Quiet, one story per episode.",
+   "cast": [
+    {
+     "character": "Ginko",
+     "va": "Yuto Nakano"
+    }
+   ],
+   "watch": [
+    {
+     "service": "Crunchyroll",
+     "kind": "subscription"
+    },
+    {
+     "service": "Tubi",
+     "kind": "free"
+    }
+   ],
+   "audio": [
+    "sub",
+    "dub"
+   ],
+   "trailer": null,
+   "art": {
+    "palette": [
+     "#d9e7b5",
+     "#4e6b4a",
+     "#121a14"
+    ],
+    "motif": "leaf"
+   },
+   "case": "bottom",
+   "studios": [
+    {
+     "name": "Artland",
+     "url": null,
+     "urlKind": null,
+     "logo": null
+    }
+   ]
+  }
+ ],
+ "attribution": [
+  "Hand-made sample. Studio names only; sites and logos come from the weekly data run."
+ ]
+}
