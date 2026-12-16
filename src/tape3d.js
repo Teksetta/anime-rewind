@@ -161,10 +161,11 @@ export function tape3DStage(stage, opts) {
   const blob = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; ground.add(m); return m; };
   const shSleeve = blob(), shTape = blob();
+  let shK = 1;   /* shadow strength: 0 while the tape is in the air on the fly-forward, back to 1 as it lands */
   function shadows() {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
-    const fy = -M.SH / 2 - M.ST * .02, sh = parseFloat(opts.cssv('--tape-shadow')) || .8;
+    const fy = -M.SH / 2 - M.ST * .02, sh = (parseFloat(opts.cssv('--tape-shadow')) || .8) * shK;
     const sx = M.sg ? M.sg.position.x : 0;
     shSleeve.position.set(M.SW * .06 + sx, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45, M.ST * 5.5, 1); shSleeve.material.opacity = .7 * sh;
     /* the cassette: darker and tighter the closer its lowest edge is to the floor, and only once it is out of the sleeve */
@@ -190,8 +191,9 @@ export function tape3DStage(stage, opts) {
     M.piv.position.set(M.home.x + (p.x || 0) + sx, M.home.y + (p.y || 0), M.home.z + (p.z || 0)); M.piv.rotation.set(0, p.ry || 0, p.rz || 0); dirty = true;
   }
   let shift = 0; const tapeShift = () => { const v = parseFloat(opts.cssv('--tape-shift')); return isNaN(v) ? .45 : v; };
+  let flying = false;
   function fit() {
-    if (!M) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
+    if (!M || flying) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
     cam.aspect = w / h; cam.clearViewOffset();
     const keep = { s: M.sg ? M.sg.position.x : 0, p: M.piv.position.clone(), r: M.piv.rotation.clone(), y: rig.rotation.y, x: rig.rotation.x, ry: rig.position.y };
     rig.rotation.set(0, YAW, 0); rig.position.y = 0; pose(pathAt(pathFor(mode), 1)); rig.updateMatrixWorld(true);
@@ -421,7 +423,7 @@ export function tape3DStage(stage, opts) {
       const f = (now - a.start) / a.dur; if (f < 0) continue;
       a.step(Math.min(1, f)); if (f >= 1) { anims.splice(anims.indexOf(a), 1); a.res(); }
     }
-    if (motion) { const ty = YAW + px * .14, tx = py * .07, dy = ty - rig.rotation.y, dx = tx - rig.rotation.x;
+    if (motion && !flying) { const ty = YAW + px * .14, tx = py * .07, dy = ty - rig.rotation.y, dx = tx - rig.rotation.x;
       if (Math.abs(dy) + Math.abs(dx) > 1e-4) { rig.rotation.y += dy * .08; rig.rotation.x += dx * .08; dirty = true; } }
     else if (rig.rotation.y !== YAW) { rig.rotation.y = YAW; dirty = true; }
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
@@ -450,7 +452,57 @@ export function tape3DStage(stage, opts) {
     removeEventListener('ar-tune', onTune);
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); hit.remove(); note.remove(); stage.style.removeProperty('--t3d-ext');
   }
+  /* ---------- fly-forward with the real 3D tape: one object from the shelf to the stand, no stand-in, no hand-off.
+     The canvas leaves the stage for the flight and covers the window (the camera's view offset keeps the stage's view
+     where it was), the sleeve starts exactly over the clicked tile at its size and turn, lifts, arcs toward you while it
+     spins, stops hard on its spot with a short recoil, and the canvas goes back into the stage. s: the tile on screen
+     {cx, cy, h, ry, rx} (px, degrees). o: {spins, windup, ms, onLaunch, onImpact(rect), onLand}. ---------- */
+  const D2R = Math.PI / 180, upE = cubicBezier(.3, .7, .4, 1), goE = cubicBezier(.42, 0, .88, .62);
+  function fly3d(s, o = {}) {
+    if (!M || failed || !motion || flying) return null;
+    setMode(); pose({}); rig.position.set(0, 0, 0); rig.scale.setScalar(1); rig.rotation.set(0, YAW, 0); rig.updateMatrixWorld(true);
+    const cr = cv.getBoundingClientRect(), scr = v => { const q = v.clone().project(cam); return { x: cr.left + (q.x + 1) / 2 * cr.width, y: cr.top + (1 - q.y) / 2 * cr.height }; };
+    const sb = new THREE.Box3().setFromObject(M.sleeve), rc = scr(sb.getCenter(new THREE.Vector3()));
+    const top = scr(new THREE.Vector3(0, sb.max.y, sb.max.z)), bot = scr(new THREE.Vector3(0, sb.min.y, sb.max.z));
+    const ppu = Math.abs(scr(new THREE.Vector3(M.SW, 0, 0)).x - scr(new THREE.Vector3(0, 0, 0)).x) / M.SW || 1;
+    const restH = Math.abs(bot.y - top.y) || 1, restW = restH * M.SW / M.SH;
+    const land = { left: rc.x - restW / 2, top: rc.y - restH / 2, width: restW, height: restH };
+    /* lift the canvas out of the stage to cover the window */
+    const w = stage.clientWidth || 300, h = stage.clientHeight || 300, sr = stage.getBoundingClientRect(), W = innerWidth, H = innerHeight, back = cv.nextSibling;
+    flying = true; shK = 0; cv.classList.remove('cold');
+    document.body.appendChild(cv); cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;z-index:60;pointer-events:none;opacity:1`;
+    r.setSize(W, H, false); cam.setViewOffset(w, h, -(sr.left + shift), -sr.top, W, H); cam.updateProjectionMatrix();
+    const put = (x, y, k, ry, rx) => { rig.scale.setScalar(k); rig.position.set((x - rc.x) / ppu, -(y - rc.y) / ppu, 0); rig.rotation.set(rx * D2R, ry, 0); rig.updateMatrixWorld(true); dirty = true; };
+    const k0 = s.h / restH, ry0 = (s.ry || 0) * D2R, lift = { x: s.cx, y: s.cy - 8, k: k0 * 1.06, ry: ry0 - 14 * D2R, rx: 5 };
+    put(s.cx, s.cy, k0, ry0, s.rx || 0); shadows(); r.render(scene, cam); dirty = false;
+    if (o.onLaunch) o.onLaunch();
+    const spins = Math.max(0, Math.round(o.spins == null ? 2 : o.spins)), end = YAW + spins * Math.PI * 2, hit = .84;
+    const dist = Math.hypot(rc.x - lift.x, rc.y - lift.y), arc = Math.max(70, dist * .32);
+    const P = [[lift.x, lift.y], [lift.x + (rc.x - lift.x) * .25, lift.y - arc], [lift.x + (rc.x - lift.x) * .8, rc.y - arc * .55], [rc.x, rc.y]];
+    const bz = (i, u) => { const v = 1 - u; return v * v * v * P[0][i] + 3 * v * v * u * P[1][i] + 3 * v * u * u * P[2][i] + u * u * u * P[3][i]; };
+    let hitDone = false;
+    const done = () => {
+      rig.scale.setScalar(1); rig.position.set(0, 0, 0); rig.rotation.set(motion ? py * .07 : 0, YAW, 0); shK = 1;
+      if (o.onLand) o.onLand();
+      cv.style.cssText = ''; if (back && back.parentNode === stage) stage.insertBefore(cv, back); else stage.prepend(cv);
+      flying = false; fit(); shadows(); r.render(scene, cam); dirty = false;
+    };
+    return tween(o.windup != null ? o.windup : 160, f => { const k = upE(f);
+        put(s.cx, s.cy + (lift.y - s.cy) * k, k0 + (lift.k - k0) * k, ry0 + (lift.ry - ry0) * k, (s.rx || 0) + (lift.rx - (s.rx || 0)) * k); })
+      .then(() => tween(o.ms || 900, p => {
+        if (p < hit) { const u = goE(p / hit), bump = Math.sin(Math.PI * u);
+          put(bz(0, u), bz(1, u), lift.k + (1 - lift.k) * u + .16 * bump, lift.ry + (end - lift.ry) * u, lift.rx * (1 - u) - 7 * bump); return; }
+        if (!hitDone) { hitDone = true; if (o.onImpact) o.onImpact(land); }
+        const q = (p - hit) / (1 - hit), d = Math.exp(-4.5 * q) * Math.sin(2.6 * Math.PI * q) * (1 - q);
+        shK = Math.min(1, q * 2.5);
+        put(rc.x, rc.y + 3 * d, 1 - .022 * d, end + 5 * d * D2R, 1.5 * d);
+      }))
+      .then(done, e => { done(); throw e; });
+  }
+
   return {
+    ready3d: () => !!M && !failed,
+    fly3d,
     show(t, dir = 1, o = {}) { want = { t, dir, o }; if (busy) return busy; return busy = run(); },
     current: () => (want && want.t) || cur,
     landInfo,

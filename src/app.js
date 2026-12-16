@@ -340,17 +340,19 @@ function tapeStageAuto(stage){
   let impl;
   impl=tape3DStage(stage,{motion:MOTION,ms,cssv,base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve,art:art3d,pileShape,
     onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
-  return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize(),pile3d:()=>!!(impl&&impl.hasPile&&impl.hasPile())}}
+  return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize(),pile3d:()=>!!(impl&&impl.hasPile&&impl.hasPile()),
+    can3d:()=>!!(impl&&impl.ready3d&&impl.ready3d()),fly3d:(s,o)=>impl&&impl.fly3d?impl.fly3d(s,o):null}}
 
 /* ---------- fly-forward: click a tape on the shelf and it spins toward you, stops hard where the big tape sits,
-   then the cassette slides out as usual. A CSS box stands in for the tape in flight and hands off to the real one.
+   then the cassette slides out as usual. With the 3D tape loaded, the real 3D tape flies (it swaps in right over the clicked
+   tile, so there is no hand-off at the landing); otherwise a CSS box stands in and hands off to the flat or 3D tape.
    Timings in theme.css (--fly-*). Off with CONFIG.flyForward:false. Reduced motion: no flight, the details just open. ---------- */
 const flyOK=()=>MOTION&&CONFIG.flyForward!==false&&typeof Element!=='undefined'&&!!Element.prototype.animate;
 function flyForward(tile,t){
   const slv=tile.querySelector('.slv')||tile,from=slv.getBoundingClientRect();
   const ov=document.createElement('div');ov.className='flyer';ov.setAttribute('aria-hidden','true');
   ov.innerHTML=`<div class="fshadow"></div><div class="fbox" style="--pa:${t.art.palette[1]}"><div class="ff fr"><img src="${ART[t.id].url}" alt=""></div><div class="ff bk"></div><div class="ff sp"><i></i><b>${esc(t.title)}</b></div><div class="ff op"></div><div class="ff tp"></div><div class="ff bt"></div></div>`;
-  document.body.append(ov);
+  ov.style.visibility='hidden';document.body.append(ov);  /* shown only if the real 3D tape can't fly (see attach) */
   const box=ov.querySelector('.fbox'),shadow=ov.querySelector('.fshadow'),F=[...box.children];
   let info=null,ctx=null,dead=false,raf=0,restFn,doneFn,base=null;
   const rested=new Promise(r=>restFn=r),landed=new Promise(r=>doneFn=r);
@@ -381,11 +383,20 @@ function flyForward(tile,t){
     raf=requestAnimationFrame(tick)})}
   const lerp=(a,b,k)=>a+(b-a)*k;
   const c0={x:from.left+from.width/2,y:from.top+from.height/2,w:from.width};
-  put(from,.22);slv.style.visibility='hidden';
   const lift={...c0,y:c0.y-8,w:c0.w*1.06,ry:twist-14,rx:5,h:.15};
-  apply({...c0,ry:twist,rx:0,h:0});
   const upE=cubicBezier(.3,.7,.4,1);
-  const wound=play(p=>{const k=upE(p);return{x:c0.x,y:lerp(c0.y,lift.y,k),w:lerp(c0.w,lift.w,k),ry:lerp(twist,lift.ry,k),rx:lift.rx*k,h:lift.h*k}},ms('--fly-windup',160));  /* a little lift on the shelf */
+  let wound=null;
+  /* the CSS stand-in: only when the 3D tape isn't loaded yet (or there's no WebGL) */
+  function startFlat(){put(from,.22);slv.style.visibility='hidden';ov.style.visibility='';apply({...c0,ry:twist,rx:0,h:0});
+    wound=play(p=>{const k=upE(p);return{x:c0.x,y:lerp(c0.y,lift.y,k),w:lerp(c0.w,lift.w,k),ry:lerp(twist,lift.ry,k),rx:lift.rx*k,h:lift.h*k}},ms('--fly-windup',160))}  /* a little lift on the shelf */
+  /* the real 3D tape takes the flight itself: it appears right over the clicked tile, so the only swap is there, at tile size */
+  async function go3d(){
+    const ok=await Promise.race([rested.then(()=>true),wait(1200).then(()=>false)]);if(dead)return;
+    const run=ok&&ctx.stg.fly3d({cx:c0.x,cy:c0.y,h:from.height,ry:twist,rx:0},{spins,windup:ms('--fly-windup',160),ms:ms('--fly-ms',900),
+      onLaunch(){slv.style.visibility='hidden'},onImpact:R=>impact(R),onLand(){ctx.stage.classList.remove('landing')}});
+    if(!run){startFlat();fadeIn3D();return go()}
+    await run.catch(()=>{});
+    ctx.stage.classList.remove('landing');slv.style.visibility='';ov.remove();doneFn()}
   /* where to land if the real tape hasn't reported its spot in time: left of centre in the tape column */
   const guess=()=>{const b=ctx.stage.getBoundingClientRect(),h=b.height*.78,w=h*300/540;return{left:b.left+b.width*.38-w/2,top:b.top+(b.height-h)/2,width:w,height:h,yaw:11.5,depth:.22}};
   function impact(R){sfx('clunk');
@@ -428,7 +439,7 @@ function flyForward(tile,t){
     fade3d=cv.animate([{opacity:0},{opacity:1}],{duration:dur,delay:start,easing:'cubic-bezier(.55,0,.7,.5)',fill:'both'})}
   return{landed,
     rest(i){if(i)info=i;restFn()},
-    attach(c){ctx=c;c.stage.classList.add('landing');fadeIn3D();go()},
+    attach(c){ctx=c;c.stage.classList.add('landing');if(c.stg&&c.stg.can3d&&c.stg.can3d())go3d();else{startFlat();fadeIn3D();go()}},
     abort(){if(dead)return;dead=true;cancelAnimationFrame(raf);if(fade3d)try{fade3d.cancel()}catch(e){}ov.remove();slv.style.visibility='';if(ctx)ctx.stage.classList.remove('landing');restFn();doneFn()}}}
 /* Landing effect hook: a short transparent clip (smoke burst, electric discharge, flame) plays over the tape the moment it lands.
    Nothing plays until CONFIG.landingFx lists a clip (files in public/fx/). Each clip comes in two files so the see-through
@@ -554,7 +565,7 @@ function openDetail(list,i,fromImg,flyFrom){
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
-  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap')});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
+  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
   if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll');
     /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end) */
     gsap.fromTo(dw,{'--dw-a':0,'--dw-blur':'0px'},{'--dw-a':1,'--dw-blur':'6px',duration:.8,ease:'power2.out',clearProps:'--dw-a,--dw-blur'});
