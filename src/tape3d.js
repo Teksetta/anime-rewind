@@ -100,13 +100,21 @@ const smooth = (a, b, u) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a
    The path is the cassette's place relative to the sleeve. The sleeve meanwhile drifts left (sx, up to s sleeve widths)
    and comes back, so the two pull apart: the cassette's own travel across the screen is about half the gap between them.
    Sizes: SW, SH, ST = sleeve width, height, thickness. */
-export function cassettePath(mode, { SW, SH, ST }, rest = {}) {
+export function cassettePath(mode, { SW, SH, ST, CW }, rest = {}) {
   const D = ST * 1.85;
   const c = mode === 'upright'
-    ? { P: [[0, 0], [SW * 2.35, SH * .02], [SW * 2.1, SH * .28], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97], s: SW * .95 }
-    : { P: [[0, 0], [SW * 2.4, SH * .015], [SW * 2.0, SH * .12], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1], s: SW * .85 };
-  /* where it settles can be moved (--cas-rest-x / -y, in sleeve widths and heights); the curve's middle stays as drawn */
+    ? { P: [[0, 0], [SW * 2.35, SH * .02], [SW * 2.1, SH * .28], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97] }
+    : { P: [[0, 0], [SW * 2.4, SH * .015], [SW * 2.0, SH * .12], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1] };
+  /* where it settles can be moved (--cas-rest-x / -y, in sleeve widths and heights) */
   if (rest.x != null || rest.y != null) c.P = [c.P[0], c.P[1], c.P[2], [rest.x != null ? SW * rest.x : c.P[3][0], rest.y != null ? SH * rest.y : c.P[3][1]]];
+  /* it only has to clear the sleeve: the furthest it pulls away from the sleeve is its own width plus a small gap
+     (or a little past where it settles, if that is further out). The curve keeps its shape, just shorter. */
+  const want = Math.max((CW || SW * .95) + SW * .1, c.P[3][0] + SW * .1);
+  const peak = f => { let m = 0; for (let i = 1; i < 60; i++) { const u = i / 60, v = 1 - u; m = Math.max(m, 3 * v * v * u * c.P[1][0] * f + 3 * v * u * u * c.P[2][0] * f + u * u * u * c.P[3][0]); } return m; };
+  let lo = 0, hi = 2; for (let i = 0; i < 30; i++) { const f = (lo + hi) / 2; if (peak(f) < want) lo = f; else hi = f; }
+  c.P = [c.P[0], [c.P[1][0] * hi, c.P[1][1]], [c.P[2][0] * hi, c.P[2][1]], c.P[3]];
+  /* the sleeve slides the other way and takes part of that, so the cassette itself moves only a little on screen */
+  c.s = Math.max(SW * .5, want * .45);
   return c;
 }
 export function pathAt(c, u) {
@@ -114,7 +122,6 @@ export function pathAt(c, u) {
   const sx = c.s ? -c.s * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 1.2) : 0;   /* sleeve: out to the left and back, peaking with the cassette */
   return { x: B(0), y: B(1), z: c.z[0] * smooth(c.z[1], c.z[2], u), ry: c.ry[0] * smooth(c.ry[1], c.ry[2], u), rz: c.rz[0] * smooth(c.rz[1], c.rz[2], u), sx };
 }
-const slideEase = cubicBezier(.45, 0, .2, 1);   /* soft start, long soft landing: one easing over the whole slide */
 
 /* ---------- reels: the model's reels are part of the case, so two spinning ones are drawn in and sit just under the window.
    Measured from the model: hubs at x = +-4.618, z = -4.935 (model units), flange radius about 4.05, window glass at y 0.99. ---------- */
@@ -183,14 +190,16 @@ export function tape3DStage(stage, opts) {
   const restAt = () => { const n = k => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? null : v; }; return { x: n('--cas-rest-x'), y: n('--cas-rest-y') }; };
   const pathFor = m => cassettePath(m, M, restAt());
   /* the tuning panel moved the cassette's rest spot: refit and, if it's out and still, put it there */
-  const onTune = () => { if (!M) return; fit(); if (out && !anims.length) pose(pathAt(pathFor(mode), 1)); };
+  const onTune = () => { if (!M) return; fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
   addEventListener('ar-tune', onTune);
   let sMax = Infinity;   /* how far left the sleeve may drift before it would leave the canvas (set in fit) */
   function pose(p) {
     const sx = Math.max(p.sx || 0, -sMax); if (M.sg) M.sg.position.x = sx;
     M.piv.position.set(M.home.x + (p.x || 0) + sx, M.home.y + (p.y || 0), M.home.z + (p.z || 0)); M.piv.rotation.set(0, p.ry || 0, p.rz || 0); dirty = true;
   }
-  let shift = 0; const tapeShift = () => { const v = parseFloat(opts.cssv('--tape-shift')); return isNaN(v) ? .45 : v; };
+  let shift = 0, yoff = 0; const tapeShift = () => { const v = parseFloat(opts.cssv('--tape-shift')); return isNaN(v) ? .45 : v; };
+  /* the sleeve and cassette moved together as one (--tape-group-x / -y, in sleeve widths and heights; right and up are positive) */
+  const grp = n => { const v = parseFloat(opts.cssv(n)); return isNaN(v) ? 0 : v; };
   let flying = false;
   function fit() {
     if (!M || flying) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
@@ -202,20 +211,21 @@ export function tape3DStage(stage, opts) {
     cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); vh = 2 * tf * d * 1.05;
     /* on wide screens the resting tape sits right of centre (--tape-shift, in sleeve widths) to leave the season pile room,
        and the canvas runs past the stage on the right (--t3d-ext) far enough for the cassette's swing over the details text */
-    ext = 0; shift = 0;
+    ext = 0; shift = 0; yoff = 0;
+    { const ppu0 = h / (2 * tf * d); yoff = Math.round(M.SH * ppu0 * grp('--tape-group-y')); shift = Math.round(M.SW * ppu0 * grp('--tape-group-x')); }
     if (!(typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches)) {
       const ppu = h / (2 * tf * d), sr = stage.getBoundingClientRect(), box = stage.closest && stage.closest('.dscroll');
       const room = box ? box.getBoundingClientRect().right - sr.right - 8 : w * .6;
-      shift = Math.max(0, Math.round(M.SW * ppu * tapeShift()));
+      shift = Math.round(M.SW * ppu * (Math.max(0, tapeShift()) + grp('--tape-group-x')));
       const pth = pathFor(mode); let far = 0;
       for (let i = 0; i <= 40; i++) { const q = pathAt(pth, i / 40); far = Math.max(far, M.home.x + (q.x || 0) + (M.CW || M.SW) * .6); }
       const need = w / 2 + shift + (far - c.x) * ppu * 1.15 - w;
       ext = Math.max(0, Math.round(Math.min(room, need, w * 1.4)));
     }
     { const ppu = h / (2 * tf * d); sMax = Math.max(0, (w / 2 + shift + (b.min.x - c.x) * ppu - 12) / ppu); }   /* room left of the resting sleeve, in model units */
-    stage.style.setProperty('--t3d-ext', ext + 'px'); stage.style.setProperty('--t3d-shift', shift + 'px');
+    stage.style.setProperty('--t3d-ext', ext + 'px'); stage.style.setProperty('--t3d-shift', shift + 'px'); stage.style.setProperty('--t3d-yoff', yoff + 'px');
     r.setSize(w + ext, h, false);
-    if (ext || shift) cam.setViewOffset(w, h, -shift, 0, w + ext, h); cam.updateProjectionMatrix();
+    if (ext || shift || yoff) cam.setViewOffset(w, h, -shift, yoff, w + ext, h); cam.updateProjectionMatrix();
     M.piv.position.copy(keep.p); M.piv.rotation.copy(keep.r); if (M.sg) M.sg.position.x = keep.s; rig.rotation.set(keep.x, keep.y, 0); rig.position.y = keep.ry; dirty = true;
     pileFit();
   }
@@ -227,10 +237,31 @@ export function tape3DStage(stage, opts) {
   }
   const stale = () => !!(want && cur && want.t.id !== cur.id);
   function setMode() { mode = (opts.cssv('--tape-reveal') || '') === 'upright' ? 'upright' : 'side'; fit(); }
+  /* ---------- the slide in and out: one critically damped spring on the curve's progress (0 in, 1 out), stepped in the frame
+     loop. A new click retargets it from wherever it is and however fast it is moving, so a click mid-slide turns it round
+     smoothly instead of jumping to the start of another move. Settles in about --reveal-3d out and --tuck-3d back in. ---------- */
+  let su = 0, sv = 0, sGoal = 0, sW = 4, sAt = 0, sC = null, sWait = [];
+  const sEnd = () => { const w = sWait; sWait = []; w.forEach(f => f()); };
+  function slideTo(goal, dur, o = {}) {
+    const m = (opts.cssv('--tape-reveal') || '') === 'upright' ? 'upright' : 'side'; if (m !== mode) setMode();   /* no refit on every click */
+    sC = pathFor(mode); sGoal = goal; sW = 6.6 / Math.max(.05, dur / 1000);
+    if (!motion || o.instant) { su = goal; sv = 0; pose(pathAt(sC, su)); sEnd(); return Promise.resolve(); }
+    sAt = performance.now() + (o.delay || 0);
+    return new Promise(res => sWait.push(res));
+  }
+  function slideStep(now, dt) {
+    if (!sC || (su === sGoal && sv === 0) || now < sAt) return;
+    if (stale()) { sv = 0; sGoal = su; sEnd(); return; }
+    const x0 = su - sGoal, c = sv + sW * x0, e = Math.exp(-sW * dt);
+    su = sGoal + (x0 + c * dt) * e; sv = (sv - sW * c * dt) * e;
+    if (Math.abs(su - sGoal) < 2e-4 && Math.abs(sv) < 2e-3) { su = sGoal; sv = 0; }
+    pose(pathAt(sC, Math.min(1, Math.max(0, su))));
+    if (sWait.length && Math.abs(su - sGoal) < .004) sEnd();
+  }
+  function slideReset() { su = sv = sGoal = 0; sC = null; sEnd(); }
   function reveal(instant, delay) {
-    setMode();
-    out = true; const c = pathFor(mode);
-    return tween(opts.ms('--reveal-3d', 1700), f => pose(pathAt(c, slideEase(f))), { instant, delay: delay != null ? delay : opts.ms('--reveal-delay', 350), alive: () => !stale() })
+    out = true;
+    return slideTo(1, opts.ms('--reveal-3d', 1700), { instant, delay: delay || 0 })
       .then(() => { if (out && !stale()) spinUp(); });
   }
   /* where the sleeve's front sits on screen with the cassette inside, for the fly-forward to land on.
@@ -247,7 +278,7 @@ export function tape3DStage(stage, opts) {
     return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
       perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2 + shift, originY: cr.top + cr.height / 2 };
   }
-  function tuck() { out = false; spinDown(); const c = pathFor(mode); return tween(opts.ms('--tuck-3d', 900), f => pose(pathAt(c, 1 - slideEase(f))), { alive: () => !stale() }); }
+  function tuck() { out = false; spinDown(); return slideTo(0, opts.ms('--tuck-3d', 900)); }
   /* reels: once the tape is out they start slowly, come up to an easy steady turn, and wind down when it goes back in */
   let reelW = 0, reelGoal = 0, reelRamp = 1, reelSpeed = .18;
   function spinUp() { if (!M || !M.reels || !motion) return; reelGoal = 1; reelRamp = Math.max(.2, opts.ms('--reel-spinup', 1800) / 1000); reelSpeed = parseFloat(opts.cssv('--reel-speed')) || .18; }
@@ -373,13 +404,13 @@ export function tape3DStage(stage, opts) {
       if (cur && !o.instant) await tween(opts.ms('--swap-out', 360), f => { rig.position.y = -dir * vh * easeIn(f); dirty = true; });
       if (want) continue;
       const land = !o.instant && !!o.gate; /* fly-forward: the tape arrives by air, so no slide-in; wait for the landing */
-      cur = t; out = false; reelW = reelGoal = 0; paint(t); pose({}); rig.position.y = o.instant || land ? 0 : dir * vh;
+      cur = t; out = false; reelW = reelGoal = 0; slideReset(); paint(t); pose({}); rig.position.y = o.instant || land ? 0 : dir * vh;
       if (!o.instant && !land) await tween(opts.ms('--swap-in', 520), f => { rig.position.y = dir * vh * (1 - easeOut(f)); dirty = true; });
       if (want) continue;
       if (land) { if (o.onRest) o.onRest(landInfo()); await o.gate; if (want) continue; }
       const dl = land ? opts.ms('--fly-reveal-delay', 120) : opts.ms('--reveal-delay', 350);
       pileBuild(t, o.instant ? 0 : dl + opts.ms('--pile-lead', 250), o.instant);
-      await reveal(o.instant, land ? dl : undefined);
+      await reveal(o.instant, dl);
     }
     busy = null;
   }
@@ -427,6 +458,7 @@ export function tape3DStage(stage, opts) {
       if (Math.abs(dy) + Math.abs(dx) > 1e-4) { rig.rotation.y += dy * .08; rig.rotation.x += dx * .08; dirty = true; } }
     else if (rig.rotation.y !== YAW) { rig.rotation.y = YAW; dirty = true; }
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (M && !flying) slideStep(now, dt);
     if (M && M.reels && (reelW > 0 || reelGoal > 0)) {
       /* ease toward the goal: slow to start (smooth ramp), then a steady turn of --reel-speed turns a second */
       const step = dt / reelRamp; reelW = reelGoal > reelW ? Math.min(reelGoal, reelW + step) : Math.max(reelGoal, reelW - step);
@@ -440,12 +472,12 @@ export function tape3DStage(stage, opts) {
   const ro = new ResizeObserver(() => fit()); ro.observe(stage);
   stage.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); px = (e.clientX - b.left) / b.width * 2 - 1; py = (e.clientY - b.top) / b.height * 2 - 1; });
   stage.addEventListener('pointerleave', () => { px = py = 0; });
-  const toggle = () => { if (!M || !cur || anims.length) return; out ? tuck() : reveal(); };
+  const toggle = () => { if (!M || !cur || flying || anims.length) return; out ? tuck() : reveal(); };   /* anims: a tape swap or the flight; a slide in progress just turns round */
   hit.onclick = toggle; hit.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!failed) { failed = true; destroy(); opts.onFail && opts.onFail(); } });
 
   function destroy() {
-    cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = [];
+    cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = []; sEnd();
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     blobTex.dispose(); [shSleeve, shTape].forEach(m => { m.geometry.dispose(); m.material.dispose(); });
@@ -471,7 +503,7 @@ export function tape3DStage(stage, opts) {
     const w = stage.clientWidth || 300, h = stage.clientHeight || 300, sr = stage.getBoundingClientRect(), W = innerWidth, H = innerHeight, back = cv.nextSibling;
     flying = true; shK = 0; cv.classList.remove('cold');
     document.body.appendChild(cv); cv.style.cssText = `position:fixed;left:0;top:0;width:${W}px;height:${H}px;z-index:60;pointer-events:none;opacity:1`;
-    r.setSize(W, H, false); cam.setViewOffset(w, h, -(sr.left + shift), -sr.top, W, H); cam.updateProjectionMatrix();
+    r.setSize(W, H, false); cam.setViewOffset(w, h, -(sr.left + shift), -sr.top + yoff, W, H); cam.updateProjectionMatrix();
     const put = (x, y, k, ry, rx) => { rig.scale.setScalar(k); rig.position.set((x - rc.x) / ppu, -(y - rc.y) / ppu, 0); rig.rotation.set(rx * D2R, ry, 0); rig.updateMatrixWorld(true); dirty = true; };
     const k0 = s.h / restH, ry0 = (s.ry || 0) * D2R, lift = { x: s.cx, y: s.cy - 8, k: k0 * 1.06, ry: ry0 - 14 * D2R, rx: 5 };
     put(s.cx, s.cy, k0, ry0, s.rx || 0); shadows(); r.render(scene, cam); dirty = false;

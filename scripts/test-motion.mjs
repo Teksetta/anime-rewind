@@ -20,10 +20,14 @@ for (const mode of ['side', 'upright']) {
   const e = pts[N]; check(Math.abs(e.z) > dims.ST, `${mode}: settles behind the sleeve`);
   const sMin = Math.min(...pts.map(p => p.sx)), relMax = Math.max(...pts.map(p => p.x)), absMax = Math.max(...pts.map(p => p.x + p.sx));
   check(sMin <= -dims.SW * .5 && Math.abs(pts[0].sx) < 1e-9 && Math.abs(pts[N].sx) < 1e-6, `${mode}: sleeve drifts left ${(-sMin / dims.SW).toFixed(2)} sleeve widths and comes back to rest`);
-  check(absMax <= relMax * .65, `${mode}: the cassette travels ${(absMax / relMax * 100).toFixed(0)}% as far on screen as it pulls away from the sleeve`);
+  const inside = pts[N].x < relMax - dims.SW * .15;   /* it comes back in (side); upright settles beside the sleeve instead */
+  if (!inside) check(relMax <= pts[N].x + dims.SW * .2, `${mode}: settles beside the sleeve without swinging far past it`);
+  if (inside) check(absMax <= relMax * .65, `${mode}: the cassette travels ${(absMax / relMax * 100).toFixed(0)}% as far on screen as it pulls away from the sleeve`);
   const sv = pts.slice(1).map((p, i) => Math.abs(p.sx - pts[i].sx) * N), peakAt = pts.findIndex(p => p.sx === sMin) / N, gapAt = pts.findIndex(p => p.x === relMax) / N;
-  check(Math.abs(peakAt - gapAt) < .15, `${mode}: sleeve and cassette are furthest apart at the same moment (${peakAt.toFixed(2)} vs ${gapAt.toFixed(2)})`);
+  if (inside) check(Math.abs(peakAt - gapAt) < .15, `${mode}: sleeve and cassette are furthest apart at the same moment (${peakAt.toFixed(2)} vs ${gapAt.toFixed(2)})`);
 }
 { const a = cassettePath('side', dims), b = cassettePath('side', dims, { x: 1, y: -.1 }), e = pathAt(b, 1), m0 = pathAt(a, .4), m1 = pathAt(b, .4);
-  check(Math.abs(e.x - dims.SW) < 1e-9 && Math.abs(e.y + dims.SH * .1) < 1e-9 && a.P[1][0] === b.P[1][0], 'the cassette\'s rest spot can be moved (X and Y) without redrawing the curve'); }
+  check(Math.abs(e.x - dims.SW) < 1e-9 && Math.abs(e.y + dims.SH * .1) < 1e-9 , 'the cassette\'s rest spot can be moved (X and Y)'); }
+{ const d2 = { ...dims, CW: dims.SW * .95 }, c = cassettePath('side', d2), rel = Math.max(...[...Array(401)].map((_, i) => pathAt(c, i / 400).x));
+  check(rel >= d2.CW && rel <= d2.CW + dims.SW * .2, `side: pulls away just far enough to clear the sleeve (${(rel / dims.SW).toFixed(2)} sleeve widths, cassette is 0.95)`); }
 process.exit(bad ? 1 : 0);

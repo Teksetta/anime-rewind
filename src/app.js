@@ -387,13 +387,14 @@ function flyForward(tile,t){
   const upE=cubicBezier(.3,.7,.4,1);
   let wound=null;
   /* the CSS stand-in: only when the 3D tape isn't loaded yet (or there's no WebGL) */
-  function startFlat(){put(from,.22);slv.style.visibility='hidden';ov.style.visibility='';apply({...c0,ry:twist,rx:0,h:0});
+  const pageIn=()=>{if(ctx&&ctx.fadeIn)ctx.fadeIn(ms('--fly-page-fade',900)/1000)};
+  function startFlat(){pageIn();put(from,.22);slv.style.visibility='hidden';ov.style.visibility='';apply({...c0,ry:twist,rx:0,h:0});
     wound=play(p=>{const k=upE(p);return{x:c0.x,y:lerp(c0.y,lift.y,k),w:lerp(c0.w,lift.w,k),ry:lerp(twist,lift.ry,k),rx:lift.rx*k,h:lift.h*k}},ms('--fly-windup',160))}  /* a little lift on the shelf */
   /* the real 3D tape takes the flight itself: it appears right over the clicked tile, so the only swap is there, at tile size */
   async function go3d(){
     const ok=await Promise.race([rested.then(()=>true),wait(1200).then(()=>false)]);if(dead)return;
     const run=ok&&ctx.stg.fly3d({cx:c0.x,cy:c0.y,h:from.height,ry:twist,rx:0},{spins,windup:ms('--fly-windup',160),ms:ms('--fly-ms',900),
-      onLaunch(){slv.style.visibility='hidden'},onImpact:R=>impact(R),onLand(){ctx.stage.classList.remove('landing')}});
+      onLaunch(){slv.style.visibility='hidden';pageIn()},onImpact:R=>impact(R),onLand(){ctx.stage.classList.remove('landing')}});
     if(!run){startFlat();fadeIn3D();return go()}
     await run.catch(()=>{});
     ctx.stage.classList.remove('landing');slv.style.visibility='';ov.remove();doneFn()}
@@ -565,11 +566,18 @@ function openDetail(list,i,fromImg,flyFrom){
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
-  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
-  if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll');
-    /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end) */
-    gsap.fromTo(dw,{'--dw-a':0,'--dw-blur':'0px'},{'--dw-a':1,'--dw-blur':'6px',duration:.8,ease:'power2.out',clearProps:'--dw-a,--dw-blur'});
-    gsap.from(inner,{opacity:0,y:F?0:30,duration:.45,ease:'power2.out',clearProps:'opacity,transform'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.6})}
+  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
+  if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll'),scrim=el.querySelector('.scrim');
+    /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end).
+       With a fly-forward the page waits hidden and fades in over the flight itself (the flight calls L.fadeIn when the tape lifts
+       off), so the tape and the page arrive together. */
+    const fadeIn=(d=.8)=>{if(L.faded)return;L.faded=true;
+      gsap.fromTo(dw,{'--dw-a':0,'--dw-blur':'0px'},{'--dw-a':1,'--dw-blur':'6px',duration:d,ease:'power2.out',clearProps:'--dw-a,--dw-blur'});
+      gsap.fromTo(inner,{opacity:0,y:F?0:30},{opacity:1,y:0,duration:F?d*.85:.45,delay:F?d*.15:0,ease:'power2.out',clearProps:'opacity,transform'});
+      gsap.fromTo(scrim,{opacity:0},{opacity:1,duration:F?d:.6,clearProps:'opacity'})};
+    L.fadeIn=fadeIn;
+    if(F){gsap.set(dw,{'--dw-a':0,'--dw-blur':'0px'});gsap.set(inner,{opacity:0});gsap.set(scrim,{opacity:0});setTimeout(()=>fadeIn(),2500)}  /* the safety net if the flight never starts */
+    else fadeIn()}
   el.querySelector('[data-close]').focus({preventScroll:true});
 }
 function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur=gentle?.7:.35;
@@ -632,19 +640,23 @@ function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;l
 const TUNE=(()=>{try{const e=import.meta.env;return !!(e&&(e.DEV||e.VITE_TUNING==='1'))}catch(e){return false}})();
 function tunePanel(){
   const root=document.documentElement.style,num=(k,d)=>{const v=parseFloat(cssv(k));return isNaN(v)?d:v};
-  const S=[['--cas-rest-x','Cassette X (right)',-.5,2,.01,.63],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09],
-    ['--fly-fade-start','3D fade starts (ms after click)',0,1500,10,700],['--fly-fade','3D fade length (ms)',100,3000,10,1000]];
+  /* [css var, label, min, max, step, default, section, unit] */
+  const S=[['--tape-group-x','Move right',-1.5,1.5,.01,0,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,0,'Tape and cassette together'],
+    ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.63,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
+    ['--reveal-3d','Slide out time (ms)',400,3000,10,1700,'Slide in and out','ms'],['--tuck-3d','Slide back in time (ms)',300,2500,10,900,'Slide in and out','ms'],
+    ['--fly-page-fade','Details page fade (ms)',200,2000,10,900,'Fades during the flight','ms'],
+    ['--fly-fade-start','3D fade starts (ms after click)',0,1500,10,700,'Fades during the flight','ms'],['--fly-fade','3D fade length (ms)',100,3000,10,1000,'Fades during the flight','ms']];
+  const U=k=>(S.find(x=>x[0]===k)||[])[7]||'';
   const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
   const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));
   let saved={};try{saved=JSON.parse(localStorage.getItem('ar-tune')||'{}')||{}}catch(e){}
   const val=k=>saved[k]!=null?saved[k]:theme[k];
-  const apply=()=>{S.forEach(([k])=>{if(saved[k]!=null)root.setProperty(k,k.startsWith('--fly')?saved[k]+'ms':String(saved[k]));else root.removeProperty(k)});
+  const apply=()=>{S.forEach(([k])=>{if(saved[k]!=null)root.setProperty(k,saved[k]+U(k));else root.removeProperty(k)});
     C.forEach(([c])=>document.body.classList.toggle(c,!!saved[c]));dispatchEvent(new Event('ar-tune'))};
   const btn=document.createElement('button');btn.className='tune-btn';btn.type='button';btn.textContent='Tune';btn.setAttribute('aria-expanded','false');
   const box=document.createElement('div');box.className='tune';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Tuning');
   box.innerHTML=`<p class="th">Tuning <small>preview only</small></p><p class="ts">Cassette after it lands</p>`+
-    S.slice(0,2).map(([k,l,lo,hi,st])=>`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')+
-    `<p class="ts">3D tape fade</p>`+S.slice(2).map(([k,l,lo,hi,st])=>`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')+
+    S.map(([k,l,lo,hi,st,,sec],i)=>(i===0||S[i-1][6]!==sec?`<p class="ts">${sec}</p>`:'')+`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')+
     `<p class="ts">Details page: untick to turn off</p>`+C.map(([c,l])=>`<label class="tc"><input type="checkbox" data-c="${c}"> ${l}</label>`).join('')+
     `<div class="tb"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button></div><textarea hidden readonly></textarea>`;
   const sync=()=>{box.querySelectorAll('input[data-k]').forEach(i=>{const k=i.dataset.k;i.value=val(k);box.querySelector(`b[data-v="${k}"]`).textContent=(+val(k)).toFixed(i.step<1?2:0)});
@@ -652,7 +664,7 @@ function tunePanel(){
   const store_=()=>{try{localStorage.setItem('ar-tune',JSON.stringify(saved))}catch(_){}};
   box.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;saved[k]=+e.target.value;store_();apply();sync()});
   box.addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;if(e.target.checked)delete saved[c];else saved[c]=1;store_();apply()});
-  const lines=()=>S.map(([k,,,,st])=>`  ${k}: ${(+val(k)).toFixed(st<1?2:0)}${k.startsWith('--fly')?'ms':''};`).join('\n')+
+  const lines=()=>S.map(([k,,,,st])=>`  ${k}: ${(+val(k)).toFixed(st<1?2:0)}${U(k)};`).join('\n')+
     C.filter(([c])=>saved[c]).map(([,l])=>`\n  /* off while testing: ${l} */`).join('');
   box.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
     if(a==='reset'){saved={};store_();apply();sync();return}
