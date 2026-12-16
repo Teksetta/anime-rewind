@@ -79,6 +79,8 @@ ok(ex.length === 2 && chainCalls === 2, 'sequel lookup walks two hops: ' + ex.ma
 // studios: animation studios only, AniList link until a site is found
 ok(club.studios.length === 2 && club.studios.every(s => s.urlKind === 'anilist' && s.url.startsWith('https://anilist.co/studio/')), 'animation studios only, AniList link by default');
 ok(pickEntity('Bones', [{ id: 'Q1', labels: { en: { value: 'Bones' } }, descriptions: { en: { value: 'American television series' } } }, { id: 'Q2', labels: { en: { value: 'Bones' } }, descriptions: { en: { value: 'Japanese animation studio' } }, claims: { P856: [] } }]).id === 'Q2', 'picks the studio, not the TV show with the same name');
+ok(pickEntity('Orange', [{ id: 'Q1431486', labels: { en: { value: 'Orange' } }, descriptions: { en: { value: 'French multinational telecommunications company' } }, claims: { P856: [], P154: [] } }]) === null, 'a same-named company outside animation is not taken for the studio');
+ok(pickEntity('Orange', [{ id: 'Q7', labels: { en: { value: 'Orange' } }, descriptions: { en: { value: 'Japanese 3DCG animation company' } } }]).id === 'Q7', 'the animation company with that name still matches');
 ok(pickEntity('Studio Nologo', [{ id: 'Q9', labels: { en: { value: 'Someone Else' } }, descriptions: { en: { value: 'Japanese voice actress' } } }]) === null, 'no match when nothing looks like the studio');
 const dir = await mkdtemp(join(tmpdir(), 'studios-'));
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');

@@ -265,11 +265,11 @@
  },
  "852": {
   "name": "Nexus",
-  "site": "http://de.nexus-ag.de/web/0/inter/?art_id=dc_2012_07_16_8c488d37a1b5229c11",
-  "logo": "data/studios/852.png",
-  "logoFile": "Nexus.svg",
-  "wikidata": "Q1749763",
-  "checkedAt": "2026-12-16T21:19:39.765Z"
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-16T22:40:46.757Z"
  },
  "858": {
   "name": "WIT STUDIO",
@@ -289,11 +289,11 @@
  },
  "6077": {
   "name": "Orange",
-  "site": "https://www.orange.com/",
-  "logo": "data/studios/6077.png",
-  "logoFile": "Orange logo.svg",
-  "wikidata": "Q1431486",
-  "checkedAt": "2026-12-16T21:19:39.765Z"
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-16T22:40:46.755Z"
  },
  "6127": {
   "name": "EGG FIRM",

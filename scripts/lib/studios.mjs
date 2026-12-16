@@ -19,6 +19,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // Words in a Wikidata description that say the item is a studio or company, not a person, a film or a place.
 const STUDIO_WORDS = /\b(anim\w*|studio|company|production|film|entertainment|kabushiki|corporation|enterprise)\b/i;
+// A plain "company" is not enough: Orange matched the French telecom and Nexus a German e-health firm. The description
+// has to point at animation, a studio or Japan before an item can count as the studio.
+const ANIME_HINT = /\b(anim\w*|studio|japan\w*)\b/i;
 const NOT_STUDIO = /\b(television series|anime series|manga|film directed|novel|album|song|character|given name|family name|human settlement|video game)\b/i;
 
 export function normalize(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
@@ -33,6 +36,7 @@ export function pickEntity(name, entities) {
     else if (labels.some(l => l.includes(want) || want.includes(l))) s += 1;
     if (STUDIO_WORDS.test(desc)) s += 3;
     if (NOT_STUDIO.test(desc)) s -= 6;
+    if (!ANIME_HINT.test(desc)) s -= 6;
     if (e.claims?.P856) s += 1;
     if (e.claims?.P154) s += 1;
     return { e, s: s - i * 0.1 };
