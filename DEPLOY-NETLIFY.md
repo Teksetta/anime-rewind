@@ -57,3 +57,7 @@ If you'd rather Netlify refresh on its own, change the build command to `npm run
 - Credits: the results sidebar credits AniList, and TMDB and JustWatch when where-to-watch comes from TMDB. Keep them.
 - Covers and banners load from AniList's image server. Fine for a portfolio piece as far as I know, but check you're comfortable with that.
 - Optional: drop `click.mp3` in `public/sfx/`, and growing-up pictures in `public/img/grew/` (see the README in each).
+
+## Preview branch
+
+The `preview` branch builds at https://preview--anime-rewind.netlify.app when Netlify branch builds are on. Production deploys only from `main`.
