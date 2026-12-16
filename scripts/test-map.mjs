@@ -26,6 +26,10 @@ ok(club.mood.includes('light') && club.mood.includes('mind'), 'moods from genres
 ok(club.watch.length === 2 && club.watch[0].service === 'Crunchyroll', 'streaming links mapped, info links ignored');
 ok(club.trailer === 'https://www.youtube.com/watch?v=abc123', 'trailer url');
 ok(club.cast[0].va === 'Voice One' && club.cast[1].va === null, 'cast with missing voice actor');
+ok(club.cast[0].main === true && club.cast[0].img === 'https://example.invalid/char-aki.jpg', 'main character keeps its portrait');
+ok(club.cast[1].main === false && club.cast[1].img === null, 'character without a portrait gets null');
+ok(club.trailerVideo?.site === 'youtube' && club.trailerVideo.id === 'abc123', 'trailer site and id');
+ok(cat.titles.find(t => t.id === 'al9003').trailerVideo === null, 'no trailer gives null');
 ok(club.audio === undefined, 'audio left out when unknown');
 const film = cat.titles.find(t => t.id === 'al9003');
 ok(film.title === 'Sora no Eiga' && film.format === 'movie' && film.runtimeMin === 112 && film.case === 'clamshell', 'movie falls back to romaji title');

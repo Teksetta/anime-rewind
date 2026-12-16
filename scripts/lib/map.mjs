@@ -158,7 +158,12 @@ export function toRecord(m, ctx) {
     .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
     .slice(0, 6).map(t => t.name.toLowerCase());
   const cast = (m.characters?.edges || [])
-    .map(e => ({ character: e.node?.name?.full, va: e.voiceActors?.[0]?.name?.full || null }))
+    .map(e => ({
+      character: e.node?.name?.full,
+      va: e.voiceActors?.[0]?.name?.full || null,
+      main: e.role === 'MAIN',
+      img: e.node?.image?.large || null, // AniList character portrait (not a cutout; has its own background)
+    }))
     .filter(c => c.character).slice(0, DATA_CONFIG.castMax);
   const rec = {
     id: `al${m.id}`,
@@ -180,6 +185,7 @@ export function toRecord(m, ctx) {
     studios: studiosOf(m),
     watch: watchFromLinks(m.externalLinks),
     trailer: trailerOf(m.trailer),
+    trailerVideo: m.trailer?.id && ['youtube', 'dailymotion'].includes(m.trailer.site) ? { site: m.trailer.site, id: m.trailer.id } : null,
     art: {
       palette: paletteOf(m.coverImage?.color),
       motif: MOTIFS[m.id % MOTIFS.length],

@@ -75,6 +75,9 @@
       "node": {
        "name": {
         "full": "Aki"
+       },
+       "image": {
+        "large": "https://example.invalid/char-aki.jpg"
        }
       },
       "voiceActors": [
@@ -83,7 +86,8 @@
          "full": "Voice One"
         }
        }
-      ]
+      ],
+      "role": "MAIN"
      },
      {
       "node": {
@@ -91,7 +95,8 @@
         "full": "Bo"
        }
       },
-      "voiceActors": []
+      "voiceActors": [],
+      "role": "SUPPORTING"
      }
     ]
    },
