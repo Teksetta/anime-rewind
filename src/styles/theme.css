@@ -22,9 +22,10 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --intro-flicker:1200ms;
   --intro-glide:900ms;
   --intro-page-in:700ms;
-  --neon-fade-out:800ms;          /* the lit title sign fades out where it is */
+  --neon-exit:1600ms;             /* the lit title sign pushes back into the dark it came out of */
+  --neon-exit-depth:1;            /* how far back it goes (1 = as far as it came from, 2 = twice that) */
   --neon-fade-gap:150ms;          /* beat of black before the page and the top-bar sign draw in */
-  --lockup-h:clamp(30px,4.2vw,52px);  /* height of the "Anime REWIND" lettering in the top bar */
+  --lockup-h:clamp(24px,3.2vw,38px);  /* letter height of the one-line "Anime REWIND" in the top bar */
   --intro-sign-size:clamp(44px,8.5vw,118px);
   --neon-lit:#ff4fb8;            /* sign colour while it flickers on, in both rooms */
   /* tape grid hover: the sleeve turns slightly on Y and the cassette slides a sliver out of its open side */

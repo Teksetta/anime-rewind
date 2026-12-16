@@ -242,7 +242,10 @@ function wire(groups, parent){
 wire(animeGroups, lineP); wire([...rewindLetters, gArrows], lineC);
 // the horizontal lockup for the top bar (Eli, Dec 16): "Anime" then "REWIND" on one line, sharing a baseline
 const bounds = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
-const bP = bounds(pinkL), bC = bounds(cyanL), LOCK_GAP = 0.34;
+// "Anime" is scaled down to the height of "REWIND" so the line reads evenly across (Eli, Dec 16); it keeps its script
+const bP0 = bounds(pinkL), bC = bounds(cyanL), LOCK_GAP = 0.3;
+const lockK = (bC.max.y - bC.min.y)/(bP0.max.y - bP0.min.y);
+const bP = new THREE.Box2(bP0.min.clone().multiplyScalar(lockK), bP0.max.clone().multiplyScalar(lockK));
 const HW = (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
 const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
 const lockP = new THREE.Vector2(-HW/2 - bP.min.x, -HH/2 - bP.min.y);
@@ -465,7 +468,7 @@ function pull(){
 
 /* ---------- chain: drag it down, or let it pull itself ---------- */
 const PULL_MAX = 0.14, PULL_AT = 0.07;
-let shadowLift = 0, humMix = 1;
+let shadowLift = 0, humMix = 1, leave = null, fadeK = 1;
 let bend = 0, bendVel = 0, lastBat = 0, wasNear = false, prevPX = null;
 let chainOff = 0, chainVel = 0, swing = 0, swingVel = 0, dragging = false, armed = true, dragY = 0, dragX = 0, autoAt = -1;
 const worldPerPx = () => 2*camDist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) / innerHeight / sign.scale.x;
@@ -483,6 +486,7 @@ const HOLD = 2.4;   // let the lit sign sit in the middle for a couple of beats 
 let home = false, view = {x:0, y:0, w:innerWidth, h:innerHeight};
 function setLockup(on){         // on: "Anime" and "REWIND" side by side; off: stacked like the title screen
   lineP.position.set(on ? lockP.x : 0, on ? lockP.y : 0, 0);
+  lineP.scale.setScalar(on ? lockK : 1);
   lineC.position.set(on ? lockC.x : 0, on ? lockC.y : 0, 0);
   switchBox.visible = chain.visible = !on;    // the pull chain belongs to the title screen, not the bar
   for (const f of fogs) f.scale.set(on ? 1.35 : 1, on ? 0.5 : 1, 1);
@@ -555,7 +559,7 @@ const ray = new THREE.Raycaster();
 const shown = () => !(home && lightsOn());
 const ndc = e => new THREE.Vector2((e.clientX - view.x)/view.w*2 - 1, -((e.clientY - view.y)/view.h*2 - 1));
 function overChain(e){
-  if (home || !shown()) return false;
+  if (home || dockTarget || !shown()) return false;
   const p = ndc(e); if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return false;
   ray.setFromCamera(p, camera);
   return ray.intersectObject(chain.userData.hit, false).length > 0;
@@ -580,7 +584,7 @@ const onMove = e => {
     chainOff = THREE.MathUtils.clamp((e.clientY - dragY)*worldPerPx(), 0, PULL_MAX);
     swing = THREE.MathUtils.clamp((e.clientX - dragX)*worldPerPx()*0.8, -0.25, 0.25);
     pullStep(chainOff);
-  } else if (shown() && !home){ cursor(overChain(e) ? 'grab' : ''); batCheck(e); }
+  } else if (shown() && !home && !dockTarget){ cursor(overChain(e) ? 'grab' : ''); batCheck(e); }
 };
 /* cat mode: swipe the cursor through the chain and it gets batted around */
 const _p = new THREE.Vector3();
@@ -657,15 +661,22 @@ function reveal(now){           // the page fades in under the docking sign, the
 }
 // the hand-off (Eli, Dec 16): the lit sign fades out where it is, then the page draws in with the lockup
 // already sitting in the top bar
-const css = n => parseFloat(getComputedStyle(D.documentElement).getPropertyValue(n)) || 0;
+// custom properties in ms (the built CSS writes 800ms as .8s, the Tune panel writes 800ms); plain numbers as they are
+const css = n => { const v = getComputedStyle(D.documentElement).getPropertyValue(n).trim(), f = parseFloat(v);
+  return isNaN(f) ? 0 : /ms$/.test(v) ? f : /s$/.test(v) ? f*1000 : f; };
 function goHome(){
   if (dockTarget) return;
   dockTarget = 1;
-  const out = reduce ? 0 : (css('--neon-fade-out') || 800), gap = reduce ? 0 : (css('--neon-fade-gap') || 150);
-  cv.style.transition = `opacity ${out}ms ease`; cv.style.opacity = '0';
+  // back into the shadows it came out of: the sign recedes into the distance as the dark closes in (Eli, Dec 16)
+  const out = reduce ? 0 : (css('--neon-exit') || 1600), gap = reduce ? 0 : (css('--neon-fade-gap') || 150);
+  const depth = getComputedStyle(D.documentElement).getPropertyValue('--neon-exit-depth').trim();
+  leave = {at: clock.getElapsedTime(), dur: Math.max(out, 1)/1000, depth: depth === '' || isNaN(parseFloat(depth)) ? 1 : parseFloat(depth)};
+  state = 'leaving'; hint.classList.remove('on');
   setTimeout(() => {
+    cv.style.transition = 'none'; cv.style.opacity = '0'; state = 'on'; leave = null; setMask('');
     dock = 1; setLockup(true); home = true;
     const inn = reduce ? 0 : (css('--intro-page-in') || 700);
+    void cv.offsetWidth;
     cv.style.transition = `opacity ${inn}ms ease`;
     reveal(false); fit();      // reveal first: it switches on the CSS that sizes the bar's slot
     requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.opacity = '1'; }));
@@ -714,7 +725,18 @@ function tick(){
     const r = -40 + 160*e;   // the dark pulls back from the middle
     setMask(`radial-gradient(ellipse 70% 80% at 50% 50%, #000 ${r}%, transparent ${r + 38}%)`);
     if (f >= 1){ state = 'waiting'; setMask(''); }
-  } else { renderer.toneMappingExposure = 1; shadowLift = 1; }
+  } else if (state === 'leaving' && leave){
+    // the entrance run backwards: the room light goes, the sign pushes back, the key light swings away, the dark closes
+    const g = 1 - Math.min((now - leave.at)/leave.dur, 1), e = ease(g);
+    renderer.toneMappingExposure = fadeK = ease(Math.min(g*2.2, 1));
+    push = 1 - (1 - ease(Math.min(g*1.25, 1)))*leave.depth;
+    shadowLift = e;
+    const sw = ease(Math.min(g*1.3, 1));
+    key.position.set(THREE.MathUtils.lerp(-5, 2.5, sw), THREE.MathUtils.lerp(1.2, 4, sw), THREE.MathUtils.lerp(-3, 6, sw));
+    key.intensity = 0.9 * Math.min(g*3, 1);
+    const r = -40 + 160*e;
+    setMask(`radial-gradient(ellipse 70% 80% at 50% 50%, #000 ${r}%, transparent ${r + 38}%)`);
+  } else { renderer.toneMappingExposure = 1; shadowLift = 1; fadeK = 1; }
   if (state === 'waiting'){
     hint.classList.toggle('on', !dragging && el > 3.0);
     if (!touched && el > 4.6) autoPull();
@@ -765,17 +787,17 @@ function tick(){
     // once fully on, the glow breathes: a slow rise and fall, each letter a touch out of step
     const breath = reduce ? 1 : 1.01 + 0.03*Math.sin(now*0.55 + g.phase) + 0.015*Math.sin(now*0.23 + g.phase*1.7);
     const v = L * (L > 0.98 ? g.idle * breath : 1);
-    g.mats.core.emissiveIntensity = v * g.glow * (1 - 0.2*dk);
+    g.mats.core.emissiveIntensity = v * g.glow * (1 - 0.2*dk) * fadeK;
     g.mats.glass.emissiveIntensity = v * (1 - 0.35*dk);
     g.mats.glass.opacity = 0.26 - v*0.1;
-    for (const l of g.lights) l.intensity = v * g.power * (1 - 0.7*dk);
+    for (const l of g.lights) l.intensity = v * g.power * (1 - 0.7*dk) * fadeK;
     byColor[g.hex][0] += v; byColor[g.hex][1]++;
     total += v;
   }
   const avg = Math.min(total/neonGroups.length, 1);
   // the glow around the tubes swells and settles slowly while the sign is on (no flicker)
   const swell = reduce ? 0 : 0.5 + 0.35*Math.sin(now*0.5) + 0.15*Math.sin(now*0.21 + 0.8);
-  bloom.strength = 0.7 * (1 + (swell - 0.5) * 0.45 * avg) * (1 - 0.5*dk);
+  bloom.strength = 0.7 * (1 + (swell - 0.5) * 0.45 * avg) * (1 - 0.5*dk) * fadeK;
   hemi.intensity = (0.35 - avg*0.15) * shadowLift*shadowLift;
   // the hum lets go slowly once the sign heads home: about four seconds to silence, eased so there's no drop-off
   humMix += ((dockTarget > 0 ? 0 : 1) - humMix) * Math.min(dt/1.4, 1);
