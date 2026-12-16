@@ -6,6 +6,10 @@
 body.lights-on #neon.home{display:none!important}   /* three sets display:block inline */
 /* while the neon is home, the text logo stays as the button (keyboard, screen readers) but shows nothing in the dark */
 body.neon-live.lights-off #home{color:transparent;text-shadow:none;animation:none}
+/* in the dark the #home button is the slot for the one-line "Anime REWIND" lockup: as tall as --lockup-h, as wide as
+   the lettering, and never so wide that it crowds out search and the switches on the right */
+body.neon-live.lights-off #home{height:var(--lockup-h);width:calc(var(--lockup-h) * var(--lockup-ratio,9.7));max-width:calc(100% - 210px);overflow:hidden;flex:none}
+@media(max-width:760px){body.neon-live.lights-off #home{max-width:calc(100% - 116px)}}
 /* the load-in plays on the prototype's black, then clears to the page */
 #intro.neon{background-color:#050407}
 #intro.neon.out{background-color:transparent}

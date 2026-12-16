@@ -9,8 +9,8 @@
    TYPE Monoton for the sign, Archivo for everything, VT323 for the VCR counter
    LAYOUT wall full bleed behind; centred question card; filter rail + tape grid; two-column detail strip that stacks on phones */
 :root{--push:.92;--blur:7px}
-body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35,.86);--solid:#1a1823;--line:#302c3d;--accent:#ff6b3d;--accent-ink:#1a0d08;--neon:#ff4fb8;--chip:#262333;color-scheme:dark}
-body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#d9501a;--accent-ink:#fff;--neon:#c7bfb2;--chip:#e3ddd2;color-scheme:light}
+body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35,.86);--solid:#1a1823;--line:#302c3d;--accent:#ff6b3d;--accent-ink:#1a0d08;--neon:#ff4fb8;--bar:#09080d;--chip:#262333;color-scheme:dark}
+body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#d9501a;--accent-ink:#fff;--neon:#c7bfb2;--bar:#e3ddd2;--chip:#e3ddd2;color-scheme:light}
 :root{--font-body:Archivo,system-ui,sans-serif;--font-sign:Monoton,Archivo,sans-serif;--font-lcd:VT323,monospace;--radius-card:20px;--radius-pill:22px}
 
 /* MOTION AND SIZE KNOBS. The app reads the times below too, so change them here only. */
@@ -22,6 +22,9 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --intro-flicker:1200ms;
   --intro-glide:900ms;
   --intro-page-in:700ms;
+  --neon-fade-out:800ms;          /* the lit title sign fades out where it is */
+  --neon-fade-gap:150ms;          /* beat of black before the page and the top-bar sign draw in */
+  --lockup-h:clamp(30px,4.2vw,52px);  /* height of the "Anime REWIND" lettering in the top bar */
   --intro-sign-size:clamp(44px,8.5vw,118px);
   --neon-lit:#ff4fb8;            /* sign colour while it flickers on, in both rooms */
   /* tape grid hover: the sleeve turns slightly on Y and the cassette slides a sliver out of its open side */

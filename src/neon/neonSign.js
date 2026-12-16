@@ -193,13 +193,13 @@ function addTube(points, r, mats, parent, closed){
   }
 }
 
-function makeGroup(name, hex, items, r, lightPos, lightPower){
+function makeGroup(name, hex, items, r, lightPos, lightPower, parent){
   const mats = neonMaterials(hex);
   const g = {name, hex, level:0, mats, lights:[], keys:null, start:0, power:lightPower, idle:1, glow:GLOW[hex], paths:[], closed:[], phase:neonGroups.length*0.35};
-  for (const it of items){ const p = smooth(it.pts, it.closed); g.paths.push(p); g.closed.push(it.closed); addTube(p, r, mats, sign, it.closed); }
+  for (const it of items){ const p = smooth(it.pts, it.closed); g.paths.push(p); g.closed.push(it.closed); addTube(p, r, mats, parent, it.closed); }
   for (const p of lightPos){
     const L = new THREE.PointLight(hex, 0, 8, 2);
-    L.position.set(p[0], p[1]-0.15, 2.0); sign.add(L); g.lights.push(L);
+    L.position.set(p[0], p[1]-0.15, 2.0); parent.add(L); g.lights.push(L);
   }
   neonGroups.push(g);
   return g;
@@ -211,33 +211,43 @@ const TUBE_R = 0.0155;   // thin, even tube like the reference work
 const cx = l => { let s=0,n=0; for (const it of l.items) for (const v of it.pts){ s+=v.x; n++; } return s/n; };
 const pinkL = LETTERS.filter(l => l.c === 'p'), cyanL = LETTERS.filter(l => l.c === 'c');
 // one group per letter so each catches on its own; a few carry the coloured spill light
-const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.45]] : [], 0.4));
+// each line of lettering lives in its own group: stacked for the title screen, side by side in the top bar
+const lineP = new THREE.Group(), lineC = new THREE.Group(); sign.add(lineP, lineC);
+const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.45]] : [], 0.4, lineP));
 const letterL = cyanL.filter(l => !l.g.startsWith('ar')), arrowL = cyanL.filter(l => l.g.startsWith('ar'));
-const rewindLetters = letterL.map((l,i) => makeGroup("rewind"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.45]] : [], 0.3));
-const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [[1.55,-0.35]], 0.3);
+const rewindLetters = letterL.map((l,i) => makeGroup("rewind"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.45]] : [], 0.3, lineC));
+const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [[1.55,-0.35]], 0.3, lineC);
 
 /* jumpers: painted-black wire carrying the circuit from one tube to the next, run flat along the board */
 const jumperMat = new THREE.MeshStandardMaterial({color:0x0a090c, roughness:0.3, metalness:0.05});
-function addJumper(a, b, r){
+function addJumper(a, b, r, parent){
   const dir = b.clone().sub(a), len = dir.length(); if (len < 1e-3) return; dir.normalize();
   const zb = BOARD_FACE + 0.012, sag = Math.min(0.08, len*0.12);
   const P = (v, z) => new THREE.Vector3(v.x, v.y, z);
   const a1 = a.clone().addScaledVector(dir, 0.03), b1 = b.clone().addScaledVector(dir, -0.03);
   const mid = a.clone().lerp(b, 0.5); mid.y -= sag;
   const curve = new THREE.CatmullRomCurve3([P(a,zb), P(a1.clone().lerp(mid,0.3),zb), P(mid,zb), P(b1.clone().lerp(mid,0.3),zb), P(b,zb)], false, 'centripetal');
-  sign.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(len*90)+20, r*0.45, 8, false), jumperMat));
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(curve, Math.ceil(len*90)+20, r*0.45, 8, false), jumperMat));
 }
 // wire each tube to the next at their closest electrode ends (any point on a closed loop)
 function ends(g){ return g.paths.map((p,i) => g.closed[i] ? p.filter((_,k) => k%6===0) : [p[0], p[p.length-1]]); }
-function wire(groups){
+function wire(groups, parent){
   const sets = groups.flatMap(ends);
   for (let i=0;i<sets.length-1;i++){
     let best = null;
     for (const a of sets[i]) for (const b of sets[i+1]){ const d = a.distanceTo(b); if (!best || d < best[0]) best = [d,a,b]; }
-    if (best) addJumper(best[1], best[2], TUBE_R);
+    if (best) addJumper(best[1], best[2], TUBE_R, parent);
   }
 }
-wire(animeGroups); wire([...rewindLetters, gArrows]);
+wire(animeGroups, lineP); wire([...rewindLetters, gArrows], lineC);
+// the horizontal lockup for the top bar (Eli, Dec 16): "Anime" then "REWIND" on one line, sharing a baseline
+const bounds = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
+const bP = bounds(pinkL), bC = bounds(cyanL), LOCK_GAP = 0.34;
+const HW = (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
+const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
+const lockP = new THREE.Vector2(-HW/2 - bP.min.x, -HH/2 - bP.min.y);
+const lockC = new THREE.Vector2(-HW/2 + (bP.max.x - bP.min.x) + LOCK_GAP - bC.min.x, -HH/2 - bC.min.y);
+D.documentElement.style.setProperty('--lockup-ratio', (HW/HH).toFixed(3));
 
 /* haze: two slow layers of soft noise in front of the board that only show where the neon lights them */
 const fogVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -287,16 +297,17 @@ const steel = new THREE.MeshStandardMaterial({color:0xb8bcc4, roughness:0.25, me
 /* pull chain hanging from a small switch box fixed to the sign, so it travels with the logo */
 const chain = new THREE.Group();
 const CX = 1.66, CUP = 0, CLEN = 0.42, CTOP = 0.56;
+const switchBox = new THREE.Group(); sign.add(switchBox);
 {
   const housing = new THREE.MeshStandardMaterial({color:0x0b0a0e, roughness:0.45, metalness:0.2});
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.07), housing);
-  box.position.set(CX, CTOP + 0.05, 0.06); sign.add(box);
+  box.position.set(CX, CTOP + 0.05, 0.06); switchBox.add(box);
   const eye = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.004, 8, 16), steel);
-  eye.position.set(CX, CTOP - 0.004, 0.08); sign.add(eye);
+  eye.position.set(CX, CTOP - 0.004, 0.08); switchBox.add(eye);
   // black lead from the switch to the end of the E
   const a = new THREE.Vector3(CX - 0.06, CTOP + 0.06, BOARD_FACE + 0.012), b = new THREE.Vector3(1.44, 0.72, BOARD_FACE + 0.012);
   const lead = new THREE.CatmullRomCurve3([a, a.clone().lerp(b,0.5).add(new THREE.Vector3(0,-0.02,0)), b]);
-  sign.add(new THREE.Mesh(new THREE.TubeGeometry(lead, 24, TUBE_R*0.45, 8), jumperMat));
+  switchBox.add(new THREE.Mesh(new THREE.TubeGeometry(lead, 24, TUBE_R*0.45, 8), jumperMat));
 }
 {
   const bead = new THREE.SphereGeometry(0.011, 10, 8);
@@ -467,45 +478,54 @@ function autoPull(){ touched = true; autoAt = clock.getElapsedTime(); armed = tr
 const FRAME_W = BW + 0.5, FRAME_H = BH + 0.9;
 let camDist = 8, corner = {s:1, x:0, y:0}, dock = 0, dockTarget = 0, dockAt = -1;
 const HOLD = 2.4;   // let the lit sign sit in the middle for a couple of beats before it moves home
-// home: once the sign has settled top left, it renders into a small canvas around itself instead of the whole window
+// home: after the title sign fades out, the lettering lives in the top bar as one horizontal line, and the canvas
+// shrinks to just the bar around it
 let home = false, view = {x:0, y:0, w:innerWidth, h:innerHeight};
-// the slot in the top bar for the docked sign, in px: left edge, centre line, and the height and width it may use
-const BAR_ROW = 1.5;   // lettering height, in button heights
+function setLockup(on){         // on: "Anime" and "REWIND" side by side; off: stacked like the title screen
+  lineP.position.set(on ? lockP.x : 0, on ? lockP.y : 0, 0);
+  lineC.position.set(on ? lockC.x : 0, on ? lockC.y : 0, 0);
+  switchBox.visible = chain.visible = !on;    // the pull chain belongs to the title screen, not the bar
+  for (const f of fogs) f.scale.set(on ? 1.35 : 1, on ? 0.5 : 1, 1);
+}
+// the slot in the top bar: the #home button is sized by CSS to the lockup (height --lockup-h, width from the
+// lockup's ratio, capped so search and the switches keep their room); the lettering fills it
 function barSlot(){
-  const homeEl = D.getElementById('home'), btn = D.getElementById('soundBtn') || D.getElementById('lightsBtn');
-  if (!homeEl || !btn) return null;
-  const hr = homeEl.getBoundingClientRect(), br = btn.getBoundingClientRect();
-  if (!br.height || !hr.height) return null;
-  const sf = D.getElementById('searchForm'), sr = sf && sf.getBoundingClientRect();
-  const sameRow = sr && sr.width && Math.abs((sr.top + sr.bottom)/2 - (br.top + br.bottom)/2) < br.height;
-  const w = sameRow && sr.left > hr.left ? sr.left - hr.left - 14 : Math.min(innerWidth*0.5, innerWidth - hr.left - 16);
-  return {x: hr.left, cy: (br.top + br.bottom)/2, h: br.height*BAR_ROW, w: Math.max(40, w)};
+  const homeEl = D.getElementById('home'), top = D.querySelector('header.top');
+  if (!homeEl || !top) return null;
+  const hr = homeEl.getBoundingClientRect(), tr = top.getBoundingClientRect();
+  if (!hr.width || !hr.height) return null;
+  return {hr, tr};
 }
 function frame(){
   const a = innerWidth/innerHeight, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   camDist = Math.max(FRAME_H/2/tan, FRAME_W/2/(tan*a));
   const visH = 2*camDist*tan, visW = visH*a;
   const ppw = innerHeight/visH;
-  // home is the top bar, on the same line as search, Sound and Lights (Eli, Dec 16): the lettering is about one and a
-  // half buttons tall, starts where the text logo starts, stops short of the search box, and sits on the bar's centre line
   const bar = barSlot();
   if (bar){
-    const s = Math.min(bar.h/(BH*ppw), bar.w/(BW*ppw), 1);
-    corner = {s, x: (bar.x + s*BW*ppw/2 - innerWidth/2)/ppw, y: (innerHeight/2 - bar.cy)/ppw};
+    const {hr} = bar, s = Math.min(hr.height/(HH*ppw), hr.width/(HW*ppw));
+    corner = {s, x: (hr.left + s*HW*ppw/2 - innerWidth/2)/ppw, y: (innerHeight/2 - (hr.top + hr.bottom)/2)/ppw};
   } else {
-    const s = Math.min(0.24*visW/BW, 0.19*visH/BH, 1);
-    corner = {s, x: -visW/2 + 0.04*visW + s*BW/2, y: visH/2 - 0.05*visH - s*BH/2};
+    const s = Math.min(0.4*visW/HW, 1);
+    corner = {s, x: -visW/2 + 0.04*visW + s*HW/2, y: visH/2 - 0.05*visH - s*HH/2};
   }
   return ppw;   // px per world unit at the sign
 }
-// the docked sign's footprint in px: lettering, switch box and chain, plus room for the glow and the haze
-const HOME_HALF_W = 4.0, HOME_TOP = 2.35, HOME_BOT = 2.35;   // the outer haze layer is 7.4 x 4.2 sign units
+// in the bar the canvas covers the bar's own height (the glow stops at its edge) and runs from the left edge to
+// a little past the lettering, short of the search box when it shares the row
 function homeRect(ppw){
+  const bar = barSlot();
   const cx = innerWidth/2 + corner.x*ppw, cy = innerHeight/2 - corner.y*ppw, k = corner.s*ppw;
-  const x0 = Math.max(0, Math.floor(cx - HOME_HALF_W*k - 12)), y0 = Math.max(0, Math.floor(cy - HOME_TOP*k - 12));
-  const x1 = Math.min(innerWidth, Math.ceil(cx + HOME_HALF_W*k + 12)), y1 = Math.min(innerHeight, Math.ceil(cy + HOME_BOT*k + 12));
-  return {x:x0, y:y0, w:Math.max(1, x1-x0), h:Math.max(1, y1-y0)};
+  let x1 = cx + HW/2*k + 28, y0 = cy - 40, y1 = cy + 40;
+  if (bar){
+    const {hr, tr} = bar, sf = D.getElementById('searchForm'), sr = sf && sf.getBoundingClientRect();
+    y0 = tr.top; y1 = Math.min(tr.bottom, hr.bottom + (hr.top - tr.top));
+    if (sr && sr.width && sr.left > hr.right && sr.top < hr.bottom && sr.bottom > hr.top) x1 = Math.min(x1, sr.left - 4);
+  }
+  const x0 = 0, X1 = Math.min(innerWidth, Math.ceil(x1)), Y0 = Math.max(0, Math.floor(y0)), Y1 = Math.min(innerHeight, Math.ceil(y1));
+  return {x:x0, y:Y0, w:Math.max(1, X1-x0), h:Math.max(1, Y1-Y0)};
 }
+let sized = '';
 function fit(){
   camera.aspect = innerWidth/innerHeight;
   const ppw = frame();
@@ -517,14 +537,16 @@ function fit(){
     camera.clearViewOffset();
   }
   camera.updateProjectionMatrix();
-  renderer.setSize(view.w, view.h); composer.setSize(view.w, view.h);
-  bloom.resolution.set(view.w, view.h);
+  const key = view.w + 'x' + view.h;
+  if (key !== sized){ sized = key; renderer.setSize(view.w, view.h); composer.setSize(view.w, view.h); bloom.resolution.set(view.w, view.h); }
   cv.style.left = view.x + 'px'; cv.style.top = view.y + 'px';
   cv.classList.toggle('home', home);
 }
 addEventListener('resize', fit);
 // the top bar can change without a window resize (fonts loading, the search box wrapping): keep the sign in its slot
-if (typeof ResizeObserver === 'function'){ const top = D.querySelector('header.top'); if (top) new ResizeObserver(() => fit()).observe(top); }
+if (typeof ResizeObserver === 'function'){ const top = D.querySelector('header.top'); if (top){ const ro = new ResizeObserver(() => fit()); ro.observe(top); const h = D.getElementById('home'); if (h) ro.observe(h); } }
+// the canvas is fixed to the window, so it follows the bar if the page scrolls
+addEventListener('scroll', () => { if (home) fit(); }, {passive:true, capture:true});
 fit();
 
 /* ---------- input: the canvas lets every click through, so the chain listens on the window ---------- */
@@ -533,7 +555,7 @@ const ray = new THREE.Raycaster();
 const shown = () => !(home && lightsOn());
 const ndc = e => new THREE.Vector2((e.clientX - view.x)/view.w*2 - 1, -((e.clientY - view.y)/view.h*2 - 1));
 function overChain(e){
-  if (!shown()) return false;
+  if (home || !shown()) return false;
   const p = ndc(e); if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) return false;
   ray.setFromCamera(p, camera);
   return ray.intersectObject(chain.userData.hit, false).length > 0;
@@ -558,7 +580,7 @@ const onMove = e => {
     chainOff = THREE.MathUtils.clamp((e.clientY - dragY)*worldPerPx(), 0, PULL_MAX);
     swing = THREE.MathUtils.clamp((e.clientX - dragX)*worldPerPx()*0.8, -0.25, 0.25);
     pullStep(chainOff);
-  } else if (shown()){ cursor(overChain(e) ? 'grab' : ''); batCheck(e); }
+  } else if (shown() && !home){ cursor(overChain(e) ? 'grab' : ''); batCheck(e); }
 };
 /* cat mode: swipe the cursor through the chain and it gets batted around */
 const _p = new THREE.Vector3();
@@ -601,7 +623,7 @@ const release = () => {
 function onSign(e){
   if (!home || !shown()) return false;
   const k = corner.s*frame(), cx = innerWidth/2 + corner.x*k/corner.s, cy = innerHeight/2 - corner.y*k/corner.s;
-  return Math.abs(e.clientX - cx) < BW/2*k && Math.abs(e.clientY - cy) < BH/2*k;
+  return Math.abs(e.clientX - cx) < HW/2*k && Math.abs(e.clientY - cy) < HH/2*k;
 }
 const onClick = e => {
   if (eatClick){ eatClick = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -631,13 +653,23 @@ function reveal(now){           // the page fades in under the docking sign, the
   B.classList.add('neon-live');
   if (now || !B.classList.contains('intro')){ B.classList.remove('intro'); fin(); return; }
   B.classList.remove('intro'); B.classList.add('intro-in'); ov?.classList.add('out');
-  const css = n => parseFloat(getComputedStyle(D.documentElement).getPropertyValue(n)) || 0;
   setTimeout(fin, Math.max(css('--intro-page-in') || 700, css('--intro-glide') || 900) + 80);
 }
+// the hand-off (Eli, Dec 16): the lit sign fades out where it is, then the page draws in with the lockup
+// already sitting in the top bar
+const css = n => parseFloat(getComputedStyle(D.documentElement).getPropertyValue(n)) || 0;
 function goHome(){
   if (dockTarget) return;
   dockTarget = 1;
-  setTimeout(() => reveal(false), reduce ? 0 : 650);
+  const out = reduce ? 0 : (css('--neon-fade-out') || 800), gap = reduce ? 0 : (css('--neon-fade-gap') || 150);
+  cv.style.transition = `opacity ${out}ms ease`; cv.style.opacity = '0';
+  setTimeout(() => {
+    dock = 1; setLockup(true); home = true;
+    const inn = reduce ? 0 : (css('--intro-page-in') || 700);
+    cv.style.transition = `opacity ${inn}ms ease`;
+    reveal(false); fit();      // reveal first: it switches on the CSS that sizes the bar's slot
+    requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.opacity = '1'; }));
+  }, out + gap);
 }
 function lightAll(){
   lit = true; state = 'on'; dockAt = -1; autoAt = -1; touched = true;
@@ -657,7 +689,7 @@ const fullRun = true;
 audio();   // ready the sounds now if the visitor already clicked while the page loaded
 state = 'fadein'; t0 = clock.getElapsedTime();
 if (instant){
-  lightAll(); humMix = 0; dock = dockTarget = 1; home = true; fit(); reveal(true);
+  lightAll(); humMix = 0; dock = dockTarget = 1; setLockup(true); home = true; reveal(true); fit();
 }
 
 let last = 0;
@@ -761,13 +793,10 @@ function tick(){
     f.material.uniforms.uAmber.value = byColor[AMBER][0]/(byColor[AMBER][1]||1);
   }
 
-  // dock to the top left for the hand-off; once settled, shrink the canvas to just the sign
-  dock += (dockTarget - dock) * 0.055;
-  if (!home && dockTarget === 1 && dock > 0.998){ dock = 1; home = true; fit(); }
-  const d = ease(Math.min(Math.max(dock,0),1));
-  const s = THREE.MathUtils.lerp(0.82 + 0.18*push, corner.s, d);
-  sign.scale.setScalar(s);
-  sign.position.set(THREE.MathUtils.lerp(0, corner.x, d), THREE.MathUtils.lerp(0, corner.y, d), 0);
+  // centre stage for the title screen, or the top bar once home (no flight between them: it fades)
+  const d = home ? 1 : 0;
+  sign.scale.setScalar(home ? corner.s : 0.82 + 0.18*push);
+  sign.position.set(home ? corner.x : 0, home ? corner.y : 0, 0);
 
   // camera with a little mouse parallax (still while dragging the chain)
   const pk = reduce || dragging ? 0 : (1 - d*0.85);
