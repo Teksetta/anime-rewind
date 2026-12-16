@@ -237,7 +237,7 @@ export function tape3DStage(stage, opts) {
   const restAt = () => { const n = k => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? null : v; }; return { x: n('--cas-rest-x'), y: n('--cas-rest-y') }; };
   const pathFor = m => cassettePath(m, M, restAt());
   /* the tuning panel moved the cassette's rest spot: refit and, if it's out and still, put it there */
-  const onTune = () => { readLight(opts.cssv); if (P && P.lit) P.lit(); if (!M) return; M.lit(); fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
+  const onTune = () => { readLight(opts.cssv); if (P && P.lit) P.lit(); if (pile.shadow && M) { pileShadowShape(pile.shadow); pile.shadow.material.opacity = pileShadowAmt(pile.shadow.userData.k); if (P) P.dirty = true; } if (!M) return; M.lit(); fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
   addEventListener('ar-tune', onTune);
   let sMax = Infinity;   /* how far left the sleeve may drift before it would leave the canvas (set in fit) */
   function pose(p) {
@@ -395,12 +395,19 @@ export function tape3DStage(stage, opts) {
     root.traverse(o => { if (!o.isMesh) return; if (o.name === 'Sleeve') o.material = mat; else if (o.name === 'CaseBody') o.material = M.mats[1]; else if (o.name === 'Glass' && M.mats[2]) o.material = M.mats[2]; });
     const g = new THREE.Group(); g.add(model); return { g, mat, tx, end: null };
   }
+  /* the pile's shadow: the same crisp contact shadow as the big tape's, the footprint of a tape lying flat (a touch
+     larger for the stack's shuffle), and as dark as the sleeve's once every tape has landed */
   function pileShadow() {
-    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 6, 64, 64, 64);
-    gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
-    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; return m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.userData.k = 0; pileShadowShape(m); return m;
   }
+  function pileShadowShape(m) {
+    const pad = M.SW * .075 * Math.max(.3, LIGHT.soft), hw = M.SH * .54, hd = M.SW * .56, key = [hw, hd, pad].map(v => v.toFixed(4)).join();
+    if (m.userData.key === key) return; m.userData.key = key;
+    if (m.material.map) m.material.map.dispose(); m.material.map = footTex(hw, hd, pad, Math.min(hw, hd) * .2); m.material.needsUpdate = true;
+    m.scale.set(2 * (hw + pad), 2 * (hd + pad), 1);
+  }
+  const pileShadowAmt = k => Math.min(1, .55 * LIGHT.shadow * (1 - Math.min(.6, lift() / M.SH * 1.1))) * k;   /* the same darkness as the big tape's shadow (Eli: one value) */
   function pileBuild(t, delay, instant) {
     if (pile.id === t.id && pile.tapes.length) return;
     pileClear(false); pile.id = t.id;
@@ -408,7 +415,7 @@ export function tape3DStage(stage, opts) {
     if (!shape.length || !M || narrow() || !pileGL()) return;
     pileFit(); const o = P.spot, stag = opts.ms('--pile-stagger', 170), dur = opts.ms('--pile-drop', 760);
     if (!pile.shadow) { pile.shadow = pileShadow(); P.scene.add(pile.shadow); }
-    pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.scale.set(M.SH * 1.3, M.SW * 1.5, 1); pile.shadow.material.opacity = 0;
+    pileShadowShape(pile.shadow); pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.userData.k = 0; pile.shadow.material.opacity = 0;
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
       const T = pileTape(j, !!s.flip);
@@ -425,14 +432,14 @@ export function tape3DStage(stage, opts) {
       };
       place(instant || !motion ? 1 : 0);
       tween(dur, place, { instant, delay: delay + j * stag, alive: () => pile.tapes.includes(T) }).then(() => {
-        if (!pile.tapes.includes(T)) return; landed++; pile.shadow.material.opacity = Math.min(1, .45 + .55 * landed / shape.length); P.dirty = true;
+        if (!pile.tapes.includes(T)) return; landed++; pile.shadow.userData.k = Math.min(1, .45 + .55 * landed / shape.length); pile.shadow.material.opacity = pileShadowAmt(pile.shadow.userData.k); P.dirty = true;
       });
     });
   }
   function pileClear(animate) {
     const old = pile.tapes; pile.tapes = []; pile.id = null;
     if (!P || !old.length) return;
-    if (pile.shadow) pile.shadow.material.opacity = 0;
+    if (pile.shadow) { pile.shadow.userData.k = 0; pile.shadow.material.opacity = 0; }
     const gone = T => { P.scene.remove(T.g); T.mat.dispose(); T.tx.dispose(); P.dirty = true; };
     if (!animate || !motion) { old.forEach(gone); return; }
     const d = opts.ms('--pile-out', 380);
@@ -597,7 +604,7 @@ export function tape3DStage(stage, opts) {
     hasPile: () => P !== false,
     _light: () => ({ exp: r.toneMappingExposure, key: key.intensity, gloss: M && M.mats[0].roughness, pileExp: P ? P.r.toneMappingExposure : null }),
     _shadows: () => (shadows(), { shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext, extl, pad: shPad(), sx: shSleeve.position.x, sy: shSleeve.position.y, floor: M ? -M.SH / 2 : 0, lift: lift(), sgx: M && M.sg ? M.sg.position.x : 0 }),
-    _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
+    _pile: () => P ? { n: pile.tapes.length, shadow: pile.shadow ? pile.shadow.material.opacity : 0, sleeveShadow: shSleeve.material.opacity, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
     spin() {},
     resize() { fit(); }

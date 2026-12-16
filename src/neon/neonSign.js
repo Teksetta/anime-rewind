@@ -469,13 +469,34 @@ let camDist = 8, corner = {s:1, x:0, y:0}, dock = 0, dockTarget = 0, dockAt = -1
 const HOLD = 2.4;   // let the lit sign sit in the middle for a couple of beats before it moves home
 // home: once the sign has settled top left, it renders into a small canvas around itself instead of the whole window
 let home = false, view = {x:0, y:0, w:innerWidth, h:innerHeight};
+// the slot in the top bar for the docked sign, in px: left edge, centre line, and the height and width it may use
+const BAR_ROW = 1.5;   // lettering height, in button heights
+function barSlot(){
+  const homeEl = D.getElementById('home'), btn = D.getElementById('soundBtn') || D.getElementById('lightsBtn');
+  if (!homeEl || !btn) return null;
+  const hr = homeEl.getBoundingClientRect(), br = btn.getBoundingClientRect();
+  if (!br.height || !hr.height) return null;
+  const sf = D.getElementById('searchForm'), sr = sf && sf.getBoundingClientRect();
+  const sameRow = sr && sr.width && Math.abs((sr.top + sr.bottom)/2 - (br.top + br.bottom)/2) < br.height;
+  const w = sameRow && sr.left > hr.left ? sr.left - hr.left - 14 : Math.min(innerWidth*0.5, innerWidth - hr.left - 16);
+  return {x: hr.left, cy: (br.top + br.bottom)/2, h: br.height*BAR_ROW, w: Math.max(40, w)};
+}
 function frame(){
   const a = innerWidth/innerHeight, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   camDist = Math.max(FRAME_H/2/tan, FRAME_W/2/(tan*a));
   const visH = 2*camDist*tan, visW = visH*a;
-  const s = Math.min(0.24*visW/BW, 0.19*visH/BH, 1);
-  corner = {s, x: -visW/2 + 0.04*visW + s*BW/2, y: visH/2 - 0.05*visH - s*BH/2};
-  return innerHeight/visH;   // px per world unit at the sign
+  const ppw = innerHeight/visH;
+  // home is the top bar, on the same line as search, Sound and Lights (Eli, Dec 16): the lettering is about one and a
+  // half buttons tall, starts where the text logo starts, stops short of the search box, and sits on the bar's centre line
+  const bar = barSlot();
+  if (bar){
+    const s = Math.min(bar.h/(BH*ppw), bar.w/(BW*ppw), 1);
+    corner = {s, x: (bar.x + s*BW*ppw/2 - innerWidth/2)/ppw, y: (innerHeight/2 - bar.cy)/ppw};
+  } else {
+    const s = Math.min(0.24*visW/BW, 0.19*visH/BH, 1);
+    corner = {s, x: -visW/2 + 0.04*visW + s*BW/2, y: visH/2 - 0.05*visH - s*BH/2};
+  }
+  return ppw;   // px per world unit at the sign
 }
 // the docked sign's footprint in px: lettering, switch box and chain, plus room for the glow and the haze
 const HOME_HALF_W = 4.0, HOME_TOP = 2.35, HOME_BOT = 2.35;   // the outer haze layer is 7.4 x 4.2 sign units
@@ -502,6 +523,8 @@ function fit(){
   cv.classList.toggle('home', home);
 }
 addEventListener('resize', fit);
+// the top bar can change without a window resize (fonts loading, the search box wrapping): keep the sign in its slot
+if (typeof ResizeObserver === 'function'){ const top = D.querySelector('header.top'); if (top) new ResizeObserver(() => fit()).observe(top); }
 fit();
 
 /* ---------- input: the canvas lets every click through, so the chain listens on the window ---------- */
