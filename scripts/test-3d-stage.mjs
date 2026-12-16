@@ -40,6 +40,9 @@ check(rest && Math.abs(rest.yaw - 11.46) < .1 && rest.depth > .1 && rest.perspec
 gateOpen(); await sleep(2600);
 const f1 = w.__frames; await sleep(1000);
 check(w.__frames - f1 > 30, 'reels keep turning once the tape is out');
+const sh = S._shadows();
+check(sh.sleeve > .3 && sh.tape > .2, `soft shadows sit under the sleeve and the slid-out cassette (${sh.sleeve.toFixed(2)}, ${sh.tape.toFixed(2)})`);
+check(sh.ext === 240 && st.querySelector('.t3d-hit[role=button]') && !st.querySelector('canvas.t3d[role]'), 'the canvas runs past the stage for the swing, and clicks go to the stage, not the canvas');
 const pl = S._pile();
 check(pl && pl.n === 3, 'a 4-season show gets a pile of 3 more tapes' + (pl ? ` (got ${pl.n})` : ''));
 if (pl && pl.n) {

@@ -89,14 +89,15 @@ export function cubicBezier(x1, y1, x2, y2) {
 }
 const smooth = (a, b, u) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a))); return k * k * (3 - 2 * k); };
 /* The cassette's way out of the sleeve, as one gesture: across and down along a curve (a cubic bezier through control
-   points), easing back behind the sleeve once it has cleared the open side, turning while it travels.
+   points), easing back behind the sleeve once it has cleared the open side, turning while it travels. The curve swings
+   well past where it settles (about 1.7 sleeve widths out), so for a moment the tape passes over the details text.
    Every channel overlaps the others, so there's no stop between "out" and "behind". u runs 0 (inside) to 1 (settled).
    Sizes: SW, SH, ST = sleeve width, height, thickness. */
 export function cassettePath(mode, { SW, SH, ST }) {
   const D = ST * 1.85;
   return mode === 'upright'
-    ? { P: [[0, 0], [SW * 1.55, SH * .02], [SW * 1.5, SH * .26], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97] }
-    : { P: [[0, 0], [SW * 1.5, SH * .015], [SW * 1.3, SH * .11], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1] };
+    ? { P: [[0, 0], [SW * 2.35, SH * .02], [SW * 2.1, SH * .28], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97] }
+    : { P: [[0, 0], [SW * 2.4, SH * .015], [SW * 2.0, SH * .12], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1] };
 }
 export function pathAt(c, u) {
   const v = 1 - u, B = i => v * v * v * c.P[0][i] + 3 * v * v * u * c.P[1][i] + 3 * v * u * u * c.P[2][i] + u * u * u * c.P[3][i];
@@ -126,9 +127,13 @@ function reelTexture(pack) {
 /* ---------- the stage ---------- */
 /* opts: motion, ms(name,def), cssv(name), base, sleeve, art(t) -> {cover, banner, coverUrl, bannerUrl}, onFail() */
 export function tape3DStage(stage, opts) {
-  const cv = document.createElement('canvas'); cv.className = 't3d'; cv.tabIndex = 0; cv.setAttribute('role', 'button');
+  /* the canvas runs wider than the stage on the right (--t3d-ext) so the cassette can swing out over the details text;
+     it takes no clicks, the hit area over the stage does */
+  const cv = document.createElement('canvas'); cv.className = 't3d'; cv.setAttribute('aria-hidden', 'true');
+  const hit = document.createElement('div'); hit.className = 't3d-hit'; hit.tabIndex = 0; hit.setAttribute('role', 'button');
   const note = document.createElement('p'); note.className = 't3d-note'; note.textContent = 'Loading the tape…';
-  stage.append(cv, note);
+  stage.append(cv, hit, note);
+  let ext = 0;
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.outputEncoding = THREE.sRGBEncoding;
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -137,6 +142,26 @@ export function tape3DStage(stage, opts) {
   const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-.5, .7, .9); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffc9b8, 1.1); rim.position.set(.7, .4, -.6); scene.add(rim);
   const rig = new THREE.Group(); scene.add(rig);
+  /* soft contact shadows on the floor: one under the sleeve, one that follows the cassette as it comes out.
+     They live beside the rig (so they don't count when framing the tape) and copy its turn every frame. */
+  const ground = new THREE.Group(); scene.add(ground);
+  const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.45, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const blob = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; ground.add(m); return m; };
+  const shSleeve = blob(), shTape = blob();
+  function shadows() {
+    ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
+    if (!M) return;
+    const fy = -M.SH / 2 - M.ST * .02, sh = parseFloat(opts.cssv('--tape-shadow')) || .8;
+    shSleeve.position.set(M.SW * .06, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45, M.ST * 5.5, 1); shSleeve.material.opacity = .7 * sh;
+    /* the cassette: darker and tighter the closer its lowest edge is to the floor, and only once it is out of the sleeve */
+    const p = M.piv.position, rz = M.piv.rotation.z, c = Math.abs(Math.cos(rz)), s = Math.abs(Math.sin(rz));
+    const low = p.y - (c * M.CH + s * M.CW) / 2, gap = Math.max(0, low - fy), clear = smooth(.25, .7, (p.x - M.home.x) / M.SW);
+    const spread = 1 + gap / (M.SH * .35);
+    shTape.position.set(p.x + M.SW * .05, fy + M.ST * .01, p.z - M.ST * .2); shTape.scale.set((c * M.CW + s * M.CH) * 1.35 * spread, M.ST * 4.5 * spread, 1);
+    shTape.material.opacity = .65 * sh * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread;
+  }
   const YAW = .2;
   let M = null, cur = null, out = false, want = null, busy = null, anims = [], dirty = true, raf = 0, failed = false;
   let px = 0, py = 0, vh = .5, mode = 'side', last = 0;
@@ -146,7 +171,11 @@ export function tape3DStage(stage, opts) {
   function pose(p) { M.piv.position.set(M.home.x + (p.x || 0), M.home.y + (p.y || 0), M.home.z + (p.z || 0)); M.piv.rotation.set(0, p.ry || 0, p.rz || 0); dirty = true; }
   function fit() {
     if (!M) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
-    r.setSize(w, h, false); cam.aspect = w / h;
+    ext = 0; if (!(typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches)) {
+      const sr = stage.getBoundingClientRect(), box = stage.closest && stage.closest('.dscroll');
+      const room = box ? box.getBoundingClientRect().right - sr.right - 8 : w * .6; ext = Math.max(0, Math.round(Math.min(w * .6, room))); }
+    stage.style.setProperty('--t3d-ext', ext + 'px');
+    r.setSize(w + ext, h, false); cam.aspect = w / h; if (ext) cam.setViewOffset(w, h, 0, 0, w + ext, h); else cam.clearViewOffset();
     const keep = { p: M.piv.position.clone(), r: M.piv.rotation.clone(), y: rig.rotation.y, x: rig.rotation.x, ry: rig.position.y };
     rig.rotation.set(0, YAW, 0); rig.position.y = 0; pose(pathAt(pathFor(mode), 1)); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(rig), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
@@ -178,10 +207,10 @@ export function tape3DStage(stage, opts) {
     const ky = motion ? YAW + px * .14 : YAW, kx = motion ? py * .07 : 0; rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(M.sleeve), z = b.max.z;
     const a = new THREE.Vector3(b.min.x, b.max.y, z).project(cam), c = new THREE.Vector3(b.max.x, b.min.y, z).project(cam);
-    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); r.render(scene, cam); dirty = false;
+    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); dirty = false;
     const cr = cv.getBoundingClientRect(), X = v => cr.left + (v.x + 1) / 2 * cr.width, Y = v => cr.top + (1 - v.y) / 2 * cr.height;
     return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
-      perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + cr.width / 2, originY: cr.top + cr.height / 2 };
+      perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2, originY: cr.top + cr.height / 2 };
   }
   function tuck() { out = false; spinDown(); const c = pathFor(mode); return tween(opts.ms('--tuck-3d', 900), f => pose(pathAt(c, 1 - slideEase(f))), { alive: () => !stale() }); }
   /* reels: once the tape is out they start slowly, come up to an easy steady turn, and wind down when it goes back in */
@@ -294,7 +323,7 @@ export function tape3DStage(stage, opts) {
     const A = opts.art(t);
     paintSleeve(M.slvC, M.I.slv.color, A.cover, t); paintLabel(M.casC, M.I.cas.color, A.banner, t);
     M.slvT.needsUpdate = M.casT.needsUpdate = true; dirty = true;
-    cv.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
+    hit.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
     const swap = (url, fn) => url && loadImg(url, true).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
     swap(A.coverUrl, im => { paintSleeve(M.slvC, M.I.slv.color, im, t); M.slvT.needsUpdate = true; });
@@ -344,7 +373,9 @@ export function tape3DStage(stage, opts) {
       const spin = new THREE.Group(); spin.position.set(side * REEL.x, REEL.y, REEL.z); spin.add(mesh); vhs.add(spin);
       return { spin, mat, rate: 2.15 / pack };
     });
-    M = { reels, piv, home, sleeve, gltf: a.gltf, off: model.position.clone(), SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
+    const keepR = rig.rotation.clone(); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
+    const cs = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()); rig.rotation.copy(keepR); rig.updateMatrixWorld(true);
+    M = { CW: cs.x, CH: cs.y, reels, piv, home, sleeve, gltf: a.gltf, off: model.position.clone(), SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
     note.remove(); fit();
   }).catch(e => { failed = true; console.warn('3D tape unavailable, using the flat tape:', e.message); destroy(); opts.onFail && opts.onFail(); });
 
@@ -366,7 +397,7 @@ export function tape3DStage(stage, opts) {
       const w = reelW * reelW * (3 - 2 * reelW) * reelSpeed * Math.PI * 2;
       for (const R of M.reels) R.spin.rotation.y -= w * R.rate * dt; dirty = true;
     }
-    if (M && dirty) { r.render(scene, cam); dirty = false; }
+    if (M && dirty) { shadows(); r.render(scene, cam); dirty = false; }
     if (P && P.dirty) { P.r.render(P.scene, P.cam); P.dirty = false; }
   }
   raf = requestAnimationFrame(frame);
@@ -374,20 +405,22 @@ export function tape3DStage(stage, opts) {
   stage.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); px = (e.clientX - b.left) / b.width * 2 - 1; py = (e.clientY - b.top) / b.height * 2 - 1; });
   stage.addEventListener('pointerleave', () => { px = py = 0; });
   const toggle = () => { if (!M || !cur || anims.length) return; out ? tuck() : reveal(); };
-  cv.onclick = toggle; cv.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  hit.onclick = toggle; hit.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!failed) { failed = true; destroy(); opts.onFail && opts.onFail(); } });
 
   function destroy() {
     cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = [];
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
-    if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); note.remove();
+    blobTex.dispose(); [shSleeve, shTape].forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+    if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); hit.remove(); note.remove(); stage.style.removeProperty('--t3d-ext');
   }
   return {
     show(t, dir = 1, o = {}) { want = { t, dir, o }; if (busy) return busy; return busy = run(); },
     current: () => (want && want.t) || cur,
     landInfo,
     hasPile: () => P !== false,
+    _shadows: () => ({ sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext }),
     _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
     spin() {},
