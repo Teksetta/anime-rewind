@@ -153,6 +153,7 @@ export function tape3DStage(stage, opts) {
     const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(s.y / 2 / tf, s.x / 2 / (tf * cam.aspect)) * 1.12 + s.z / 2;
     cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); cam.updateProjectionMatrix(); vh = 2 * tf * d * 1.05;
     M.piv.position.copy(keep.p); M.piv.rotation.copy(keep.r); rig.rotation.set(keep.x, keep.y, 0); rig.position.y = keep.ry; dirty = true;
+    pileFit();
   }
   function tween(dur, step, o = {}) {
     return new Promise(res => {
@@ -188,6 +189,107 @@ export function tape3DStage(stage, opts) {
   function spinUp() { if (!M || !M.reels || !motion) return; reelGoal = 1; reelRamp = Math.max(.2, opts.ms('--reel-spinup', 1800) / 1000); reelSpeed = parseFloat(opts.cssv('--reel-speed')) || .18; }
   function spinDown() { reelGoal = 0; reelRamp = .45; }
 
+
+  /* ---------- seasons: the extra tapes lie in a pile off the left edge of the screen, half on and half off, at the same
+     scale as the big tape (same camera, set a little further back). They build up one at a time, bottom first, once the
+     cassette starts sliding out, and slide away to the left when you move to another show. Drawn on a second canvas behind
+     the big tape so the pile can reach past the stage to the screen edge. opts.pileShape(t) says how many and how askew. ---------- */
+  const LAY = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(  /* standing sleeve -> lying flat, spine to camera, title reading left to right */
+    new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
+  const AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
+  const dropEase = cubicBezier(.33, 0, .2, 1);
+  const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
+  let P = null; const pile = { id: null, tapes: [], shadow: null };
+  function pileGL() {
+    if (P !== null) return P;
+    try {
+      const c = document.createElement('canvas'); c.className = 't3d-pile'; c.setAttribute('aria-hidden', 'true'); stage.prepend(c);
+      const pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
+      pr.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pr.outputEncoding = THREE.sRGBEncoding; pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 1.05;
+      const ps = new THREE.Scene(), g = new THREE.PMREMGenerator(pr); ps.environment = g.fromScene(new RoomEnvironment(), .04).texture; g.dispose();
+      ps.add(key.clone(), rim.clone());
+      P = { c, r: pr, scene: ps, cam: new THREE.PerspectiveCamera(22, 1, .01, 10), nx: -1, spot: null, dirty: true };
+    } catch (e) { console.info('season pile off:', e.message); P = false; }
+    return P;
+  }
+  /* the pile's camera is the big tape's camera, widened to the left so it reaches the screen edge */
+  function pileFit() {
+    if (!P || !M) return;
+    const sw = stage.clientWidth || 300, sh = stage.clientHeight || 300, sr = stage.getBoundingClientRect();
+    const box = stage.closest && (stage.closest('.dscroll') || stage.closest('.layer')), edge = box ? box.getBoundingClientRect().left : 0;
+    const off = Math.min(0, Math.round(edge - sr.left)), w = Math.max(1, sw - off);
+    Object.assign(P.c.style, { left: off + 'px', width: w + 'px', height: sh + 'px' });
+    P.r.setSize(w, sh, false);
+    const C = P.cam; C.fov = cam.fov; C.aspect = cam.aspect; C.near = cam.near; C.far = cam.far; C.position.copy(cam.position); C.quaternion.copy(cam.quaternion);
+    C.setViewOffset(sw, sh, off, 0, w, sh); C.updateProjectionMatrix();
+    P.nx = -1 + 2 * off / sw;
+    const o = pileSpot(); if (P.spot) { const dx = o.x - P.spot.x; for (const T of pile.tapes) { T.end.x += dx; T.g.position.x += dx; } if (pile.shadow) pile.shadow.position.x += dx; }
+    P.spot = o; P.dirty = true;
+  }
+  /* middle of the pile: on the big tape's floor, a little behind it, centred on the screen's left edge */
+  function pileSpot() {
+    const z = -M.SW * .5 - M.ST * 1.4, tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    return { x: cam.position.x + P.nx * (cam.position.z - z) * tf * cam.aspect, y: -M.SH / 2, z };
+  }
+  function pileTape(j) {
+    const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    x.drawImage(M.slvC, 0, 0, S, S);
+    /* a season sticker at the end of the spine that stays on screen */
+    const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), lw = sh * .1, lh = sw * .64;
+    x.save(); x.translate(sx + sw / 2, sy + sh * .915); x.rotate(Math.PI / 2);
+    x.fillStyle = '#efe6d2'; x.fillRect(-lw / 2, -lh / 2, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(-lw / 2, -lh / 2, lw * .12, lh);
+    x.fillStyle = '#1d1b18'; x.font = `800 ${Math.round(lh * .6)}px Archivo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(j + 2), lw * .06, lh * .04); x.restore();
+    const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
+    const mat = M.mats[0].clone(); mat.map = tx;
+    const root = M.gltf.scene.clone(true), model = new THREE.Group(); model.add(root); model.rotation.z = Math.PI / 2; model.position.copy(M.off);
+    root.traverse(o => { if (!o.isMesh) return; if (o.name === 'Sleeve') o.material = mat; else if (o.name === 'CaseBody') o.material = M.mats[1]; else if (o.name === 'Glass' && M.mats[2]) o.material = M.mats[2]; });
+    const g = new THREE.Group(); g.add(model); return { g, mat, tx, end: null };
+  }
+  function pileShadow() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 6, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; return m;
+  }
+  const bez = (Q, u) => { const v = 1 - u; return [0, 1].map(i => v * v * v * Q[0][i] + 3 * v * v * u * Q[1][i] + 3 * v * u * u * Q[2][i] + u * u * u * Q[3][i]); };
+  function pileBuild(t, delay, instant) {
+    if (pile.id === t.id && pile.tapes.length) return;
+    pileClear(false); pile.id = t.id;
+    const shape = opts.pileShape ? opts.pileShape(t) : [];
+    if (!shape.length || !M || narrow() || !pileGL()) return;
+    pileFit(); const o = P.spot, stag = opts.ms('--pile-stagger', 170), dur = opts.ms('--pile-drop', 760);
+    if (!pile.shadow) { pile.shadow = pileShadow(); P.scene.add(pile.shadow); }
+    pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.scale.set(M.SH * 1.3, M.SW * 1.5, 1); pile.shadow.material.opacity = 0;
+    let y = o.y, landed = 0;
+    shape.forEach((s, j) => {
+      const T = pileTape(j);
+      T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW,
+        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0)).multiply(LAY) };
+      y += M.ST * 1.01;
+      pile.tapes.push(T); P.scene.add(T.g);
+      /* from off the left edge and a little above, curving down onto the pile; it levels out as it lands */
+      const place = f => {
+        const e = dropEase(f), E = T.end, k = 1 - smooth(0, .92, e);
+        const p = bez([[E.x - M.SH * 1.15, E.y + M.SH * .3], [E.x - M.SH * .45, E.y + M.SH * .32], [E.x - M.SH * .06, E.y + M.ST * 1.8], [E.x, E.y]], e);
+        T.g.position.set(p[0], p[1], E.z); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AZ, k * .3); T.g.rotateOnWorldAxis(AY, k * .45); P.dirty = true;
+      };
+      place(instant || !motion ? 1 : 0);
+      tween(dur, place, { instant, delay: delay + j * stag, alive: () => pile.tapes.includes(T) }).then(() => {
+        if (!pile.tapes.includes(T)) return; landed++; pile.shadow.material.opacity = Math.min(1, .45 + .55 * landed / shape.length); P.dirty = true;
+      });
+    });
+  }
+  function pileClear(animate) {
+    const old = pile.tapes; pile.tapes = []; pile.id = null;
+    if (!P || !old.length) return;
+    if (pile.shadow) pile.shadow.material.opacity = 0;
+    const gone = T => { P.scene.remove(T.g); T.mat.dispose(); T.tx.dispose(); P.dirty = true; };
+    if (!animate || !motion) { old.forEach(gone); return; }
+    const d = opts.ms('--pile-out', 380);
+    old.forEach((T, j) => { const x0 = T.g.position.x;
+      tween(d, f => { T.g.position.x = x0 - M.SH * 1.3 * easeIn(f); P.dirty = true; }, { delay: (old.length - 1 - j) * 40 }).then(() => gone(T)); });
+  }
+
   function paint(t) {
     const A = opts.art(t);
     paintSleeve(M.slvC, M.I.slv.color, A.cover, t); paintLabel(M.casC, M.I.cas.color, A.banner, t);
@@ -203,6 +305,7 @@ export function tape3DStage(stage, opts) {
       if (!M) { await ready; if (failed || !M) { busy = null; return; } }
       const { t, dir, o } = want; want = null;
       if (cur && cur.id === t.id) { if (!out) await reveal(o.instant); continue; }
+      if (cur) pileClear(!o.instant);
       if (cur && !o.instant) await tween(opts.ms('--swap-out', 360), f => { rig.position.y = -dir * vh * easeIn(f); dirty = true; });
       if (want) continue;
       const land = !o.instant && !!o.gate; /* fly-forward: the tape arrives by air, so no slide-in; wait for the landing */
@@ -210,7 +313,9 @@ export function tape3DStage(stage, opts) {
       if (!o.instant && !land) await tween(opts.ms('--swap-in', 520), f => { rig.position.y = dir * vh * (1 - easeOut(f)); dirty = true; });
       if (want) continue;
       if (land) { if (o.onRest) o.onRest(landInfo()); await o.gate; if (want) continue; }
-      await reveal(o.instant, land ? opts.ms('--fly-reveal-delay', 120) : undefined);
+      const dl = land ? opts.ms('--fly-reveal-delay', 120) : opts.ms('--reveal-delay', 350);
+      pileBuild(t, o.instant ? 0 : dl + opts.ms('--pile-lead', 250), o.instant);
+      await reveal(o.instant, land ? dl : undefined);
     }
     busy = null;
   }
@@ -239,7 +344,7 @@ export function tape3DStage(stage, opts) {
       const spin = new THREE.Group(); spin.position.set(side * REEL.x, REEL.y, REEL.z); spin.add(mesh); vhs.add(spin);
       return { spin, mat, rate: 2.15 / pack };
     });
-    M = { reels, piv, home, sleeve, SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
+    M = { reels, piv, home, sleeve, gltf: a.gltf, off: model.position.clone(), SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
     note.remove(); fit();
   }).catch(e => { failed = true; console.warn('3D tape unavailable, using the flat tape:', e.message); destroy(); opts.onFail && opts.onFail(); });
 
@@ -262,6 +367,7 @@ export function tape3DStage(stage, opts) {
       for (const R of M.reels) R.spin.rotation.y -= w * R.rate * dt; dirty = true;
     }
     if (M && dirty) { r.render(scene, cam); dirty = false; }
+    if (P && P.dirty) { P.r.render(P.scene, P.cam); P.dirty = false; }
   }
   raf = requestAnimationFrame(frame);
   const ro = new ResizeObserver(() => fit()); ro.observe(stage);
@@ -274,12 +380,16 @@ export function tape3DStage(stage, opts) {
   function destroy() {
     cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = [];
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
+    if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); note.remove();
   }
   return {
     show(t, dir = 1, o = {}) { want = { t, dir, o }; if (busy) return busy; return busy = run(); },
     current: () => (want && want.t) || cur,
     landInfo,
+    hasPile: () => P !== false,
+    _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
+      tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
     spin() {},
     resize() { fit(); }
   };

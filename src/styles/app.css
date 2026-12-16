@@ -276,18 +276,21 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 .stage .t3d:focus-visible{outline:2px solid var(--accent,#e8442e);outline-offset:-2px;border-radius:8px}
 .stage .t3d-note{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font-size:13px;color:var(--muted)}
 
-/* seasons: a pile of extra tapes behind the selected one (app.js pileCtl) */
-.stage>.pile{position:absolute;inset:0;z-index:0;pointer-events:none;container-type:inline-size}
+/* seasons: a pile of extra tapes off the left edge, half on screen. The 3D stage draws real tapes on .t3d-pile;
+   the flat .pile below stands in when there is no 3D (app.js pileCtl). Timings: --pile-* in theme.css */
+.stage .t3d-pile{position:absolute;top:0;z-index:0;pointer-events:none;display:block}
+@media (max-width:760px){.stage .t3d-pile{display:none}}
+.stage>.pile{position:absolute;top:0;bottom:0;left:var(--pl,0px);width:var(--pw,100%);z-index:0;pointer-events:none}
 .stage .t3d,.stage>.case{z-index:1}
-.pile .ptape{position:absolute;left:8%;bottom:9%;width:56%;aspect-ratio:187/25;display:flex;align-items:center;gap:3cqw;padding:0 2.4cqw;border-radius:3px;
+.pile .ptape{position:absolute;left:0;bottom:9%;width:var(--tw,300px);aspect-ratio:187/25;display:flex;align-items:center;gap:calc(var(--tw,300px)*.04);padding:0 calc(var(--tw,300px)*.03);border-radius:3px;
   background:linear-gradient(180deg,#ffffff22,#0000 30%,#0003),linear-gradient(90deg,var(--b) 0 7%,var(--a) 7% 74%,var(--b) 74%);
   box-shadow:0 1px 0 #0008,0 8px 14px -6px #000a,inset 0 0 0 1px #ffffff14;
-  transform:translate(var(--x),calc(var(--y) * -96%)) rotate(var(--r));transform-origin:50% 100%}
-.pile .ptape b{flex:1;min-width:0;font:800 2.2cqw/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #0008}
-.pile .ptape i{flex:none;font:normal 2.8cqw/1 var(--font-lcd);color:#1d1b18;background:var(--label-paper);border-left:.5cqw solid var(--label-red);padding:.3cqw 1cqw;border-radius:1px}
-.pile .ptape.up{left:2%;bottom:9%;transform:rotate(calc(-82deg + var(--r)));transform-origin:0 100%}
-.pile.drop .ptape{animation:pdrop .55s var(--d) both cubic-bezier(.2,.8,.2,1)}
-@keyframes pdrop{from{translate:0 -40px;opacity:0}to{translate:0 0;opacity:1}}
+  transform:translate(calc(-50% + var(--x)),calc(var(--y) * -100%)) rotate(var(--r));transform-origin:50% 100%}
+.pile .ptape b{flex:1;min-width:0;font:800 calc(var(--tw,300px)*.036)/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #0008}
+.pile .ptape i{flex:none;font:normal calc(var(--tw,300px)*.05)/1 var(--font-lcd);color:#1d1b18;background:var(--label-paper);border-left:3px solid var(--label-red);padding:.1em .4em;border-radius:1px}
+.pile.drop .ptape{animation:pdrop var(--pile-drop,760ms) var(--d) both cubic-bezier(.33,0,.2,1)}
+@keyframes pdrop{0%{translate:calc(var(--tw,300px)*-1.15) calc(var(--tw,300px)*-.3);rotate:-16deg}55%{translate:calc(var(--tw,300px)*-.2) calc(var(--tw,300px)*-.12);rotate:-5deg}100%{translate:0 0;rotate:0deg}}
+@media (max-width:760px){.stage>.pile{display:none}}
 .pin .pseasons{font:22px/1 var(--font-lcd);letter-spacing:.04em;text-transform:uppercase;color:#1d1b18;background:var(--label-paper);border-left:4px solid var(--label-red);padding:3px 10px 1px;border-radius:2px;box-shadow:0 4px 10px -4px #0008}
 @media (max-width:760px){.pin.shrunk .pseasons{display:none}}
 /* studio credits */

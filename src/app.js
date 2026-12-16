@@ -326,7 +326,7 @@ function tapeStage(stage){
       if(land){if(o.onRest){const b=cur.shell.getBoundingClientRect();o.onRest({left:b.left,top:b.top,width:b.width,height:b.height,yaw:0,depth:.22})}await o.gate;if(want)continue}
       await out(cur,o.instant,land?ms('--fly-reveal-delay',120):null)}
     busy=null}
-  return{show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
+  return{pile3d:()=>false,show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
     spin(on){if(cur)cur.tape.classList.toggle('spin',on)},
     resize(){if(!cur)return;const running=cur.tape.getAnimations&&cur.tape.getAnimations().length;geo(cur);if(!running)cur.tape.style.transform=cur.out?cur.G[cur.v]:cur.G.start}}}
 
@@ -337,9 +337,9 @@ const use3dTape=()=>CONFIG.vhs3d!==false&&realGL();
 function tapeStageAuto(stage){
   if(!use3dTape())return tapeStage(stage);
   let impl;
-  impl=tape3DStage(stage,{motion:MOTION,ms,cssv,base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve,art:art3d,
+  impl=tape3DStage(stage,{motion:MOTION,ms,cssv,base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve,art:art3d,pileShape,
     onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
-  return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize()}}
+  return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize(),pile3d:()=>!!(impl&&impl.hasPile&&impl.hasPile())}}
 
 /* ---------- fly-forward: click a tape on the shelf and it spins toward you, stops hard where the big tape sits,
    then the cassette slides out as usual. A CSS box stands in for the tape in flight and hands off to the real one.
@@ -438,20 +438,22 @@ function landingFx(rect){const list=[].concat(CONFIG.landingFx||[]).filter(Boole
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.preload='auto';v.src=src;
   const end=()=>slot.remove();v.onended=end;v.onerror=end;setTimeout(end,10000);
   slot.append(v);document.body.append(slot);const p=v.play&&v.play();if(p&&p.catch)p.catch(end);return slot}
-/* ---------- seasons: extra tapes behind the selected one. 1 season = no pile, 2-3 = a neat short stack, 4-5 = a messy pile.
-   Never more than CONFIG.pileMax tapes in all; the label carries the real number. ---------- */
-function pileShape(n,seed){const R=rng(seed),k=Math.min(n,CONFIG.pileMax||5)-1,out=[];if(k<=0)return out;
-  const messy=n>=4;
-  for(let j=0;j<k;j++){
-    if(!messy)out.push({x:j*3-2,y:j,r:(R()-.5)*1.6,lie:true});            /* neat: lying flat, stacked */
-    else if(j===k-1&&k>=3)out.push({x:0,y:0,r:(R()-.5)*8,lie:false});        /* one leaning up against the pile */
-    else out.push({x:(R()-.5)*18,y:j,r:(R()-.5)*12,lie:true})}   /* messy: crooked and shifted */
+/* ---------- seasons: extra tapes in a pile off the left edge of the screen, half on and half off, built up one at a time
+   as the cassette slides out. 1 season = no pile; 2-3 = a neat stack; 4-5 = a messier one. Never more than CONFIG.pileMax
+   tapes in all (counting the big one); the label carries the real number. The 3D stage draws the pile with real tapes;
+   the flat stand-in below is only for browsers without 3D. ---------- */
+function pileShape(t){const n=Math.max(1,t.seasons|0),R=rng(hash(t.id)),k=Math.min(n,CONFIG.pileMax||5)-1,messy=n>=4,out=[];
+  for(let j=0;j<k;j++)out.push({dx:(R()-.5)*(messy?.16:.05)+(messy?0:(j%2?.015:-.015)),yaw:(R()-.5)*(messy?14:4),dz:(R()-.5)*(messy?.08:.03)});
   return out}
-function pileCtl(box,label){let id=null;
-  return{show(t,o={}){if(!box||t.id===id)return;id=t.id;const n=Math.max(1,t.seasons|0),shape=pileShape(n,hash(t.id)),pal=t.art.palette;
-    box.innerHTML=shape.map((p,j)=>`<span class="ptape${p.lie?'':' up'}" style="--x:${p.x}%;--y:${p.y}%;--r:${p.r.toFixed(1)}deg;--a:${pal[j%2]};--b:${pal[2]};--d:${j*70}ms"><b>${esc(t.title)}</b><i>${j+2}</i></span>`).join('');
-    box.classList.toggle('on',shape.length>0);box.classList.remove('drop');if(MOTION&&!o.instant&&shape.length){void box.offsetWidth;box.classList.add('drop')}
-    label.hidden=n<2;label.textContent=n>1?`${n} seasons`:''}}}
+function pileCtl(box,label,owns){let id=null;
+  return{show(t,o={}){if(!box||t.id===id)return;id=t.id;const n=Math.max(1,t.seasons|0);
+    label.hidden=n<2;label.textContent=n>1?`${n} seasons`:'';
+    const shape=owns()?[]:pileShape(t),pal=t.art.palette;
+    const stage=box.parentElement,sr=stage.getBoundingClientRect(),ed=(box.closest('.dscroll')||document.body).getBoundingClientRect().left,off=Math.min(0,ed-sr.left);
+    box.style.setProperty('--pl',off+'px');box.style.setProperty('--pw',(stage.clientWidth-off)+'px');box.style.setProperty('--tw',Math.round(Math.min(stage.clientHeight*.62,stage.clientWidth*.9))+'px');
+    const lead=(o.gate?ms('--fly-reveal-delay',120):ms('--reveal-delay',350))+ms('--pile-lead',250),stag=ms('--pile-stagger',170);
+    box.innerHTML=shape.map((p,j)=>`<span class="ptape" style="--x:${(p.dx*100).toFixed(1)}%;--y:${j};--r:${(p.yaw*.35).toFixed(1)}deg;--a:${pal[j%2]};--b:${pal[2]};--d:${lead+j*stag}ms"><b>${esc(t.title)}</b><i>${j+2}</i></span>`).join('');
+    box.classList.toggle('on',shape.length>0);box.classList.remove('drop');if(MOTION&&!o.instant&&shape.length){void box.offsetWidth;box.classList.add('drop')}}}}
 
 /* ---------- hero header: still banner, then a muted looping trailer when there is one ---------- */
 function heroCtl(onSpin){let row=null,timer=0;
@@ -515,7 +517,7 @@ function openDetail(list,i,fromImg,flyFrom){
   L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
   L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
   L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title};
-  L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'));
+  L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'),()=>L.stg.pile3d());
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
   L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);if(o.gate)o.gate.then(()=>L.pile.show(t,o));else L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};

@@ -28,8 +28,9 @@ w.eval(out2.outputFiles[0].text);
 const st = w.document.getElementById('st'); let rest = null, gateOpen;
 const gate = new Promise(r => gateOpen = r);
 const ms = (n, d) => d, cssv = n => '';
-const t = { id: 'x', title: 'Cowboy Bebop', art: {} };
-const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), onFail: () => errs.push('FELL BACK to flat') });
+const t = { id: 'x', title: 'Cowboy Bebop', art: {}, seasons: 4 };
+const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: 0 }));
+const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, onFail: () => errs.push('FELL BACK to flat') });
 const done = S.show(t, 1, { gate, onRest: i => rest = i });
 const sleep = m => new Promise(r => setTimeout(r, m));
 for (let i = 0; i < 60 && !rest; i++) await sleep(100);
@@ -39,5 +40,17 @@ check(rest && Math.abs(rest.yaw - 11.46) < .1 && rest.depth > .1 && rest.perspec
 gateOpen(); await sleep(2600);
 const f1 = w.__frames; await sleep(1000);
 check(w.__frames - f1 > 30, 'reels keep turning once the tape is out');
+const pl = S._pile();
+check(pl && pl.n === 3, 'a 4-season show gets a pile of 3 more tapes' + (pl ? ` (got ${pl.n})` : ''));
+if (pl && pl.n) {
+  check(pl.tapes.every(T => T.spine[2] > .95 && T.along[0] > .95), 'each lies flat with its spine to the camera and the title reading left to right');
+  const ys = pl.tapes.map(T => T.end[1]); check(ys.every((y, i) => !i || Math.abs(y - ys[i - 1] - pl.ST * 1.01) < 1e-6) && Math.abs(ys[0] - pl.spot.y - pl.ST / 2) < 1e-6, 'they stack bottom up on the big tape\'s floor, one tape thick each');
+  const ndc = (pl.spot.x - pl.camX) / ((pl.camZ - pl.spot.z) * pl.tf * pl.aspect);
+  check(Math.abs(ndc - pl.nx) < 1e-6 && Math.abs(pl.nx + 1.5) < 1e-6, 'the pile is centred on the screen\'s left edge, so half of it is off screen');
+  check(pl.left === '-100px' && pl.width === '500px', 'its canvas reaches from the screen edge to the stage');
+  check(pl.tapes.every(T => Math.hypot(T.p[0] - T.end[0], T.p[1] - T.end[1]) < 1e-6), 'every tape has landed by the time the cassette is out');
+}
+S.show({ id: 'y', title: 'Mushishi', art: {}, seasons: 1 }, 1, {}); await sleep(2600);
+check(S._pile().n === 0, 'switching to a one-season show clears the pile');
 check(errs.length === 0, 'model loads with no errors and no fallback' + (errs.length ? ': ' + errs.join(' | ') : ''));
 srv.close(); process.exit(bad ? 1 : 0);

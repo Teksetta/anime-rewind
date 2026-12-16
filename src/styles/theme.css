@@ -39,6 +39,11 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --tuck-3d:900ms;               /* 3D: cassette back in when the tape is clicked */
   --reel-speed:.18;              /* 3D: reel turns per second once the tape is out (the smaller tape pack turns faster) */
   --reel-spinup:1800ms;          /* 3D: how long the reels take to come up to speed */
+  /* season pile (off the left edge): wait after the cassette starts moving, gap between tapes, each tape's fall, slide away on switch */
+  --pile-lead: 250ms;
+  --pile-stagger: 170ms;
+  --pile-drop: 760ms;
+  --pile-out: 380ms;
   --reveal-delay:350ms;
   /* fly-forward: click a tape on the shelf, it spins toward you and stops hard where the big tape sits */
   --fly-ms:900ms;                /* the flight, from the shelf to the hard stop and settle */
