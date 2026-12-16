@@ -76,6 +76,83 @@ function paintLabel(c, base, banner, t) {
   const [X, Y, W, H] = R(UV.label, S); x.save(); x.translate(X + W, Y); x.rotate(Math.PI / 2); x.drawImage(L, 0, 0, H, W); x.restore();
 }
 
+/* ---------- light: one set of values for every 3D renderer on the page (big tape, season pile, gallery shots) ----------
+   Defaults come from the theme (--t3d-exposure and friends); the tuning panel changes them live with setLight(). */
+export const LIGHT = { exposure: .92, key: 1.2, keyAngle: 0, rim: .95, fill: .85, gloss: .15, shadow: .8, soft: 1 };
+export const LIGHT_VARS = { exposure: '--t3d-exposure', key: '--t3d-key', keyAngle: '--t3d-key-angle', rim: '--t3d-rim', fill: '--t3d-fill', gloss: '--t3d-gloss', shadow: '--tape-shadow', soft: '--t3d-shadow-soft' };
+let lightRead = false;
+export function readLight(cssv) {
+  if (lightRead || !cssv) return; lightRead = true;
+  for (const k in LIGHT_VARS) { const v = parseFloat(cssv(LIGHT_VARS[k])); if (!isNaN(v)) LIGHT[k] = v; }
+}
+const LIT = new Set();
+export function setLight(v) { Object.assign(LIGHT, v); LIT.forEach(f => f()); }
+const KEYPOS = new THREE.Vector3(-.5, .7, .9), UPY = new THREE.Vector3(0, 1, 0);
+function lightRig(r, key, rim, root, after) {
+  const f = () => {
+    r.toneMappingExposure = LIGHT.exposure; key.intensity = LIGHT.key; rim.intensity = LIGHT.rim;
+    key.position.copy(KEYPOS).applyAxisAngle(UPY, THREE.MathUtils.degToRad(LIGHT.keyAngle));
+    root.traverse(o => { const ms = o.material ? [].concat(o.material) : []; for (const m of ms) { if (!m.isMeshStandardMaterial) continue;
+      const b = m.userData.lightBase || (m.userData.lightBase = { e: m.envMapIntensity, r: m.roughness });  /* kept on the material, so clones start from the same base */ m.envMapIntensity = b.e * LIGHT.fill; if (m.roughnessMap && b.r === 1) m.roughness = Math.max(.05, 1.15 - LIGHT.gloss); } });
+    if (after) after();
+  };
+  LIT.add(f); f(); return { apply: f, off: () => LIT.delete(f) };
+}
+
+/* ---------- gallery shots ----------
+   One small hidden renderer draws each gallery tile once from the real sleeve (spine edge, plastic sheen, shading)
+   and hands back an image URL, so the gallery stays plain images with no live WebGL per tile. */
+let shooter = null;
+export function sleeveShot(t, cover, o = {}) {
+  shooter = shooter || makeShooter(o).catch(e => { shooter = null; throw e; });
+  return shooter.then(shoot => shoot(t, cover));
+}
+export const SHOT = { w: 360, h: 648, yaw: .2 };
+async function makeShooter(o) {
+  const a = await preloadTape3D(o.base, o.sleeve);
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const W = SHOT.w, H = SHOT.h, cv = document.createElement('canvas');
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(1); r.setSize(W, H, false); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(14, W / H, .01, 50);
+  const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-.5, .7, .9); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffc9b8, 1.1); rim.position.set(.7, .4, -.6); scene.add(rim);
+  const root = a.gltf.scene.clone(true), model = new THREE.Group(), rig = new THREE.Group(); model.add(root); rig.add(model); scene.add(rig);
+  model.rotation.z = Math.PI / 2; rig.updateMatrixWorld(true);
+  const sleeve = root.getObjectByName('Sleeve'), body = root.getObjectByName('CaseBody'), glass = root.getObjectByName('Glass');
+  if (!sleeve || !body) throw new Error('model is missing Sleeve or CaseBody');
+  model.position.sub(new THREE.Box3().setFromObject(sleeve).getCenter(new THREE.Vector3()));
+  for (const m of [sleeve, body, glass]) if (m && m.geometry && !m.geometry.attributes.uv2) m.geometry.setAttribute('uv2', m.geometry.attributes.uv);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 1024;
+  const st = new THREE.CanvasTexture(sc); st.flipY = false; st.wrapS = st.wrapT = THREE.RepeatWrapping; st.encoding = THREE.sRGBEncoding; st.anisotropy = r.capabilities.getMaxAnisotropy();
+  const T = a.T;
+  sleeve.material = new THREE.MeshStandardMaterial({ map: st, normalMap: T.slvN, aoMap: T.slvO, roughnessMap: T.slvO, metalnessMap: T.slvO, roughness: 1, metalness: 1, side: THREE.DoubleSide, envMapIntensity: .8 });
+  body.material = new THREE.MeshStandardMaterial({ map: tex(a.I.cas.color, true), normalMap: T.casN, aoMap: T.casO, roughnessMap: T.casO, metalnessMap: T.casO, roughness: 1, metalness: 1, envMapIntensity: .7 });
+  if (glass) glass.material = new THREE.MeshStandardMaterial({ map: T.glC, alphaMap: T.glA, roughnessMap: T.glR, normalMap: T.glN, roughness: 1, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 1.3 });
+  /* the same turn as the big tape at rest, so the spine shows on the left; then frame the sleeve edge to edge */
+  rig.rotation.y = SHOT.yaw; rig.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(sleeve), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  cam.position.set(c.x, c.y, c.z + Math.max(s.y / 2 / tf, s.x / 2 / (tf * cam.aspect)) + s.z / 2); cam.lookAt(c); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+  /* the sleeve's own eight corners, so the turned spine is measured exactly */
+  sleeve.geometry.computeBoundingBox(); const gb = sleeve.geometry.boundingBox;
+  const corners = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? gb.max.x : gb.min.x, i & 2 ? gb.max.y : gb.min.y, i & 4 ? gb.max.z : gb.min.z).applyMatrix4(sleeve.matrixWorld));
+  const ndc = () => { const lo = [1e9, 1e9], hi = [-1e9, -1e9];
+    for (const p of corners) { const v = p.clone().project(cam); lo[0] = Math.min(lo[0], v.x); lo[1] = Math.min(lo[1], v.y); hi[0] = Math.max(hi[0], v.x); hi[1] = Math.max(hi[1], v.y); } return { lo, hi }; };
+  let e = ndc(); cam.zoom = 2 * .985 / Math.max(e.hi[0] - e.lo[0], e.hi[1] - e.lo[1]); cam.updateProjectionMatrix();
+  /* right edge flush with the image (the tile's tape sliver slides out from behind it); any spare width goes on the left */
+  e = ndc(); cam.setViewOffset(W, H, (e.hi[0] - .995) * W / 2, -(e.lo[1] + e.hi[1]) / 2 * H / 2, W, H); cam.updateProjectionMatrix();
+  e = ndc(); SHOT.box = { l: (e.lo[0] + 1) / 2, r: (1 - e.hi[0]) / 2, t: (1 - e.hi[1]) / 2, b: (e.lo[1] + 1) / 2 };
+  const lit = lightRig(r, key, rim, scene);
+  let queue = Promise.resolve();
+  return (t, cover) => (queue = queue.catch(() => {}).then(() => new Promise((res, rej) => {
+    paintSleeve(sc, a.I.slv.color, cover, t); st.needsUpdate = true; lit.apply();
+    try { r.render(scene, cam); } catch (err) { rej(err); return; }
+    cv.toBlob(bl => bl ? res(URL.createObjectURL(bl)) : rej(new Error('no image')), 'image/webp', .92);
+  })));
+}
+
 /* ---------- motion ---------- */
 const easeIn = k => k * k * k, easeOut = k => 1 - Math.pow(1 - k, 3);
 /* CSS-style cubic-bezier easing, shared with the fly-forward in app.js so both moves feel like one family */
@@ -103,7 +180,8 @@ export function pathAt(c, u) {
   const v = 1 - u, B = i => v * v * v * c.P[0][i] + 3 * v * v * u * c.P[1][i] + 3 * v * u * u * c.P[2][i] + u * u * u * c.P[3][i];
   return { x: B(0), y: B(1), z: c.z[0] * smooth(c.z[1], c.z[2], u), ry: c.ry[0] * smooth(c.ry[1], c.ry[2], u), rz: c.rz[0] * smooth(c.rz[1], c.rz[2], u) };
 }
-const slideEase = cubicBezier(.45, 0, .2, 1);   /* soft start, long soft landing: one easing over the whole slide */
+const slideEase = cubicBezier(.45, 0, .2, 1);
+const slideIn = cubicBezier(.22, .61, .36, 1);   /* season tapes: quick start, long glide to a stop */   /* soft start, long soft landing: one easing over the whole slide */
 
 /* ---------- reels: the model's reels are part of the case, so two spinning ones are drawn in and sit just under the window.
    Measured from the model: hubs at x = +-4.618, z = -4.935 (model units), flange radius about 4.05, window glass at y 0.99. ---------- */
@@ -127,9 +205,10 @@ function reelTexture(pack) {
 /* ---------- the stage ---------- */
 /* opts: motion, ms(name,def), cssv(name), base, sleeve, art(t) -> {cover, banner, coverUrl, bannerUrl}, onFail() */
 export function tape3DStage(stage, opts) {
+  readLight(opts.cssv);
   /* the canvas runs wider than the stage on the right (--t3d-ext) so the cassette can swing out over the details text;
      it takes no clicks, the hit area over the stage does */
-  const cv = document.createElement('canvas'); cv.className = 't3d'; cv.setAttribute('aria-hidden', 'true');
+  const cv = document.createElement('canvas'); cv.className = 't3d cold'; /* fades in once the model has drawn its first frame */ cv.setAttribute('aria-hidden', 'true');
   const hit = document.createElement('div'); hit.className = 't3d-hit'; hit.tabIndex = 0; hit.setAttribute('role', 'button');
   const note = document.createElement('p'); note.className = 't3d-note'; note.textContent = 'Loading the tape…';
   stage.append(cv, hit, note);
@@ -153,14 +232,14 @@ export function tape3DStage(stage, opts) {
   function shadows() {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
-    const fy = -M.SH / 2 - M.ST * .02, sh = parseFloat(opts.cssv('--tape-shadow')) || .8;
-    shSleeve.position.set(M.SW * .06, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45, M.ST * 5.5, 1); shSleeve.material.opacity = .7 * sh;
+    const fy = -M.SH / 2 - M.ST * .02, sh = LIGHT.shadow, so = LIGHT.soft;
+    shSleeve.position.set(M.SW * .06, fy, -M.ST * .3); shSleeve.scale.set(M.SW * 1.45 * so, M.ST * 5.5 * so, 1); shSleeve.material.opacity = .7 * sh / Math.sqrt(so);
     /* the cassette: darker and tighter the closer its lowest edge is to the floor, and only once it is out of the sleeve */
     const p = M.piv.position, rz = M.piv.rotation.z, c = Math.abs(Math.cos(rz)), s = Math.abs(Math.sin(rz));
     const low = p.y - (c * M.CH + s * M.CW) / 2, gap = Math.max(0, low - fy), clear = smooth(.25, .7, (p.x - M.home.x) / M.SW);
     const spread = 1 + gap / (M.SH * .35);
-    shTape.position.set(p.x + M.SW * .05, fy + M.ST * .01, p.z - M.ST * .2); shTape.scale.set((c * M.CW + s * M.CH) * 1.35 * spread, M.ST * 4.5 * spread, 1);
-    shTape.material.opacity = .65 * sh * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread;
+    shTape.position.set(p.x + M.SW * .05, fy + M.ST * .01, p.z - M.ST * .2); shTape.scale.set((c * M.CW + s * M.CH) * 1.35 * spread * so, M.ST * 4.5 * spread * so, 1);
+    shTape.material.opacity = .65 * sh * clear * Math.max(0, 1 - gap / (M.SH * .5)) / spread / Math.sqrt(so);
   }
   const YAW = .2;
   let M = null, cur = null, out = false, want = null, busy = null, anims = [], dirty = true, raf = 0, failed = false;
@@ -219,7 +298,7 @@ export function tape3DStage(stage, opts) {
     const ky = motion ? YAW + px * .14 : YAW, kx = motion ? py * .07 : 0; rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(M.sleeve), z = b.max.z;
     const a = new THREE.Vector3(b.min.x, b.max.y, z).project(cam), c = new THREE.Vector3(b.max.x, b.min.y, z).project(cam);
-    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); dirty = false;
+    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); dirty = false; cv.classList.remove('cold');
     const cr = cv.getBoundingClientRect(), X = v => cr.left + (v.x + 1) / 2 * cr.width, Y = v => cr.top + (1 - v.y) / 2 * cr.height;
     return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
       perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2 + shift, originY: cr.top + cr.height / 2 };
@@ -238,7 +317,6 @@ export function tape3DStage(stage, opts) {
   const LAY = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(  /* standing sleeve -> lying flat, spine to camera, title reading left to right */
     new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
   const AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
-  const dropEase = cubicBezier(.33, 0, .2, 1);
   const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
   let P = null; const pile = { id: null, tapes: [], shadow: null };
   function pileGL() {
@@ -248,8 +326,9 @@ export function tape3DStage(stage, opts) {
       const pr = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true });
       pr.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pr.outputEncoding = THREE.sRGBEncoding; pr.toneMapping = THREE.ACESFilmicToneMapping; pr.toneMappingExposure = 1.05;
       const ps = new THREE.Scene(), g = new THREE.PMREMGenerator(pr); ps.environment = g.fromScene(new RoomEnvironment(), .04).texture; g.dispose();
-      ps.add(key.clone(), rim.clone());
+      const pk = key.clone(), pk2 = rim.clone(); ps.add(pk, pk2);
       P = { c, r: pr, scene: ps, cam: new THREE.PerspectiveCamera(22, 1, .01, 10), nx: -1, spot: null, dirty: true };
+      P.lit = lightRig(pr, pk, pk2, ps, () => { P.dirty = true; });
     } catch (e) { console.info('season pile off:', e.message); P = false; }
     return P;
   }
@@ -272,12 +351,12 @@ export function tape3DStage(stage, opts) {
     const z = -M.SW * .5 - M.ST * 1.4, tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     return { x: cam.position.x + P.nx * (cam.position.z - z) * tf * cam.aspect, y: -M.SH / 2, z };
   }
-  function pileTape(j) {
+  function pileTape(j, flip) {
     const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     x.drawImage(M.slvC, 0, 0, S, S);
-    /* a season sticker at the end of the spine that stays on screen */
+    /* a season sticker at the end of the spine that stays on screen (the other end when the tape lies upside down) */
     const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), lw = sh * .1, lh = sw * .64;
-    x.save(); x.translate(sx + sw / 2, sy + sh * .915); x.rotate(Math.PI / 2);
+    x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .085 : .915)); x.rotate(Math.PI / 2);
     x.fillStyle = '#efe6d2'; x.fillRect(-lw / 2, -lh / 2, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(-lw / 2, -lh / 2, lw * .12, lh);
     x.fillStyle = '#1d1b18'; x.font = `800 ${Math.round(lh * .6)}px Archivo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(j + 2), lw * .06, lh * .04); x.restore();
     const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
@@ -303,16 +382,17 @@ export function tape3DStage(stage, opts) {
     pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.scale.set(M.SH * 1.3, M.SW * 1.5, 1); pile.shadow.material.opacity = 0;
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
-      const T = pileTape(j);
+      const T = pileTape(j, !!s.flip);
       T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW,
-        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0)).multiply(LAY) };
+        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0))
+          .multiply(new THREE.Quaternion().setFromAxisAngle(AZ, s.flip ? Math.PI : 0)).multiply(LAY) };  /* flip: turned over, spine still to the camera, title upside down */
       y += M.ST * 1.01;
-      pile.tapes.push(T); P.scene.add(T.g);
-      /* from off the left edge and a little above, curving down onto the pile; it levels out as it lands */
+      pile.tapes.push(T); P.scene.add(T.g); P.lit.apply();
+      /* slides in flat from off the left edge, on its own layer, and eases to a stop in its spot; the little extra turn it
+         carries settles out as it stops */
       const place = f => {
-        const e = dropEase(f), E = T.end, k = 1 - smooth(0, .92, e);
-        const p = bez([[E.x - M.SH * 1.15, E.y + M.SH * .3], [E.x - M.SH * .45, E.y + M.SH * .32], [E.x - M.SH * .06, E.y + M.ST * 1.8], [E.x, E.y]], e);
-        T.g.position.set(p[0], p[1], E.z); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AZ, k * .3); T.g.rotateOnWorldAxis(AY, k * .45); P.dirty = true;
+        const e = slideIn(f), E = T.end, k = 1 - e;
+        T.g.position.set(E.x - M.SH * 1.25 * k, E.y, E.z + M.SW * .04 * k); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AY, k * .22); P.dirty = true;
       };
       place(instant || !motion ? 1 : 0);
       tween(dur, place, { instant, delay: delay + j * stag, alive: () => pile.tapes.includes(T) }).then(() => {
@@ -388,6 +468,7 @@ export function tape3DStage(stage, opts) {
     const keepR = rig.rotation.clone(); rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
     const cs = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()); rig.rotation.copy(keepR); rig.updateMatrixWorld(true);
     M = { CW: cs.x, CH: cs.y, reels, piv, home, sleeve, gltf: a.gltf, off: model.position.clone(), SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
+    M.lit = lightRig(r, key, rim, scene, () => { dirty = true; });
     note.remove(); fit();
   }).catch(e => { failed = true; console.warn('3D tape unavailable, using the flat tape:', e.message); destroy(); opts.onFail && opts.onFail(); });
 
@@ -409,7 +490,7 @@ export function tape3DStage(stage, opts) {
       const w = reelW * reelW * (3 - 2 * reelW) * reelSpeed * Math.PI * 2;
       for (const R of M.reels) R.spin.rotation.y -= w * R.rate * dt; dirty = true;
     }
-    if (M && dirty) { shadows(); r.render(scene, cam); dirty = false; }
+    if (M && dirty) { shadows(); r.render(scene, cam); dirty = false; if (cv.classList.contains('cold')) requestAnimationFrame(() => cv.classList.remove('cold')); }
     if (P && P.dirty) { P.r.render(P.scene, P.cam); P.dirty = false; }
   }
   raf = requestAnimationFrame(frame);
@@ -422,6 +503,7 @@ export function tape3DStage(stage, opts) {
 
   function destroy() {
     cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = [];
+    if (M && M.lit) M.lit.off(); if (P && P.lit) P.lit.off();
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     blobTex.dispose(); [shSleeve, shTape].forEach(m => { m.geometry.dispose(); m.material.dispose(); });
@@ -432,6 +514,7 @@ export function tape3DStage(stage, opts) {
     current: () => (want && want.t) || cur,
     landInfo,
     hasPile: () => P !== false,
+    _light: () => ({ exp: r.toneMappingExposure, key: key.intensity, gloss: M && M.mats[0].roughness, pileExp: P && P.r.toneMappingExposure }),
     _shadows: () => ({ shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext }),
     _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,

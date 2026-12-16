@@ -87,3 +87,7 @@ avconvert --preset PresetHEVC1920x1080WithAlpha --source Smoke_01.mov --output p
 ```
 
 Then: `landingFx:[{webm:'fx/smoke-01.webm', hevc:'fx/smoke-01.mov'}]`. Trim to the burst (about 0.5 to 1.5 s); the clip starts on impact. A browser without its file just skips the clip. Size and placement: `landingFxScale` (clip height compared with the tape) and `landingFxAnchor` (`'bottom'` for flames and smoke that rise from the base). Check the pack's license covers use on a public site.
+
+## Lighting panel (dev and preview only)
+`npm run dev` shows a **Lighting** button (or press Shift+L) with sliders for the 3D tape's brightness, lights, shine and shadow.
+**Copy values** gives lines to paste into `src/styles/theme.css`. Production builds hide it; build with `VITE_TUNING=1 npm run build` to keep it in a preview build.
