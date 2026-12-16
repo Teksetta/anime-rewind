@@ -1,0 +1,193 @@
+// Turns one AniList media record into one catalog@0.1 record. Pure functions, no network.
+import { DATA_CONFIG, GENRE_MAP, MOOD_RULES, SERVICE_MAP, MOTIFS } from './config.mjs';
+
+export const CONTRACT = 'anime-picker/catalog@0.1';
+
+export function stripHtml(s = '') {
+  return String(s)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/\((Source|Written by)[^)]*\)/gi, '')
+    .replace(/\[(Source|Written by)[^\]]*\]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function trimSynopsis(s, max = DATA_CONFIG.synopsisMaxChars) {
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return end > max * 0.5 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
+}
+
+export function eraOf(year) {
+  if (!year) return 'now';
+  if (year < 2000) return '80s90s';
+  if (year < 2010) return '2000s';
+  if (year < 2020) return '2010s';
+  return 'now';
+}
+
+export function formatOf(f) {
+  if (f === 'MOVIE') return 'movie';
+  if (f === 'TV' || f === 'TV_SHORT') return 'series';
+  return 'ova'; // OVA, ONA, SPECIAL
+}
+
+export function lengthOf(format, totalEpisodes) {
+  if (format === 'movie') return 'movie';
+  return (totalEpisodes || 0) <= 26 ? 'short' : 'long';
+}
+
+export function moodsOf(m) {
+  const tagNames = (m.tags || []).filter(t => !t.isMediaSpoiler && (t.rank ?? 100) >= 50).map(t => t.name);
+  const scores = Object.entries(MOOD_RULES).map(([mood, r]) => [
+    mood,
+    (m.genres || []).filter(g => r.genres.includes(g)).length * 2 + tagNames.filter(t => r.tags.includes(t)).length,
+  ]);
+  scores.sort((a, b) => b[1] - a[1]);
+  const out = scores.filter(([, s]) => s > 0).slice(0, 2).map(([mood]) => mood);
+  return out.length ? out : ['light'];
+}
+
+// One base colour from AniList -> three related colours for the generated case art.
+export function paletteOf(hex) {
+  const h = /^#?[0-9a-f]{6}$/i.test(hex || '') ? hex.replace('#', '') : 'e4a15d';
+  const n = parseInt(h, 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const mix = (t, k) => '#' + rgb.map((c, i) => Math.round(c + (t[i] - c) * k).toString(16).padStart(2, '0')).join('');
+  return ['#' + h.toLowerCase(), mix([30, 20, 40], 0.55), mix([16, 14, 24], 0.85)];
+}
+
+// Kept for the data contract only. Since Dec 14 the site shows every title as a sleeve and ignores this field.
+export function caseOf(format, id) {
+  if (format === 'movie') return 'clamshell';
+  return id % 3 === 0 ? 'bottom' : 'side';
+}
+
+export function watchFromLinks(links = []) {
+  const seen = new Set();
+  const out = [];
+  for (const l of links) {
+    if (l.type && l.type !== 'STREAMING') continue;
+    const hit = SERVICE_MAP[l.site];
+    if (!hit || seen.has(hit[0])) continue;
+    seen.add(hit[0]);
+    out.push({ service: hit[0], kind: hit[1] });
+  }
+  return out;
+}
+
+export function trailerOf(t) {
+  if (!t || !t.id) return null;
+  if (t.site === 'youtube') return `https://www.youtube.com/watch?v=${t.id}`;
+  if (t.site === 'dailymotion') return `https://www.dailymotion.com/video/${t.id}`;
+  return null;
+}
+
+export function shouldKeep(m) {
+  if (m.isAdult) return false;
+  if ((m.genres || []).some(g => DATA_CONFIG.excludeGenres.includes(g))) return false;
+  if ((m.tags || []).some(t => t.isAdult && (t.rank ?? 0) >= 60)) return false;
+  if (!m.title || !(m.title.english || m.title.romaji)) return false;
+  return true;
+}
+
+/**
+ * Seasons: a TV entry whose PREQUEL is also a TV entry in the pull is folded into the first season.
+ * Returns { keep: Set of ids that start a run, seasons: Map id -> season count, totalEps: Map id -> episodes }.
+ */
+export function foldSeasons(media) {
+  const byId = new Map(media.map(m => [m.id, m]));
+  const isSeries = m => m && (m.format === 'TV' || m.format === 'TV_SHORT');
+  const prequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'PREQUEL' && byId.has(e.node.id) && isSeries(byId.get(e.node.id)));
+  const sequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'SEQUEL' && byId.has(e.node.id) && isSeries(byId.get(e.node.id)));
+  const keep = new Set(), seasons = new Map(), totalEps = new Map();
+  for (const m of media) {
+    if (isSeries(m) && prequelOf(m)) continue; // a later season, folded into its first
+    keep.add(m.id);
+    let n = 1, eps = m.episodes || 0, cur = m, guard = 0;
+    while (isSeries(cur) && guard++ < 20) {
+      const s = sequelOf(cur);
+      if (!s) break;
+      cur = byId.get(s.node.id);
+      n++; eps += cur.episodes || 0;
+    }
+    seasons.set(m.id, n);
+    totalEps.set(m.id, eps);
+  }
+  return { keep, seasons, totalEps };
+}
+
+// reach: most popular third is mainstream; well rated but less known is a hidden gem; the rest is cult.
+export function reachOf(m, popRank, total) {
+  if (popRank < total / 3) return 'mainstream';
+  if ((m.averageScore || 0) >= 78) return 'gem';
+  return 'cult';
+}
+
+export function toRecord(m, ctx) {
+  const format = formatOf(m.format);
+  const year = m.seasonYear || m.startDate?.year || null;
+  const seasons = ctx.seasons.get(m.id) || 1;
+  const airedSoFar = m.nextAiringEpisode?.episode ? m.nextAiringEpisode.episode - 1 : null;
+  const episodes = format === 'movie' ? null : (ctx.totalEps.get(m.id) || m.episodes || airedSoFar || null);
+  const airing = m.status === 'RELEASING';
+  const genres = [...new Set((m.genres || []).map(g => GENRE_MAP[g]).filter(Boolean))].slice(0, 4);
+  const tags = (m.tags || [])
+    .filter(t => !t.isMediaSpoiler && !t.isAdult && (t.rank ?? 0) >= 60)
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+    .slice(0, 6).map(t => t.name.toLowerCase());
+  const cast = (m.characters?.edges || [])
+    .map(e => ({ character: e.node?.name?.full, va: e.voiceActors?.[0]?.name?.full || null }))
+    .filter(c => c.character).slice(0, DATA_CONFIG.castMax);
+  const rec = {
+    id: `al${m.id}`,
+    anilistId: m.id,
+    malId: m.idMal || null,
+    title: m.title.english || m.title.romaji,
+    titleJa: m.title.native || null,
+    format, year,
+    ...(format === 'movie' ? { runtimeMin: m.duration || null } : { episodes, epMin: m.duration || null }),
+    seasons,
+    length: lengthOf(format, episodes),
+    mood: moodsOf(m),
+    genres: genres.length ? genres : ['drama'],
+    tags,
+    era: eraOf(year),
+    reach: reachOf(m, ctx.popRank.get(m.id) ?? 0, ctx.total),
+    synopsis: trimSynopsis(stripHtml(m.description || '')),
+    cast,
+    watch: watchFromLinks(m.externalLinks),
+    trailer: trailerOf(m.trailer),
+    art: {
+      palette: paletteOf(m.coverImage?.color),
+      motif: MOTIFS[m.id % MOTIFS.length],
+      cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
+      banner: m.bannerImage || null,
+    },
+    case: caseOf(format, m.id),
+    ...(airing ? { airing: true } : {}),
+    score: m.averageScore ?? null, // AniList average, 0 to 100. The site hides it until you pick a score source.
+  };
+  // audio (sub/dub) has no dependable source yet, so it is left out and the site hides that filter.
+  return rec;
+}
+
+export function buildCatalog(media, { source = 'AniList', generatedAt = new Date().toISOString() } = {}) {
+  const kept0 = media.filter(shouldKeep);
+  const byPop = [...kept0].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  const popRank = new Map(byPop.map((m, i) => [m.id, i]));
+  const fold = foldSeasons(kept0);
+  const titles = kept0.filter(m => fold.keep.has(m.id)).map(m => toRecord(m, { ...fold, popRank, total: kept0.length }));
+  return {
+    contract: CONTRACT,
+    source,
+    generatedAt,
+    attribution: [
+      'Title data from AniList (anilist.co).',
+    ],
+    titles,
+  };
+}

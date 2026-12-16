@@ -1,0 +1,62 @@
+// Optional: where to watch, per region, from TMDB (their data comes from JustWatch).
+// Runs only when TMDB_API_KEY is set. Credit both TMDB and JustWatch wherever this shows.
+import { DATA_CONFIG, SERVICE_MAP } from './config.mjs';
+
+const BASE = 'https://api.themoviedb.org/3';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function authed(url, key) {
+  // A long key that starts with "eyJ" is a read access token; a short one is the older v3 key.
+  if (key.startsWith('eyJ')) return [url, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } }];
+  const u = new URL(url); u.searchParams.set('api_key', key);
+  return [u.toString(), { headers: { Accept: 'application/json' } }];
+}
+
+async function get(url, key, fetchImpl) {
+  const [u, opts] = authed(url, key);
+  const res = await fetchImpl(u, opts);
+  if (res.status === 429) { await sleep(2000); return get(url, key, fetchImpl); }
+  if (!res.ok) throw new Error(`TMDB answered ${res.status}`);
+  return res.json();
+}
+
+export function mapProviders(regionBlock) {
+  if (!regionBlock) return [];
+  const out = [], seen = new Set();
+  const add = (list, kind) => (list || []).forEach(p => {
+    const hit = SERVICE_MAP[p.provider_name];
+    if (!hit || seen.has(hit[0])) return;
+    seen.add(hit[0]);
+    out.push({ service: hit[0], kind: kind === 'sub' ? hit[1] === 'free' ? 'free' : 'subscription' : kind });
+  });
+  add(regionBlock.flatrate, 'sub');
+  add(regionBlock.free, 'free');
+  add(regionBlock.ads, 'free');
+  add(regionBlock.rent, 'rent');
+  add(regionBlock.buy, 'rent');
+  return out;
+}
+
+export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fetchImpl = fetch, log = console.log } = {}) {
+  let hits = 0;
+  for (const t of titles) {
+    const type = t.format === 'movie' ? 'movie' : 'tv';
+    const q = new URL(`${BASE}/search/${type}`);
+    q.searchParams.set('query', t.title);
+    if (t.year) q.searchParams.set(type === 'movie' ? 'year' : 'first_air_date_year', t.year);
+    try {
+      const found = await get(q.toString(), key, fetchImpl);
+      const best = (found.results || []).find(r => r.original_language === 'ja') || found.results?.[0];
+      if (best) {
+        const prov = await get(`${BASE}/${type}/${best.id}/watch/providers`, key, fetchImpl);
+        const watch = mapProviders(prov.results?.[region]);
+        if (watch.length) { t.watch = watch; t.watchSource = 'tmdb'; hits++; }
+      }
+    } catch (e) {
+      log(`  TMDB skipped "${t.title}": ${e.message}`);
+    }
+    await sleep(DATA_CONFIG.tmdbDelayMs);
+  }
+  log(`TMDB: where-to-watch found for ${hits} of ${titles.length} titles in ${region}`);
+  return hits;
+}

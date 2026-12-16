@@ -1,0 +1,22 @@
+# Manual check: pull fresh titles, run the tests, build. It does not publish anything.
+# Netlify publishes the site on every push (see netlify.toml and DEPLOY-NETLIFY.md).
+# Run it from the repository's Actions tab. Optional: a repository secret named TMDB_API_KEY.
+name: Check a fresh catalog
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - name: Pull the catalog
+        run: npm run data
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      - run: npm test
+      - run: npm run build

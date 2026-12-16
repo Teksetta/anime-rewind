@@ -1,0 +1,77 @@
+// Runs the real app code in a fake browser (no WebGL) and clicks through the main flow.
+//   npm run test:ui                      with the hand-made sample
+//   npm run test:ui -- path/to/catalog.json   with a catalog the data script made
+import { build } from 'esbuild';
+import { JSDOM, VirtualConsole } from 'jsdom';
+import { readFile } from 'node:fs/promises';
+
+const args = process.argv.slice(2);
+const use3d = args.includes('--3d');
+const catalogPath = args.find(a => !a.startsWith('--'));
+const realCat = catalogPath ? JSON.parse(await readFile(catalogPath, 'utf8')) : null;
+const out = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife', loader: { '.css': 'empty' }, logLevel: 'silent',
+  plugins: use3d ? [{ name: 'three-stub', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: new URL('./test-shims/three-stub.js', import.meta.url).pathname })); } }] : [] });
+const js = out.outputFiles[0].text;
+const html = (await readFile('index.html', 'utf8')).replace(/<script type="module"[^>]*><\/script>/, '').replace('</body>', '<script>' + js.replace(/<\/script>/g, '<\\/script>') + '</script></body>');
+
+const errs = [];
+const vc = new VirtualConsole();
+vc.on('jsdomError', e => errs.push(String(e.message || e).slice(0, 200)));
+vc.on('error', e => errs.push('console: ' + e));
+const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://example.test/', pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
+  const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : (k in t ? t[k] : (() => ({ addColorStop() {} }))), set: (t, k, v) => (t[k] = v, true) });
+  w.HTMLCanvasElement.prototype.getContext = function (type) { return type && type.startsWith('webgl') ? (use3d ? {} : null) : ctx; };
+  w.HTMLElement.prototype.getBoundingClientRect = function () { return { left: 10, top: 10, width: 300, height: 500, right: 310, bottom: 510 }; };
+  w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,AA';
+  w.matchMedia = () => ({ matches: false });
+  w.ResizeObserver = class { observe() {} disconnect() {} };
+  w.document.fonts = { load: () => Promise.resolve() };
+  w.scrollTo = () => {}; w.HTMLElement.prototype.scrollTo = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {};
+  w.fetch = async () => realCat ? { ok: true, json: async () => realCat } : { ok: false };
+} });
+const w = dom.window, d = w.document, $ = s => d.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+const fail = m => { console.error('FAIL: ' + m); process.exitCode = 1; };
+const check = (c, m) => c ? console.log('ok   ' + m) : fail(m);
+
+await sleep(400);
+check(d.body.classList.contains('nogl') !== use3d, use3d ? '3D path runs' : 'flat path runs (no WebGL)');
+check($('#quiz').classList.contains('on'), 'questions show first');
+check(!$('#welcome').classList.contains('on') && !$('#results').classList.contains('on'), 'only one screen shows at a time');
+check(/just want to search/.test($('#qcard').textContent) && d.body.classList.contains('point-search'), 'first visit asks: help picking, or search');
+$('#qcard [data-v=help]').click(); await sleep(350);
+$('#qcard [data-v=new]').click(); await sleep(350);
+$('#qcard [data-v]').click(); await sleep(350);            // first mood
+$('#qcard [data-v]').click(); await sleep(350);            // first time option
+const g = d.querySelectorAll('#qcard [data-v]'); g[0].click(); g[1].click(); $('#qNext').click(); await sleep(350);
+$('#qNext').click(); await sleep(2600);                    // skip grew-up picks
+check($('#results').classList.contains('on'), 'results show after the questions');
+check(!$('#quiz').classList.contains('on') && !$('#welcome').classList.contains('on'), 'results land on their own, nothing stacked');
+const tapes = d.querySelectorAll('#grid .tape');
+check(tapes.length > 0, `grid has ${tapes.length} tapes`);
+tapes[0].click(); await sleep(400);
+check(d.querySelectorAll('.layer .row').length > 0, 'a tape opens into the detail strip');
+const row = d.querySelector('.layer .row');
+check(!!row.querySelector('h2').textContent, 'detail shows a title: ' + row.querySelector('h2').textContent);
+await sleep(200);
+check(d.querySelectorAll('.layer .stage .case').length === 1, 'one sleeve and cassette in the tape column');
+check(!/clamshell/.test(d.querySelector('.layer').innerHTML), 'no clamshell anywhere');
+check(!!d.querySelector('.layer .stage .cas .lab .art img'), 'cassette label carries the show art');
+check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set');
+d.querySelector('.layer [data-nav="1"]').click(); await sleep(1500);
+check(d.querySelectorAll('.layer .stage .case').length === 1, 'switching tapes leaves exactly one tape on stage');
+d.querySelector('.layer .stage .case').click(); await sleep(300);
+check(!realCat || !$('#fAudio'), 'audio filter hidden when the data has no sub/dub');
+check(!realCat || /AniList|JustWatch/.test(row.textContent) || !row.querySelector('.where'), 'where-to-watch names its source');
+d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(1200);
+check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
+
+// the in-between path: its first question offers titles from whatever catalog is loaded
+$('#home').click(); await sleep(400);
+check($('#welcome').classList.contains('on'), 'coming back shows the welcome back screen');
+check(!$('#quiz').classList.contains('on'), 'welcome back shows alone');
+$('#wRetake').click(); await sleep(400);
+d.querySelector('#qcard [data-v=some]').click(); await sleep(400);
+const posters = d.querySelectorAll('#qcard .tile.poster');
+check(posters.length > 0, `title picker offers ${posters.length} posters from this catalog`);
+check(errs.length === 0, 'no script errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+process.exit(process.exitCode || 0);

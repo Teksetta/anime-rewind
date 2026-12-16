@@ -1,0 +1,45 @@
+// Everything the data script decides lives here, so it can be tuned without touching the logic.
+export const DATA_CONFIG = {
+  // How many titles to pull, most popular first. 8 pages of 25 = 200 titles.
+  // Smaller pages keep each AniList query light now that it asks for up to 10 cast members per title.
+  pages: 8,
+  perPage: 25,
+  // AniList allows about 30 requests a minute right now (their docs say 90 when healthy). Stay well under.
+  anilistDelayMs: 2500,
+  tmdbDelayMs: 120,
+  region: 'US',
+  formats: ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA'],
+  // Adult titles are excluded twice: in the query and again here. Ecchi is left out too, by default.
+  excludeGenres: ['Hentai', 'Ecchi'],
+  synopsisMaxChars: 320,
+  // Cast members per title, main roles first, then supporting. Was 4, which is why every show stopped at 4.
+  castMax: 10,
+};
+
+// AniList genre -> our genre list. Anything not listed is dropped.
+export const GENRE_MAP = {
+  Action: 'action', Adventure: 'adventure', Comedy: 'comedy', Drama: 'drama', Fantasy: 'fantasy',
+  Mystery: 'mystery', Romance: 'romance', 'Sci-Fi': 'sci-fi', 'Slice of Life': 'slice of life',
+  Sports: 'sports', Psychological: 'psychological', Supernatural: 'supernatural', Mecha: 'mecha',
+  Horror: 'horror', Thriller: 'thriller', 'Mahou Shoujo': 'fantasy',
+};
+
+// Our four moods, scored from genres and a few tags. A title gets its top one or two.
+export const MOOD_RULES = {
+  light: { genres: ['Comedy', 'Slice of Life', 'Sports'], tags: ['Iyashikei', 'Cute Girls Doing Cute Things', 'Food', 'Parody'] },
+  emotional: { genres: ['Drama', 'Romance'], tags: ['Tragedy', 'Coming of Age', 'Found Family', 'Grief', 'Family Life'] },
+  intense: { genres: ['Action', 'Horror', 'Thriller'], tags: ['War', 'Survival', 'Gore', 'Revenge', 'Martial Arts'] },
+  mind: { genres: ['Psychological', 'Mystery'], tags: ['Time Manipulation', 'Time Loop', 'Philosophy', 'Unreliable Narrator', 'Mind Games', 'Cyberpunk'] },
+};
+
+// Streaming names as AniList or TMDB write them -> the names the site shows, and what kind of access.
+export const SERVICE_MAP = {
+  Crunchyroll: ['Crunchyroll', 'subscription'],
+  Netflix: ['Netflix', 'subscription'],
+  Hulu: ['Hulu', 'subscription'],
+  Max: ['Max', 'subscription'], 'HBO Max': ['Max', 'subscription'],
+  'Amazon Prime Video': ['Prime Video', 'subscription'], 'Amazon Video': ['Prime Video', 'rent'], 'Prime Video': ['Prime Video', 'subscription'],
+  Tubi: ['Tubi', 'free'], 'Tubi TV': ['Tubi', 'free'],
+};
+
+export const MOTIFS = ['bars', 'sun', 'moon', 'rings', 'shards', 'bolt', 'wave', 'grid', 'petals', 'leaf'];

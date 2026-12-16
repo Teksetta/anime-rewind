@@ -1,0 +1,52 @@
+/* THEME: the look lives here. Change these and the whole site follows.
+   Colours are per room: lights off (dark store) and lights on (warm paper).
+   Fonts load in index.html; swap the names here and there together.
+   Motion and 3D tunables live in src/config.js. Each title's case colours come from its data (art.palette). */
+/* VOICE occasion: a playful, tactile toy that still reads like a real product
+   IDEA the tape wall of a late-night video store, and the cases you pull off it
+   PICTURE a drifting wall of 3D VHS tapes, then a cassette sliding out of its sleeve
+   COLOUR lights off: blue-black room, coral accent, pink neon sign; lights on: warm Braun paper, orange, ink
+   TYPE Monoton for the sign, Archivo for everything, VT323 for the VCR counter
+   LAYOUT wall full bleed behind; centred question card; filter rail + tape grid; two-column detail strip that stacks on phones */
+:root{--push:.92;--blur:7px}
+body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35,.86);--solid:#1a1823;--line:#302c3d;--accent:#ff6b3d;--accent-ink:#1a0d08;--neon:#ff4fb8;--chip:#262333;color-scheme:dark}
+body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#d9501a;--accent-ink:#fff;--neon:#c7bfb2;--chip:#e3ddd2;color-scheme:light}
+:root{--font-body:Archivo,system-ui,sans-serif;--font-sign:Monoton,Archivo,sans-serif;--font-lcd:VT323,monospace;--radius-card:20px;--radius-pill:22px}
+
+/* MOTION AND SIZE KNOBS. The app reads the times below too, so change them here only. */
+:root{
+  /* intro: blank screen, sign in, pull chain, neon flicker, glide to the corner, page in */
+  --intro-blank:450ms;
+  --intro-sign-in:900ms;
+  --intro-chain:700ms;
+  --intro-flicker:1200ms;
+  --intro-glide:900ms;
+  --intro-page-in:700ms;
+  --intro-sign-size:clamp(44px,8.5vw,118px);
+  --neon-lit:#ff4fb8;            /* sign colour while it flickers on, in both rooms */
+  /* tape grid hover: sleeve lifts, cassette peeks out the bottom */
+  --hover-lift:6px;
+  --hover-peek:9px;
+  /* selected tape takeover */
+  --detail-cols:minmax(0,40fr) minmax(0,60fr);   /* tape column, details column */
+  --detail-max:1560px;
+  --tape-reveal:side;            /* side: cassette slides out the sleeve's open side and settles behind it, like the photo.
+                                   upright: same, then turns so the label reads left to right.
+                                   under: flat (no 3D) sleeve only, slides out the bottom */
+  --reveal-3d:1700ms;            /* 3D: cassette slide-out */
+  --tuck-3d:900ms;               /* 3D: cassette back in when the tape is clicked */
+  --reveal-delay:350ms;
+  --reveal-side:1000ms;
+  --reveal-under:1900ms;
+  --swap-out:360ms;              /* carousel: old tape leaves first */
+  --swap-in:520ms;               /* then the new one comes in */
+  --hero-still:3000ms;           /* still banner before the trailer fades in */
+  --hero-pan:16s;                /* slow pan on the still when there is no trailer */
+  --bg-max:.10;                  /* blurred background: top-right opacity (bottom-left is 0) */
+  --bg-blur:50px;
+  --bg-fade:900ms;
+  /* cassette label */
+  --label-paper:#f6f3ee;
+  --label-red:#e8442e;
+  --tape-plastic:#121115;
+}

@@ -1,0 +1,34 @@
+// Checks a catalog against the catalog@0.1 contract. Returns a list of problems; empty means it passes.
+const ENUMS = {
+  format: ['movie', 'series', 'ova'],
+  length: ['movie', 'short', 'long'],
+  era: ['80s90s', '2000s', '2010s', 'now'],
+  reach: ['mainstream', 'cult', 'gem'],
+  case: ['clamshell', 'side', 'bottom'],
+  mood: ['light', 'emotional', 'intense', 'mind'],
+  kind: ['subscription', 'rent', 'free'],
+  audio: ['sub', 'dub'],
+};
+
+export function validateCatalog(cat) {
+  const errs = [];
+  if (!cat || cat.contract !== 'anime-picker/catalog@0.1') errs.push('contract must be anime-picker/catalog@0.1');
+  if (!Array.isArray(cat?.titles) || !cat.titles.length) { errs.push('titles must be a non-empty list'); return errs; }
+  const ids = new Set();
+  cat.titles.forEach((t, i) => {
+    const at = `titles[${i}] (${t.id || '?'})`;
+    if (!t.id || ids.has(t.id)) errs.push(`${at}: id missing or repeated`);
+    ids.add(t.id);
+    if (!t.title) errs.push(`${at}: title missing`);
+    for (const k of ['format', 'length', 'era', 'reach', 'case']) if (!ENUMS[k].includes(t[k])) errs.push(`${at}: ${k} "${t[k]}" not allowed`);
+    if (!Number.isInteger(t.year)) errs.push(`${at}: year must be a whole number`);
+    if (!Array.isArray(t.mood) || !t.mood.length || t.mood.some(m => !ENUMS.mood.includes(m))) errs.push(`${at}: mood must list known moods`);
+    if (!Array.isArray(t.genres) || !t.genres.length) errs.push(`${at}: genres must not be empty`);
+    if (!Array.isArray(t.cast)) errs.push(`${at}: cast must be a list`);
+    if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
+    if (t.audio != null && (!Array.isArray(t.audio) || t.audio.some(a => !ENUMS.audio.includes(a)))) errs.push(`${at}: audio must be sub and/or dub`);
+    if (!t.art || !Array.isArray(t.art.palette) || t.art.palette.length !== 3) errs.push(`${at}: art.palette needs three colours`);
+    if (!t.airing && (t.format === 'movie' ? t.runtimeMin == null : t.episodes == null)) errs.push(`${at}: ${t.format === 'movie' ? 'runtimeMin' : 'episodes'} missing`);
+  });
+  return errs;
+}

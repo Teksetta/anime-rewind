@@ -1,24 +1,28 @@
 {
   "name": "anime-rewind",
-  "version": "1.0.0",
-  "description": "VHS-themed 3D anime recommendation engine with retro aesthetics",
-  "main": "index.html",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "An anime picker you browse like a video store wall. Front end plus a weekly data script.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "data": "node scripts/build-catalog.mjs",
+    "data:test": "node scripts/test-map.mjs",
+    "test:ui": "node scripts/smoke-test.mjs",
+    "test": "npm run -s data:test && npm run -s test:ui && npm run -s test:ui -- --3d"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "three": "^0.158.0",
-    "gsap": "^3.12.5"
+    "gsap": "3.12.2",
+    "three": "0.128.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.2.0",
-    "autoprefixer": "^10.4.16",
-    "postcss": "^8.4.32",
-    "tailwindcss": "^3.3.6",
-    "vite": "^5.0.8"
+    "esbuild": "^0.21.5",
+    "jsdom": "^24.1.3",
+    "vite": "5.4.11"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

@@ -1,0 +1,490 @@
+// The whole experience. Look and tunables are kept out of here: see styles/theme.css and config.js.
+import * as THREE from 'three';
+import { gsap } from 'gsap';
+import { CONFIG } from './config.js';
+import { store } from './lib/store.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage } from './tape3d.js';
+
+function webglOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+
+export function start(CATALOG){
+const SAMPLE=/^sample/.test(CATALOG.source||'');
+const HAS_AUDIO=CATALOG.titles.some(t=>t.audio&&t.audio.length);
+
+/* ---------- config: tunables in one place ---------- */
+const MOTION=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.style.setProperty('--push',CONFIG.pushBack);
+document.documentElement.style.setProperty('--blur',CONFIG.blur+'px');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const D=s=>MOTION?s:0.001;
+/* timings and sizes live in theme.css as variables; read them here so there is one place to change them */
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ms=(n,def=0)=>{const v=cssv(n);if(!v)return def;const f=parseFloat(v);return isNaN(f)?def:v.endsWith('ms')?f:v.endsWith('s')?f*1000:f};
+
+
+/* ---------- data (matches the data contract; real files drop in here) ---------- */
+const CAT=CATALOG.titles;
+const byId=Object.fromEntries(CAT.map(t=>[t.id,t]));
+const GENRES=['action','adventure','comedy','drama','fantasy','mystery','romance','sci-fi','slice of life','sports','psychological','supernatural','mecha','horror','thriller'];
+const SERVICES=[['Crunchyroll','#f47521'],['Netflix','#d81f26'],['Max','#5a2be0'],['Hulu','#1ce783'],['Prime Video','#1a98ff'],['Tubi','#7408ff']];
+const SVC=Object.fromEntries(SERVICES);
+const KIND={subscription:'With subscription',rent:'Rent or buy',free:'Free with ads'};
+const MOODS={light:'Light and fun',emotional:'Emotional',intense:'Intense',mind:'Mind-bending'};
+const TIMES={movie:'A movie',short:'A short series',long:'A long binge'};
+const ERAS={'80s90s':'80s and 90s','2000s':'2000s','2010s':'2010s',now:'Right now'};
+const GREW={
+  pokemon:{l:'Pokémon',match:/pok[eé]mon/i,tags:['adventure','fantasy','light'],c:['#ffcb05','#3d7dca']},
+  pixar:{l:'Pixar movies',tags:['emotional','light','adventure'],c:['#7ec8e3','#f1c40f']},
+  starwars:{l:'Star Wars',tags:['sci-fi','adventure','action'],c:['#111','#ffe81f']},
+  potter:{l:'Harry Potter',tags:['fantasy','adventure','mystery'],c:['#5d0f14','#d3a625']},
+  scooby:{l:'Scooby-Doo',tags:['mystery','comedy','light'],c:['#6fc276','#a8508f']},
+  rangers:{l:'Power Rangers',tags:['action','mecha','sci-fi'],c:['#e2231a','#111']},
+  sports:{l:'Sports movies',tags:['sports','drama','emotional'],c:['#2e8b57','#f5f5f5']},
+  twilight:{l:'The Twilight Zone',tags:['mind','psychological','sci-fi'],c:['#222','#9aa']},
+  fairy:{l:'Fairy tales',tags:['fantasy','emotional','light'],c:['#c9a0dc','#f9e79f']}
+};
+
+/* ---------- procedural cover art (no real images in the preview) ---------- */
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function rng(seed){let s=seed%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+function wrap(ctx,text,maxW){const w=text.split(' '),out=[];let cur='';for(const x of w){const t=cur?cur+' '+x:x;if(ctx.measureText(t).width>maxW&&cur){out.push(cur);cur=x}else cur=t}if(cur)out.push(cur);return out}
+function motif(ctx,t,W,H){
+  const [a,b,c]=t.art.palette,R=rng(hash(t.id));
+  ctx.save();
+  switch(t.art.motif){
+    case'sun':{const r=W*.42,cx=W*.6,cy=H*.4;ctx.fillStyle=a;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.fillStyle=c;for(let i=0;i<7;i++){const y=cy+i*r*.16,h=2+i*2.2;ctx.fillRect(0,y,W,h)}break}
+    case'rings':{for(let i=9;i>0;i--){ctx.strokeStyle=i%2?a:b;ctx.lineWidth=W*.035;ctx.beginPath();ctx.arc(W*.5,H*.38,i*W*.06,0,7);ctx.stroke()}break}
+    case'bars':{ctx.translate(W/2,H*.4);ctx.rotate(-.5);for(let i=-8;i<8;i++){ctx.fillStyle=i%3?a:b;ctx.fillRect(i*W*.13,-H,W*.06,H*2)}break}
+    case'grid':{ctx.strokeStyle=a;ctx.lineWidth=2;const hz=H*.42;for(let i=0;i<14;i++){const y=hz+Math.pow(i/13,2)*H*.6;ctx.globalAlpha=.25+i/20;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let i=-10;i<=10;i++){ctx.beginPath();ctx.moveTo(W/2+i*8,hz);ctx.lineTo(W/2+i*W*.22,H);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle=a;ctx.beginPath();ctx.arc(W*.5,hz,W*.18,Math.PI,0);ctx.fill();break}
+    case'moon':{ctx.fillStyle=a;ctx.beginPath();ctx.arc(W*.58,H*.3,W*.3,0,7);ctx.fill();ctx.fillStyle=b;ctx.beginPath();ctx.arc(W*.7,H*.24,W*.27,0,7);ctx.fill();ctx.fillStyle='#fff';for(let i=0;i<40;i++){ctx.globalAlpha=R()*.8;ctx.fillRect(R()*W,R()*H*.6,2,2)}break}
+    case'bolt':{ctx.fillStyle=a;ctx.beginPath();ctx.moveTo(W*.62,H*.05);ctx.lineTo(W*.25,H*.45);ctx.lineTo(W*.5,H*.45);ctx.lineTo(W*.3,H*.72);ctx.lineTo(W*.8,H*.32);ctx.lineTo(W*.55,H*.32);ctx.closePath();ctx.fill();break}
+    case'wave':{for(let k=0;k<6;k++){ctx.strokeStyle=k%2?a:b;ctx.lineWidth=W*.04;ctx.beginPath();for(let x=0;x<=W;x+=6){const y=H*.18+k*H*.07+Math.sin(x/W*Math.PI*3+k)*H*.03;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}break}
+    case'shards':{for(let i=0;i<16;i++){ctx.fillStyle=i%2?a:b;ctx.globalAlpha=.35+R()*.6;ctx.beginPath();ctx.moveTo(R()*W,R()*H*.7);ctx.lineTo(R()*W,R()*H*.7);ctx.lineTo(R()*W,R()*H*.7);ctx.fill()}break}
+    case'petals':{for(let i=0;i<26;i++){ctx.fillStyle=i%3?a:'#fff';ctx.globalAlpha=.5+R()*.5;ctx.beginPath();ctx.ellipse(R()*W,R()*H*.7,W*(.02+R()*.05),W*(.01+R()*.025),R()*3,0,7);ctx.fill()}break}
+    case'leaf':{for(let i=0;i<5;i++){ctx.fillStyle=i%2?a:b;ctx.save();ctx.translate(W*(.2+R()*.6),H*(.15+R()*.4));ctx.rotate(R()*3);ctx.beginPath();ctx.ellipse(0,0,W*.26,W*.09,0,0,7);ctx.fill();ctx.restore()}break}
+  }
+  ctx.restore();
+}
+function drawCover(t,W=300,H=540,text=true){
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const [a,b,c]=t.art.palette;const g=x.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,b);g.addColorStop(1,c);x.fillStyle=g;x.fillRect(0,0,W,H);
+  motif(x,t,W,H);
+  if(!text)return cv;
+  x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillRect(0,H*.935,W,H*.065);
+  x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
+  x.font='600 '+H*.026+'px Archivo, sans-serif';x.textAlign='right';x.fillText('HI-FI STEREO',W-12,H*.034);
+  x.fillText((t.format==='movie'?'FEATURE':t.format==='ova'?'OVA':'SERIES')+' · '+t.year,W-12,H*.968);x.textAlign='left';
+  let fs=W*.16,lines;do{x.font='800 '+fs+'px Archivo, sans-serif';lines=wrap(x,t.title.toUpperCase(),W*.86);fs-=2}while((lines.length>3||lines.some(l=>x.measureText(l).width>W*.86))&&fs>14);
+  const lh=fs*1.02;let y=H*.86-lines.length*lh;
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,y-lh*.3,W,lines.length*lh+H*.09);
+  x.fillStyle='#fff';x.textBaseline='top';lines.forEach((l,i)=>x.fillText(l,W*.07,y+i*lh));
+  x.font='600 '+W*.05+'px system-ui, sans-serif';x.fillStyle=a;x.fillText((t.titleJa||'').slice(0,18),W*.07,y+lines.length*lh+4);
+  return cv;
+}
+/* "What did you love growing up?" pictures: your own image if set in config.js, else the catalog cover, else a drawn placeholder */
+const GA={};
+function grewArt(g){if(GA[g.l])return GA[g.l];const W=320,H=200,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  x.fillStyle='#0d0c10';x.fillRect(0,0,W,H);
+  const r=x.createRadialGradient(W*.74,H*.28,4,W*.74,H*.28,W*.8);r.addColorStop(0,g.c[1]);r.addColorStop(.5,g.c[0]);r.addColorStop(1,'#0d0c10');x.globalAlpha=.8;x.fillStyle=r;x.fillRect(0,0,W,H);x.globalAlpha=1;
+  x.fillStyle='rgba(0,0,0,.2)';for(let y=0;y<H;y+=3)x.fillRect(0,y,W,1);
+  x.fillStyle='rgba(255,255,255,.93)';x.font='800 30px Archivo, sans-serif';x.textBaseline='bottom';
+  wrap(x,g.l.toUpperCase(),W-36).slice(0,2).reverse().forEach((l,i)=>x.fillText(l,18,H-16-i*32));
+  return GA[g.l]=cv.toDataURL('image/png')}
+function grewImg(k,g){const own=(CONFIG.grewImages||{})[k];if(own)return own;
+  if(g.match){const t=CAT.find(x=>g.match.test(x.title)||g.match.test(x.titleJa||''));if(t)return ART[t.id].url}
+  return grewArt(g)}
+
+const ART={};
+function buildArt(){CAT.forEach(t=>{const c=drawCover(t);let u=null,h=null;ART[t.id]={cover:c,tex:[],
+  get url(){return t.art.cover||(u||=c.toDataURL('image/jpeg',.86))},
+  get hero(){return t.art.banner||t.art.cover||(h||=drawCover(t,800,400,false).toDataURL('image/jpeg',.82))}}})}
+/* real cover images: shown as plain <img> right away; painted onto a 3D case only when that case is first drawn,
+   and only if the image host allows it (CORS). Until then the generated art stands in. */
+function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting)return;A.painting=true;const im=new Image();im.crossOrigin='anonymous';im.decoding='async';
+  im.onload=()=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
+    x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
+    x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
+    ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
+  im.src=t.art.cover}
+function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
+const ytId=u=>{const m=String(u||'').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null};
+function watchNote(t){return SAMPLE?'sample':t.watchSource==='tmdb'?'JustWatch, '+(CATALOG.region||'US'):'from AniList'}
+
+/* ---------- sound (off until asked) ---------- */
+let AC=null,soundOn=store.get('sound',false);
+function sfx(kind){if(!soundOn)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.connect(g);g.connect(AC.destination);
+  if(kind==='tick'){o.type='square';o.frequency.setValueAtTime(880,n);g.gain.setValueAtTime(.05,n);g.gain.exponentialRampToValueAtTime(.001,n+.06);o.start(n);o.stop(n+.07)}
+  else{o.type='triangle';o.frequency.setValueAtTime(160,n);o.frequency.exponentialRampToValueAtTime(60,n+.18);g.gain.setValueAtTime(.18,n);g.gain.exponentialRampToValueAtTime(.001,n+.22);o.start(n);o.stop(n+.25)}}catch(e){}}
+
+/* the pull-chain click: plays public/sfx/click.mp3 when sound is on; stays silent if the file is missing or the browser blocks it */
+let clickAudio=null,clickOK=null;
+function playClick(){if(!soundOn||clickOK===false)return;
+  try{if(clickOK===null){clickOK=undefined;fetch(CONFIG.clickSound,{method:'HEAD'}).then(r=>{clickOK=r.ok;if(r.ok)playClick()}).catch(()=>clickOK=false);return}
+    if(!clickOK)return;clickAudio=clickAudio||new Audio(CONFIG.clickSound);clickAudio.currentTime=0;const p=clickAudio.play();p&&p.catch(()=>{})}catch(e){}}
+
+/* ---------- layer 3: the drifting tape wall ---------- */
+let GL=true;
+const wall={speed:1,tapes:[],frozen:false,
+  init(){
+    try{this.r=new THREE.WebGLRenderer({canvas:$('#wall'),antialias:true,alpha:true})}catch(e){GL=false;document.body.classList.add('nogl');return}
+    const r=this.r;r.setPixelRatio(Math.min(devicePixelRatio,1.75));r.outputEncoding=THREE.sRGBEncoding;
+    this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(50,1,.1,60);this.cam.position.set(0,0,7);
+    this.scene.add(new THREE.AmbientLight(0xffffff,.75));const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(-3,4,6);this.scene.add(d);
+    this.fog();
+    this.geo=new THREE.BoxGeometry(.56,1,.13);this.mats={};
+    /* the wall only ever shows a pool of titles, so a big catalog doesn't load hundreds of textures */
+    this.pool=CAT.slice(0,CONFIG.wallTitles||60);
+    const R=rng(42);
+    for(let i=0;i<CONFIG.wallCount;i++){const t=this.pool[i%this.pool.length];const m=new THREE.Mesh(this.geo,this.mat(t.id));
+      m.position.set(-12+R()*24,-8+R()*16,-9+R()*8);m.rotation.set((R()-.5)*.3,(R()-.5)*.9,(R()-.5)*.3);m.userData={id:t.id,ph:R()*6,ry:m.rotation.y};this.scene.add(m);this.tapes.push(m)}
+    this.resize();addEventListener('resize',()=>this.resize());
+    this.last=performance.now();this.swapT=0;this.loop=this.loop.bind(this);requestAnimationFrame(this.loop);
+  },
+  mat(id){if(this.mats[id])return this.mats[id];const t=byId[id];
+    const sp=new THREE.MeshStandardMaterial({color:new THREE.Color(t.art.palette[2]).lerp(new THREE.Color('#111'),.3),roughness:.6});
+    const ed=new THREE.MeshStandardMaterial({color:0x151517,roughness:.5});
+    return this.mats[id]=[sp,sp,ed,ed,new THREE.MeshStandardMaterial({map:texFor(t,4),roughness:.38}),sp]},
+  fog(){if(!this.scene)return;const c=new THREE.Color(document.body.classList.contains('lights-on')?'#ece7de':'#0f0e15');this.scene.fog=new THREE.Fog(c,7,17);this.render()},
+  resize(){if(!this.r)return;this.r.setSize(innerWidth,innerHeight,false);this.cam.aspect=innerWidth/innerHeight;this.cam.updateProjectionMatrix();this.render()},
+  render(){this.r&&this.r.render(this.scene,this.cam)},
+  loop(now){const dt=Math.min(.05,(now-this.last)/1000);this.last=now;
+    if(!this.frozen){const sp=MOTION?this.speed:0;
+      for(const m of this.tapes){m.position.x+=CONFIG.driftX*sp*dt;m.position.y+=CONFIG.driftY*sp*dt;
+        if(m.position.y>8.5){m.position.y-=17;m.position.x-=Math.random()*6}if(m.position.x>12.5)m.position.x-=25;
+        if(MOTION&&!m.userData.busy)m.rotation.y=m.userData.ry+Math.sin(now/1600+m.userData.ph)*.12}
+      this.swapT+=dt;if(MOTION&&this.swapT>CONFIG.swapEvery&&this.speed<3){this.swapT=0;this.swap()}
+      this.render();requestAnimationFrame(this.loop)}else this.running=false},
+  swap(){const m=this.tapes[Math.floor(Math.random()*this.tapes.length)];if(m.userData.busy)return;m.userData.busy=true;const nt=this.pool[Math.floor(Math.random()*this.pool.length)];
+    if(Math.random()<.5){gsap.to(m.rotation,{y:m.rotation.y+Math.PI*2,duration:1.2,ease:'power2.inOut',onComplete:()=>{m.rotation.y=m.userData.ry;m.userData.busy=false}});setTimeout(()=>{m.material=this.mat(nt.id)},300)}
+    else{gsap.to(m.position,{y:m.position.y-.9,duration:.35,ease:'power2.in',yoyo:true,repeat:1,onRepeat:()=>{m.material=this.mat(nt.id)},onComplete:()=>m.userData.busy=false})}},
+  speedOff(ids){return new Promise(res=>{if(!this.r||!MOTION){this.freeze();return res()}
+      gsap.to(this,{speed:28,duration:1.1,ease:'power2.in'});
+      ids.slice(0,6).forEach((id,i)=>{const m=new THREE.Mesh(this.geo,this.mat(id));m.position.set((i%3-1)*1.4,(i<3?.8:-.8),-24);this.scene.add(m);
+        gsap.to(m.position,{z:7.5,duration:1.15,delay:.25+i*.11,ease:'power2.in',onComplete:()=>this.scene.remove(m)});gsap.to(m.rotation,{y:(i%2?1:-1)*.5,duration:1.2,delay:.25+i*.11})});
+      gsap.to('#wall',{opacity:0,duration:.35,delay:1.25,onComplete:()=>{this.speed=1;this.freeze();gsap.to('#wall',{opacity:1,duration:.7});res()}})})},
+  freeze(){this.frozen=true;$('#wall').classList.add('frozen');setTimeout(()=>this.render(),40)},
+  thaw(){if(!this.r)return;$('#wall').classList.remove('frozen');gsap.set('#wall',{opacity:1});this.speed=1;if(this.frozen){this.frozen=false;this.last=performance.now();requestAnimationFrame(this.loop)}}
+};
+
+/* ---------- questionnaire ---------- */
+const Q={
+  start:{q:'Need help picking a show, or just want to search?',hint:'The search bar is up top. Or answer five quick questions.',type:'one',opts:[['help','Help me pick','Five quick questions, then a shelf of tapes'],['search','I’ll search','Type a title, genre or mood up top']]},
+  fork:{q:'How well do you know anime?',hint:'This picks your path. Five quick questions either way.',type:'one',opts:[['new','Brand new','Show me where to start'],['some','Seen a few','I have favorites and want more'],['fan','Longtime fan','Surprise me with something I missed']]},
+  mood:{q:'What are you in the mood for?',type:'one',two:true,opts:Object.entries(MOODS).map(([v,l])=>[v,l,{light:'Laughs and good vibes',emotional:'Bring the tissues',intense:'Edge of your seat',mind:'Make my brain hurt'}[v]])},
+  time:{q:'How much time do you want to give it?',type:'one',opts:[['movie','A movie','One sitting, about two hours'],['short','A short series','Under about 26 episodes'],['long','A long binge','Something to live in for weeks']]},
+  genres:{q:'What pulls you in?',hint:'Pick up to three.',type:'multi',max:3,chips:GENRES.slice(0,12)},
+  grew:{q:'What did you love growing up?',hint:'Anime or not. Pick any that fit, or skip.',type:'visual',max:3,skip:true},
+  loved:{q:'Which ones have you loved so far?',hint:'Pick a few, or search for one.',type:'titles',max:4},
+  stretch:{q:'More of the same, or a stretch?',type:'one',opts:[['same','More of the same','Stay close to what I loved'],['stretch','Stretch me','Something different, but still good']]},
+  favs:{q:'Your all-time favorites?',hint:'We will skip these and steer around them.',type:'titles',max:5},
+  depth:{q:'How deep do you want to go?',type:'one',opts:[['gem','Hidden gems','Stuff most people missed'],['cult','Cult classics','The ones fans argue about'],['any','Anything I have not seen','No preference']]},
+  era:{q:'What era are you craving?',type:'one',two:true,opts:[...Object.entries(ERAS).map(([v,l])=>[v,l,'']),['any','Any era','']]},
+  exclude:{q:'Anything to leave out?',hint:'Optional. Pick what you never want to see.',type:'multi',max:6,skip:true,chips:['romance','horror','sports','mecha','slice of life','long runners']}
+};
+const PATHS={new:['fork','mood','time','genres','grew'],some:['fork','loved','stretch','mood','time'],fan:['fork','favs','depth','era','exclude']};
+let A=store.get('answers',{})||{};let qi=0,FIRST=false;
+
+function counterHTML(){if(FIRST)return `<div class="counter"><span class="lcd">PLAY ▶</span><span class="lbl">First time here? Welcome in.</span></div>`;
+  const n=A.fork?PATHS[A.fork].length:null,p=n?qi/(n-1||1):0;
+  return `<div class="counter"><span class="lcd">00:0${qi+1}<small> / ${n?'00:0'+n:'--:--'}</small></span>
+  <svg class="reels go" viewBox="0 0 120 44" aria-hidden="true"><g class="spin"><circle class="tape" cx="26" cy="22" style="r:${8+12*(1-p)}"/><circle class="hub" cx="26" cy="22" r="6"/></g><rect x="40" y="36" width="40" height="2" fill="#3a2f2a"/><g class="spin"><circle class="tape" cx="94" cy="22" style="r:${8+12*p}"/><circle class="hub" cx="94" cy="22" r="6"/></g></svg>
+  <span class="lbl">Question ${qi+1}${n?' of '+n:''}</span></div>`}
+function renderQ(){const id=FIRST?'start':(A.fork?PATHS[A.fork]:['fork'])[qi],d=Q[id],v=A[id];let body='';
+  if(d.type==='one')body=`<div class="opts${d.two?' two':''}">${d.opts.map(([k,l,s],i)=>`<button class="opt" data-v="${k}" aria-pressed="${v===k}"><kbd>${i+1}</kbd><div><b>${esc(l)}</b>${s?`<span>${esc(s)}</span>`:''}</div></button>`).join('')}</div>`;
+  if(d.type==='multi')body=`<div class="slots">${d.chips.map(c=>`<button class="slot" data-v="${c}" aria-pressed="${(v||[]).includes(c)}"><span>${esc(c)}</span></button>`).join('')}</div>`;
+  if(d.type==='visual')body=`<div class="tiles">${Object.entries(GREW).map(([k,g])=>`<button class="tile" data-v="${k}" aria-pressed="${(v||[]).includes(k)}"><img src="${esc(grewImg(k,g))}" data-g="${k}" alt=""><span>${esc(g.l)}</span></button>`).join('')}</div>`;
+  if(d.type==='titles'){const pre=CAT.slice().sort((a,b)=>(a.reach==='mainstream'?0:1)-(b.reach==='mainstream'?0:1)).slice(0,8).map(t=>t.id);const sel=v||[];const show=[...new Set([...sel,...pre])].slice(0,Math.max(8,sel.length));
+    body=`<div class="ac"><input id="acIn" type="text" placeholder="Search a title you've seen" aria-label="Search titles you have seen" autocomplete="off"><ul id="acList" hidden></ul></div><div class="tiles posters">${show.map(id=>`<button class="tile poster" data-v="${id}" aria-pressed="${sel.includes(id)}"><img src="${ART[id].url}" alt=""><span>${esc(byId[id].title)}</span></button>`).join('')}</div>`}
+  const multi=d.type!=='one',last=A.fork&&qi===PATHS[A.fork].length-1,cnt=(v||[]).length;
+  $('#qcard').innerHTML=counterHTML()+`<h1 class="q">${esc(d.q)}</h1>${d.hint?`<p class="hint">${esc(d.hint)}</p>`:'<p class="hint"></p>'}${body}
+   <div class="nav"><button class="btn" id="qBack" ${qi?'':'hidden'}>Back</button>${multi?`<button class="btn pri" id="qNext" ${cnt||d.skip?'':'disabled'}>${!cnt&&d.skip?'Skip':last?'Show my tapes':'Next'}</button>`:''}</div>`;
+  $('#qcard').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>pick(id,d,b.dataset.v));
+  $('#qcard').querySelectorAll('img[data-g]').forEach(im=>im.onerror=()=>{im.onerror=null;im.src=grewArt(GREW[im.dataset.g])});
+  $('#qBack').onclick=()=>{qi=Math.max(0,qi-1);renderQ();anim()};
+  if($('#qNext'))$('#qNext').onclick=next;
+  if(d.type==='titles'){const inp=$('#acIn'),ul=$('#acList');inp.oninput=()=>{const s=inp.value.trim().toLowerCase();if(!s){ul.hidden=true;return}
+    const m=CAT.filter(t=>(t.title+' '+(t.titleJa||'')).toLowerCase().includes(s)).slice(0,6);ul.hidden=!m.length;
+    ul.innerHTML=m.map(t=>`<li><button data-id="${t.id}"><img src="${ART[t.id].url}" alt=""><span><b>${esc(t.title)}</b><br><small>${t.year}</small></span></button></li>`).join('');
+    ul.querySelectorAll('button').forEach(b=>b.onclick=()=>{const cur=A[id]||[];if(!cur.includes(b.dataset.id)&&cur.length<d.max)A[id]=[...cur,b.dataset.id];renderQ();$('#acIn').focus()})}}
+}
+function anim(){if(!MOTION)return;gsap.fromTo('#qcard>*',{y:14,opacity:0},{y:0,opacity:1,duration:.32,stagger:.03,ease:'power2.out'})}
+function pick(id,d,v){sfx('tick');
+  if(id==='start'){FIRST=false;document.body.classList.remove('point-search');store.set('visited',true);
+    if(v==='search'){A={};wall.freeze();showResults(true);setTimeout(()=>$('#q').focus(),60)}else{qi=0;renderQ();anim()}return}
+  if(d.type==='one'){A[id]=v;if(id==='fork'){qi=0}renderQ();setTimeout(next,MOTION?230:0);return}
+  const cur=A[id]||[];A[id]=cur.includes(v)?cur.filter(x=>x!==v):(cur.length<d.max?[...cur,v]:cur);renderQ()}
+function next(){const path=PATHS[A.fork];if(qi<path.length-1){qi++;renderQ();anim()}else finishQuiz()}
+async function finishQuiz(){store.set('answers',A);store.set('visited',true);computeList();
+  if(MOTION)await gsap.to('#qcard',{scale:.9,opacity:0,duration:.35,ease:'power2.in'});
+  $('#quiz').classList.remove('on');
+  await wall.speedOff(LIST.map(t=>t.id));gsap.set('#qcard',{scale:1,opacity:1});showResults(true)}
+function startQuiz(first=false){qi=0;A={};FIRST=first;document.body.classList.toggle('point-search',first);show('quiz');wall.thaw();renderQ();anim()}
+
+/* ---------- matching ---------- */
+function score(t,a){let s=0;const has=(arr,x)=>(arr||[]).includes(x);
+  if(a.mood&&a.mood!=='any')s+=has(t.mood,a.mood)?3:-.5;
+  if(a.time&&a.time!=='any')s+=t.length===a.time?2.5:-1;
+  (a.genres||[]).forEach(g=>{if(has(t.genres,g))s+=2});
+  (a.grew||[]).forEach(k=>GREW[k].tags.forEach(x=>{if(has(t.genres,x)||has(t.mood,x))s+=.7}));
+  const seenSet=[...(a.loved||[]),...(a.favs||[])];
+  if(seenSet.length){if(seenSet.includes(t.id))return -99;const gs=new Set(seenSet.flatMap(id=>byId[id].genres));const shared=t.genres.filter(g=>gs.has(g)).length;
+    s+=a.stretch==='stretch'?(t.genres.length-shared)*1.2-shared*.4:shared*1.3}
+  if(a.depth==='gem')s+=t.reach==='gem'?4:t.reach==='cult'?1:-1;
+  if(a.depth==='cult')s+=t.reach==='cult'?4:t.reach==='gem'?1:-1;
+  if(a.fork==='fan'&&t.reach==='mainstream')s-=.5;
+  if(a.fork==='new'&&t.reach==='mainstream')s+=1;
+  if(a.era&&a.era!=='any')s+=t.era===a.era?2.5:0;
+  if((a.exclude||[]).some(x=>x==='long runners'?t.length==='long':has(t.genres,x)))return -99;
+  if(seen.includes(t.id))s-=2;
+  return s}
+
+/* ---------- results (layer 2) ---------- */
+let LIST=[],showAll=false,F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),query='';
+function computeList(){const q=query.trim().toLowerCase();
+  let rows=CAT.map(t=>({t,s:score(t,A)})).filter(r=>r.s>-50);
+  if(F.services.length)rows=rows.filter(r=>r.t.watch.some(w=>F.services.includes(w.service)));
+  if(F.audio!=='any')rows=rows.filter(r=>(r.t.audio||[]).includes(F.audio));
+  if(F.hideSeen)rows=rows.filter(r=>!seen.includes(r.t.id));
+  if(q)rows=rows.filter(r=>[r.t.title,r.t.titleJa,...r.t.genres,...r.t.tags,...r.t.mood.map(m=>MOODS[m])].join(' ').toLowerCase().includes(q));
+  rows.sort((x,y)=>y.s-x.s||y.t.year-x.t.year);
+  const answered=Object.keys(A).length>1;
+  LIST.total=rows.length;
+  LIST=(answered&&!q&&!showAll?rows.slice(0,CONFIG.maxPicks):rows).map(r=>r.t);LIST.total=rows.length;
+  return LIST}
+function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.length} found. Your answers still set the order.`];
+  if(Object.keys(A).length<=1)return['Every tape on the wall','Search, filter, or open any case.'];
+  const m=A.mood&&A.mood!=='any'?MOODS[A.mood].toLowerCase():null,tm=A.time&&A.time!=='any'?{movie:'movie night',short:'short series',long:'long binge'}[A.time]:null;
+  let h=A.fork==='fan'?(A.depth==='gem'?'Hidden gems you probably missed':A.depth==='cult'?'Cult classics for your shelf':'Deep cuts for a longtime fan'):m&&tm?`${m[0].toUpperCase()+m.slice(1)} picks for a ${tm}`:'Your picks';
+  return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
+function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
+  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy"></span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
+  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img')));
+  const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
+  if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
+function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
+  $('#railBody').innerHTML=`<h3>Your answers</h3>
+  <select id="fMood" aria-label="Mood"><option value="any">Any mood</option>${opt(MOODS,a.mood)}</select>
+  <select id="fTime" aria-label="Time"><option value="any">Any length</option>${opt(TIMES,a.time)}</select>
+  <select id="fEra" aria-label="Era"><option value="any">Any era</option>${opt(ERAS,a.era)}</select>
+  <div class="chips" id="fGen">${GENRES.map(g=>`<button class="chip" data-g="${g}" aria-pressed="${(a.genres||[]).includes(g)}">${g}</button>`).join('')}</div>
+  <h3>Where you watch</h3>${SERVICES.map(([s])=>`<label class="ck"><input type="checkbox" value="${s}" ${F.services.includes(s)?'checked':''}>${s}</label>`).join('')}
+  ${HAS_AUDIO?`<h3>Audio</h3><div class="seg" id="fAudio">${[['any','Either'],['sub','Subbed'],['dub','Dubbed']].map(([k,l])=>`<button data-a="${k}" aria-pressed="${F.audio===k}">${l}</button>`).join('')}</div>`:''}
+  <label class="ck" style="margin-top:10px"><input type="checkbox" id="fSeen" ${F.hideSeen?'checked':''}>Hide tapes I've seen</label>
+  <h3>Next time</h3><input type="text" id="fName" placeholder="Your first name" aria-label="Your first name, so we can say hi next time" value="${esc(store.get('name')||'')}">
+  <button class="btn" id="fRestart" style="width:100%;margin-top:6px">Start over</button>
+  <p class="sample">${SAMPLE?`Sample data: ${CAT.length} titles entered by hand. Cover art is generated and streaming availability is made up.`:esc((CATALOG.attribution||[]).join(' '))+(CATALOG.generatedAt?` Updated ${esc(String(CATALOG.generatedAt).slice(0,10))}.`:'')}</p>`;
+  const upd=()=>{store.set('answers',A);store.set('filters',F);computeList();renderGrid(true)};
+  $('#fMood').onchange=e=>{A.mood=e.target.value;upd()};$('#fTime').onchange=e=>{A.time=e.target.value;upd()};$('#fEra').onchange=e=>{A.era=e.target.value;upd()};
+  $('#fGen').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const g=c.dataset.g,cur=A.genres||[];A.genres=cur.includes(g)?cur.filter(x=>x!==g):[...cur,g];c.setAttribute('aria-pressed',A.genres.includes(g));if(!A.fork)A.fork='browse';upd()});
+  $('#railBody').querySelectorAll('input[type=checkbox][value]').forEach(c=>c.onchange=()=>{F.services=[...$('#railBody').querySelectorAll('input[type=checkbox][value]:checked')].map(x=>x.value);upd()});
+  $('#fAudio')&&$('#fAudio').querySelectorAll('button').forEach(b=>b.onclick=()=>{F.audio=b.dataset.a;$('#fAudio').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  $('#fSeen').onchange=e=>{F.hideSeen=e.target.checked;upd()};
+  $('#fName').onchange=e=>{store.set('name',e.target.value.trim().slice(0,40));renderGrid(false)};
+  $('#fRestart').onclick=()=>{query='';$('#q').value='';showAll=false;startQuiz()}}
+function showResults(drop){show('results');if(innerWidth<=860)$('#rail').open=false;renderRail();computeList();renderGrid(drop);$('#results').scrollTop=0}
+function show(id){['welcome','quiz','results'].forEach(v=>$('#'+v).classList.toggle('on',v===id))}
+
+/* ---------- the selected tape: a sleeve with the cassette sliding out of it ---------- */
+const revealKind=()=>cssv('--tape-reveal')==='under'?'under':'side';
+function caseHTML(t){return `<div class="case" role="button" tabindex="0" aria-label="${esc(t.title)}: slide the tape in or out"><div class="cas"><div class="ctop"><i></i><em>VHS</em><i></i></div><div class="wn l"><i class="reel"></i></div><div class="lab"><div class="stk"><div class="hd"><span>☐ SP ☐ LP</span><span>☐ MONO ☐ STEREO</span><span>NOISE REDUCTION ☐ ON ☐ OFF</span></div><div class="art"><img src="${ART[t.id].hero}" alt=""><b>${esc(t.title)}</b></div></div></div><div class="wn r"><i class="reel"></i></div></div><div class="shell"><img src="${ART[t.id].url}" alt=""><div class="sheen"></div></div></div>`}
+function tapeStage(stage){
+  let cur=null,busy=null,want=null;
+  /* one geometry for both reveals; sizes scale with the column so the tape fills it */
+  const geo=c=>{const v=revealKind(),SW=stage.clientWidth||300,SH=stage.clientHeight||0,ratio=v==='side'?.6/.66:(.6/.66-.12+.9*103/187);
+    const W=Math.max(120,Math.min(SW,SH?SH/ratio:SW)),sx=v==='side'?0:.2*W,sw=.6*W,sh=sw/.66,cw=.9*W,ch=cw*103/187,left=.05*W,top=sh-.12*W,s=.9;
+    Object.assign(c.el.style,{width:W+'px',height:(v==='side'?sh:top+ch)+'px'});
+    Object.assign(c.tape.style,{width:cw+'px',left:left+'px',top:top+'px'});Object.assign(c.shell.style,{left:sx+'px',width:sw+'px'});
+    const cx=left+cw/2,cy=top+ch/2,T=(x,y,r,k)=>`translate(${x-cx}px,${y-cy}px) rotate(${r}deg) scale(${k})`,inX=sx+sw/2,inY=sh/2;
+    c.v=v;c.G={start:T(inX,inY,90,s),side:T(sx+sw-.26*.54*W+.27*W,inY,0,.6),mid:T(inX,sh+cw*s/2+.03*W,90,s),under:'translate(0px,0px) rotate(0deg) scale(1)'};return c.G};
+  const stopAnims=c=>{if(c&&c.tape.getAnimations)c.tape.getAnimations().forEach(a=>a.cancel())};
+  const fade=(el,from,to,dur,ease)=>MOTION&&el.animate?el.animate([from,to],{duration:dur,easing:ease,fill:'forwards'}).finished.catch(()=>{}):Promise.resolve();
+  function out(c,instant){geo(c);stopAnims(c);const end=c.G[c.v];c.out=true;
+    if(instant||!MOTION||!c.tape.animate){c.tape.style.transform=end;return Promise.resolve()}
+    c.tape.style.transform=c.G.start;const side=c.v==='side',delay=ms('--reveal-delay',350);
+    const k=side?[{transform:c.G.start},{transform:end}]:[{transform:c.G.start},{transform:c.G.mid,offset:.45,easing:'cubic-bezier(.5,0,.3,1)'},{transform:end}];
+    const a=c.tape.animate(k,{duration:side?ms('--reveal-side',1000):ms('--reveal-under',1900),delay,easing:side?'cubic-bezier(.2,.7,.2,1)':'ease-out',fill:'both'});
+    setTimeout(()=>{if(c===cur&&c.out)sfx('clunk')},delay);
+    return a.finished.then(()=>{c.tape.style.transform=end;a.cancel()}).catch(()=>{})}
+  function back(c){geo(c);stopAnims(c);c.out=false;sfx('tick');if(!MOTION||!c.tape.animate){c.tape.style.transform=c.G.start;return}
+    const from=c.G[c.v],k=c.v==='side'?[{transform:from},{transform:c.G.start}]:[{transform:from},{transform:c.G.mid,offset:.55},{transform:c.G.start}];
+    const a=c.tape.animate(k,{duration:c.v==='side'?450:900,easing:'ease-in-out',fill:'both'});a.finished.then(()=>{c.tape.style.transform=c.G.start;a.cancel()}).catch(()=>{})}
+  function build(t){const w=document.createElement('div');w.innerHTML=caseHTML(t);const el=w.firstElementChild;stage.append(el);
+    const c={t,el,tape:el.querySelector('.cas'),shell:el.querySelector('.shell'),out:false};
+    const toggle=()=>c.out?back(c):out(c);el.onclick=toggle;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}};
+    geo(c);c.tape.style.transform=c.G.start;return c}
+  /* switching tapes: the old one leaves completely, then the new one comes in and slides out. Never both at once. */
+  async function run(){while(want){const {t,dir,o}=want;want=null;
+      if(cur&&cur.t.id===t.id){if(!cur.out)await out(cur,o.instant);continue}
+      const old=cur;cur=null;
+      if(old){stopAnims(old);if(!o.instant)await fade(old.el,{transform:'none',opacity:1},{transform:`translateY(${-dir*35}%)`,opacity:0},ms('--swap-out',360),'cubic-bezier(.5,0,.75,0)');old.el.remove()}
+      if(want)continue;
+      cur=build(t);
+      if(!o.instant)await fade(cur.el,{transform:`translateY(${dir*35}%)`,opacity:0},{transform:'none',opacity:1},ms('--swap-in',520),'cubic-bezier(.2,.8,.2,1)');
+      if(want)continue;
+      await out(cur,o.instant)}
+    busy=null}
+  return{show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
+    spin(on){if(cur)cur.tape.classList.toggle('spin',on)},
+    resize(){if(!cur)return;const running=cur.tape.getAnimations&&cur.tape.getAnimations().length;geo(cur);if(!running)cur.tape.style.transform=cur.out?cur.G[cur.v]:cur.G.start}}}
+
+/* the 3D tape (public/vhs): used when the browser has WebGL and config.vhs3d is on; the flat sleeve above stands in otherwise */
+const HI={};
+const art3d=t=>HI[t.id]||(HI[t.id]={cover:drawCover(t,780,1404),banner:drawCover(t,900,420,false),coverUrl:t.art.cover||null,bannerUrl:t.art.banner||t.art.cover||null});
+const use3dTape=()=>CONFIG.vhs3d!==false&&realGL();
+function tapeStageAuto(stage){
+  if(!use3dTape())return tapeStage(stage);
+  let impl;
+  impl=tape3DStage(stage,{motion:MOTION,ms,cssv,base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve,art:art3d,
+    onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
+  return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize()}}
+
+/* ---------- hero header: still banner, then a muted looping trailer when there is one ---------- */
+function heroCtl(onSpin){let row=null,timer=0;
+  const ifr=()=>row&&row.querySelector('.hero iframe');
+  const yt=(f,a=[])=>{const w=ifr();if(w&&w.contentWindow)w.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),'*')};
+  function play(h,id){const old=h.querySelector('iframe');if(old)old.remove();const f=document.createElement('iframe');
+    f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1`;
+    f.title='Trailer';f.allow='autoplay; encrypted-media; picture-in-picture';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
+    f.onload=()=>{if(row&&row.contains(f)){h.classList.add('playing');onSpin(true)}};
+    h.querySelector('.still').after(f)}
+  function stop(){clearTimeout(timer);if(!row)return;const h=row.querySelector('.hero');h.classList.remove('kb','playing','loud');const f=h.querySelector('iframe');if(f)f.remove();
+    h.querySelector('.ctl').hidden=true;const m=h.querySelector('[data-h=mute]');m.setAttribute('aria-label','Unmute trailer');onSpin(false);row=null}
+  function start(r){if(r===row)return;stop();row=r;const h=r.querySelector('.hero'),id=h.dataset.yt;
+    if(!id){if(MOTION)h.classList.add('kb');return}
+    h.querySelector('.ctl').hidden=false;
+    if(MOTION)timer=setTimeout(()=>play(h,id),ms('--hero-still',3000))}
+  function wire(r){const h=r.querySelector('.hero'),id=h.dataset.yt;if(!id)return;
+    h.querySelector('[data-h=mute]').onclick=e=>{if(r!==row)return;const loud=!h.classList.contains('loud');h.classList.toggle('loud',loud);e.currentTarget.setAttribute('aria-label',loud?'Mute trailer':'Unmute trailer');if(!ifr())play(h,id);yt(loud?'unMute':'mute')};
+    h.querySelector('[data-h=replay]').onclick=()=>{if(r!==row)return;clearTimeout(timer);if(!ifr())play(h,id);else{yt('seekTo',[0,true]);yt('playVideo')}}}
+  return{start,stop,wire}}
+
+/* ---------- detail strip + layer stack ---------- */
+const stack=[];
+function depths(){const res=$('#results');res.classList.toggle('depth-back',stack.length===1);res.classList.toggle('depth-gone',stack.length>1);
+  stack.forEach((L,i)=>{const fromTop=stack.length-1-i;L.el.classList.toggle('depth-back',fromTop===1);L.el.classList.toggle('depth-gone',fromTop>1)});
+  document.documentElement.style.overflow=stack.length?'hidden':''}
+function similar(t){return CAT.filter(x=>x.id!==t.id).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>r.x)}
+function fmtLen(t){if(t.format==='movie')return t.runtimeMin?`${t.runtimeMin} min`:'Feature';const e=t.episodes?`${t.episodes}${t.airing?' so far':''}`:'Still airing';return t.epMin?`${e} × ${t.epMin} min`:e}
+function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
+  return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
+   <div class="hero" data-yt="${ytId(t.trailer)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
+    <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
+   <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
+   <dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}</dl>
+   <p class="syn">${esc(t.synopsis)}</p>
+   ${cast.length?`<h3>Cast <span class="n">${cast.length}</span></h3><div class="castwrap"><div class="cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div><button class="seemore" data-x="cast" hidden>Show all ${cast.length}</button>`:''}
+   <h3>Genres and tags <span class="n">${tags.length}</span></h3><div class="chips tagz">${tags.map((g,k)=>`<span class="chip" ${k>=6?'hidden':''}>${esc(g)}</span>`).join('')}</div>${tags.length>6?`<button class="seemore" data-x="tags">See all ${tags.length}</button>`:''}
+   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="where">${t.watch.map(w=>`<div class="prov"><i style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div>`:''}
+   <div class="acts"><button class="btn pri" data-act="next">Next tape</button><button class="btn" data-act="more" aria-expanded="false">More like this</button><button class="btn" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button><button class="btn" data-act="where">Where to watch</button></div>
+   <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}"></span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
+  </section>`}
+function openDetail(list,i,fromImg){
+  const el=document.createElement('div');el.className='layer';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Tape details');
+  el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
+   <button class="icon-btn" data-nav="-1" aria-label="Previous tape"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+   <button class="icon-btn" data-nav="1" aria-label="Next tape"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+   <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
+   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"></div><div class="ptitle"></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
+  $('#layers').append(el);
+  const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
+  stack.push(L);depths();
+  L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
+  L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title};
+  /* background texture: crossfade between two copies of the hero image */
+  L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
+  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
+  /* cast row: clip with the last card peeking, and only offer "Show all" when something is hidden */
+  L.fit=()=>L.rows.forEach(r=>{const w=r.querySelector('.castwrap'),c=r.querySelector('.cast'),b=r.querySelector('[data-x=cast]');if(!c||!b||c.classList.contains('open'))return;
+    const over=c.scrollWidth>w.clientWidth+1;b.hidden=!over;w.classList.toggle('over',over)});
+  L.go=(k,o={})=>{k=Math.max(0,Math.min(list.length-1,k));const dir=k>=L.active?1:-1;L.active=L.pending=k;L.lock=true;clearTimeout(L.lt);
+    L.scroll.scrollTo({top:L.rows[k].offsetTop-(innerWidth<=760&&k?128:0)-8,behavior:o.instant||!MOTION?'auto':'smooth'});
+    L.lt=setTimeout(()=>L.lock=false,o.instant?60:700);L.activate(k,dir,{instant:o.instant})};
+  L.step=d=>{const now=performance.now(),mash=now-L.last<CONFIG.mashMs;L.last=now;L.pending=Math.max(0,Math.min(list.length-1,(mash?L.pending:L.active)+d));
+    if(mash){L.setUI(L.pending);clearTimeout(L.mt);L.mt=setTimeout(()=>L.go(L.pending,{instant:true}),140)}else L.go(L.pending)};
+  L.scroll.addEventListener('scroll',()=>{if(innerWidth<=760)L.pin.classList.toggle('shrunk',L.scroll.scrollTop>40);if(L.lock)return;
+    const y=L.scroll.scrollTop+(innerWidth<=760?128:0)+L.scroll.clientHeight*.3;let k=0;L.rows.forEach((r,j)=>{if(r.offsetTop<=y)k=j});if(k!==L.active){const dir=k>L.active?1:-1;L.active=L.pending=k;L.activate(k,dir)}},{passive:true});
+  el.querySelector('[data-close]').onclick=()=>closeTop(false);
+  el.querySelector('.scrim').onclick=()=>closeTop(true);
+  el.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>L.step(+b.dataset.nav));
+  el.querySelectorAll('.row').forEach((row,k)=>{const t=list[k];L.hero.wire(row);
+    row.querySelectorAll('.seemore').forEach(b=>b.onclick=()=>{if(b.dataset.x==='cast'){row.querySelector('.cast').classList.add('open');row.querySelector('.castwrap').classList.remove('over')}else row.querySelectorAll('.tagz [hidden]').forEach(c=>c.hidden=false);b.remove()});
+    row.querySelector('[data-act=next]').onclick=()=>L.step(1);
+    row.querySelector('[data-act=where]').onclick=()=>{const w=row.querySelector('.where');if(!w)return;w.scrollIntoView({behavior:MOTION?'smooth':'auto',block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')};
+    row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
+    const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
+    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
+    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
+  L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
+  L.setUI(i);
+  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();L.activate(i,1)});
+  if(MOTION){gsap.from(el.querySelector('.dwrap'),{opacity:0,y:30,duration:.4,ease:'power2.out'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.5})}
+  el.querySelector('[data-close]').focus({preventScroll:true});
+}
+function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur=gentle?.7:.35;
+  depths();L.hero.stop();L.ro.disconnect();
+  const done=()=>{L.el.remove();if(L.from&&document.contains(L.from))L.from.closest('button').focus({preventScroll:true})};
+  if(MOTION)gsap.to(L.el,{opacity:0,scale:gentle?.96:.98,duration:dur,ease:gentle?'power1.inOut':'power2.in',onComplete:done});else done()}
+
+/* ---------- global wiring ---------- */
+const pop=b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
+function setLights(on){document.body.classList.toggle('lights-on',on);document.body.classList.toggle('lights-off',!on);const b=$('#lightsBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn the lights off':'Turn the lights on');store.set('lights',on);wall.fog()}
+function setSound(on){soundOn=on;store.set('sound',on);const b=$('#soundBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')}
+$('#lightsBtn').onclick=()=>{setLights(!document.body.classList.contains('lights-on'));pop($('#lightsBtn'))};
+$('#soundBtn').onclick=()=>{setSound(!soundOn);pop($('#soundBtn'));sfx('tick')};
+setSound(soundOn);
+$('#q').addEventListener('focus',()=>document.body.classList.remove('point-search'));
+$('#home').onclick=()=>{while(stack.length)closeTop(false);query='';$('#q').value='';store.get('answers')?showWelcome():startQuiz()};
+$('#searchForm').onsubmit=e=>{e.preventDefault();query=$('#q').value;if(!$('#results').classList.contains('on')){wall.freeze();showResults(true)}else{computeList();renderGrid(true)}};
+$('#q').oninput=e=>{if($('#results').classList.contains('on')){query=e.target.value;computeList();renderGrid(false)}};
+$('#skipQuiz').onclick=()=>{A={};wall.freeze();showResults(true)};
+$('#showAll').onclick=()=>{showAll=!showAll;computeList();renderGrid(true)};
+$('#wResume').onclick=()=>{A=store.get('answers',{});wall.freeze();showResults(true)};
+$('#wRetake').onclick=()=>startQuiz();
+$('#wBrowse').onclick=()=>{A={};wall.freeze();showResults(true)};
+$('#forget').onclick=()=>{store.clear();seen=[];F={services:[],audio:'any',hideSeen:false};startQuiz()};
+function showWelcome(){const n=store.get('name');$('#wq').textContent=n?`Welcome back, ${n}.`:'Welcome back.';show('welcome');wall.thaw();if(MOTION)gsap.from('#welcome .card',{y:20,opacity:0,duration:.4})}
+addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,select,textarea'))return;
+  if(stack.length){const L=stack[stack.length-1];if(e.key==='Escape')closeTop(false);else if(e.key==='ArrowRight'||e.key==='ArrowDown'&&e.altKey){e.preventDefault();L.step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();L.step(-1)}return}
+  const vis=$('.view.on');if(!vis)return;const n=+e.key;
+  if(n>=1&&n<=9){const b=vis.querySelectorAll('.opt')[n-1];if(b){e.preventDefault();b.click()}}
+  if(e.key==='Enter'&&vis.id==='quiz'&&$('#qNext')&&!$('#qNext').disabled&&!e.target.closest('button')){e.preventDefault();next()}});
+
+/* ---------- intro: blank screen, sign in, pull chain, flicker, glide to the corner ---------- */
+function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;let tl=null,done=false;
+  const end=()=>{if(done)return;done=true;if(tl)tl.kill();gsap.killTweensOf('#intro .isign');if(ov)ov.remove();
+    const wasHidden=B.classList.contains('intro');B.classList.remove('intro','sign-hold');
+    if(wasHidden){B.classList.add('intro-in');setTimeout(()=>B.classList.remove('intro-in'),ms('--intro-page-in',700)+60)}res()};
+  const seen=store.get('introSeen',false);store.set('introSeen',true);
+  if(!ov||!MOTION||(!CONFIG.introEveryVisit&&seen)){end();return}
+  const sign=ov.querySelector('.isign'),chain=ov.querySelector('.ichain'),S=(n,d)=>ms(n,d)/1000,ch=S('--intro-chain',700),up=-innerHeight*1.1;
+  ov.querySelector('.iskip').onclick=end;
+  addEventListener('keydown',function k(e){if(e.key==='Escape'||e.key===' '||e.key==='Enter'){removeEventListener('keydown',k);end()}});
+  function glide(){const a=sign.getBoundingClientRect(),b=$('#home').getBoundingClientRect(),k=a.height?b.height/a.height:.3;
+    B.classList.remove('intro');B.classList.add('intro-in');ov.classList.add('out');
+    gsap.to(sign,{x:'+='+((b.left+b.width/2)-(a.left+a.width/2)),y:'+='+((b.top+b.height/2)-(a.top+a.height/2)),scale:k,duration:S('--intro-glide',900),ease:'power3.inOut',
+      onComplete:()=>{B.classList.remove('sign-hold');gsap.to(sign,{opacity:0,duration:.25,onComplete:end})}})}
+  gsap.set(chain,{y:up});
+  tl=gsap.timeline()
+    .fromTo(sign,{opacity:0,scale:.86,y:30},{opacity:1,scale:1,y:0,duration:S('--intro-sign-in',900),ease:'power3.out'},S('--intro-blank',450))
+    .to(chain,{y:0,duration:ch*.45,ease:'power2.out'})
+    .to(chain,{y:28,duration:ch*.25,ease:'power2.in',onComplete:playClick})
+    .to(chain,{y:0,duration:ch*.3,ease:'back.out(3)'})
+    .add(()=>sign.classList.add('lit'))
+    .to(chain,{y:up,duration:.5,ease:'power2.in'},'+=.3')
+    .add(glide,'+='+Math.max(.1,S('--intro-flicker',1200)-.8));
+})}
+
+/* ---------- boot ---------- */
+async function boot(){
+  await Promise.race([Promise.all([document.fonts.load('800 40px Archivo'),document.fonts.load('20px VT323'),document.fonts.load('40px Monoton')]),wait(2500)]).catch(()=>{});
+  buildArt();if(!webglOK()){GL=false;document.body.classList.add('nogl')}else wall.init();
+  setLights(store.get('lights',false));
+  if(store.get('answers'))showWelcome();else startQuiz(!store.get('visited'));
+  intro();
+  if(use3dTape())setTimeout(()=>preloadTape3D(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve).catch(()=>{}),1500);
+}
+
+boot();
+}
