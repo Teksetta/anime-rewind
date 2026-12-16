@@ -251,6 +251,20 @@ const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
 const lockP = new THREE.Vector2(-HW/2 - bP.min.x, -HH/2 - bP.min.y);
 const lockC = new THREE.Vector2(-HW/2 + (bP.max.x - bP.min.x) + LOCK_GAP - bC.min.x, -HH/2 - bC.min.y);
 D.documentElement.style.setProperty('--lockup-ratio', (HW/HH).toFixed(3));
+/* lights on: the same one-line lockup, drawn from the same tube paths as a flat SVG in the #home button, so day mode shows
+   this sign (switched off in daylight: tinted glass with a highlight) instead of the old text logo (Eli, Dec 16) */
+try {
+  const home0 = D.getElementById('home');
+  if (home0 && !home0.querySelector('svg.lockup-day')){
+    const f = n => n.toFixed(4), out = [];
+    const line = (ls, k, o, cls) => { for (const l of ls) for (const it of l.items){
+      const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
+      const d = 'M' + pts.map(v => f(v.x*k + o.x) + ' ' + f(-(v.y*k + o.y))).join('L');
+      out.push(`<path class="${cls}" d="${d}" stroke-width="${f(TUBE_R*2*k)}"/>`, `<path class="${cls} hl" d="${d}" stroke-width="${f(TUBE_R*.7*k)}"/>`); } };
+    line(pinkL, lockK, lockP, 'p'); line(cyanL, 1, lockC, 'c');
+    home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet">${out.join('')}</svg>`);
+  }
+} catch (e){ console.warn('Day lockup unavailable, keeping the text logo', e); }
 
 /* haze: two slow layers of soft noise in front of the board that only show where the neon lights them */
 const fogVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
