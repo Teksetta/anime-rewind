@@ -208,11 +208,12 @@ export function tape3DStage(stage, opts) {
     try { s2 = c.getContext('2d'); } catch (e) { s2 = null; }
     if (s2) { sc = c; host.insertBefore(sc, scroller || null); ground.visible = false; }
   }
+  const imgs = new WeakMap();   /* three 0.128 textures have no userData, so the 2D copies are cached here */
   const imgOf = t => {
-    if (t.userData.img) return t.userData.img;
-    const { data, width, height } = t.image, c = document.createElement('canvas'); c.width = width; c.height = height;
+    let c = imgs.get(t); if (c) return c;
+    const { data, width, height } = t.image; c = document.createElement('canvas'); c.width = width; c.height = height;
     const x = c.getContext('2d'), id = x.createImageData(width, height); id.data.set(data); x.putImageData(id, 0, 0);
-    return (t.userData.img = c);
+    imgs.set(t, c); return c;
   };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
   function placeShade() {
@@ -222,7 +223,8 @@ export function tape3DStage(stage, opts) {
     st.width = cr.width + 'px'; st.height = cr.height + 'px';
     return cr;
   }
-  function shade2d() {
+  function shade2d() { if (flying) return; try { shade2dRaw(); } catch (e) { if (sc) { sc.remove(); sc = null; ground.visible = true; } console.warn('2D tape shadow off, using the 3D one:', e.message); } }
+  function shade2dRaw() {
     const cr = placeShade(); if (!cr) return;
     const dpr = r.getPixelRatio(), W = Math.max(1, Math.round(cr.width * dpr)), H = Math.max(1, Math.round(cr.height * dpr));
     if (sc.width !== W || sc.height !== H) { sc.width = W; sc.height = H; }

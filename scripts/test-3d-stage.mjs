@@ -15,11 +15,11 @@ await (await import('node:fs/promises')).writeFile(stubPath, stub);
 const out2 = await build({ stdin: { contents: `import {tape3DStage} from './src/tape3d.js'; window.tape3DStage=tape3DStage;`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', logLevel: 'silent',
   plugins: [{ name: 's', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: stubPath })); } }] });
 const errs = [];
-const dom = new JSDOM(`<div id=st style="width:400px;height:600px"></div>`, { url: `http://localhost:${port}/`, runScripts: 'outside-only', pretendToBeVisual: true });
+const dom = new JSDOM(`<div class=dwrap><div class=dbar></div><div class=dscroll><div id=st style="width:400px;height:600px"></div></div></div>`, { url: `http://localhost:${port}/`, runScripts: 'outside-only', pretendToBeVisual: true });
 const w = dom.window;
-const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : k === 'canvas' ? undefined : (k in t ? t[k] : (() => ({ addColorStop() {} }))), set: (t, k, v) => (t[k] = v, true) });
+const ctx = new Proxy({}, { get: (t, k) => k === 'measureText' ? (s => ({ width: String(s).length * 10 })) : k === 'createImageData' ? ((a, b) => ({ data: new Uint8ClampedArray(a * b * 4) })) : k === 'canvas' ? undefined : (k in t ? t[k] : (() => ({ addColorStop() {} }))), set: (t, k, v) => (t[k] = v, true) });
 w.HTMLCanvasElement.prototype.getContext = () => ctx;
-w.Element.prototype.getBoundingClientRect = function () { return { left: 100, top: 50, width: 400, height: 600 }; };
+w.Element.prototype.getBoundingClientRect = function () { return /dwrap|dscroll/.test(this.className) ? { left: 0, top: 0, width: 1200, height: 800, right: 1200, bottom: 800 } : { left: 100, top: 50, width: 400, height: 600, right: 500, bottom: 650 }; };
 Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get: () => 400 }); Object.defineProperty(w.HTMLElement.prototype, 'clientHeight', { get: () => 600 });
 w.ResizeObserver = class { observe() {} disconnect() {} };
 w.Image = class { constructor() { this.width = this.naturalWidth = 64; this.height = this.naturalHeight = 64; } set src(v) { this._s = v; setTimeout(() => this.onload && this.onload(), 5); } get src() { return this._s; } };
@@ -76,5 +76,6 @@ if (pl && pl.n) {
 }
 S.show({ id: 'y', title: 'Mushishi', art: {}, seasons: 1 }, 1, {}); await sleep(2600);
 check(S._pile().n === 0, 'switching to a one-season show clears the pile');
+check(!!w.document.querySelector('.dwrap > canvas.t3d-shadow'), 'in the details panel the shadow is drawn on its own canvas under the text');
 check(errs.length === 0, 'model loads with no errors and no fallback' + (errs.length ? ': ' + errs.join(' | ') : ''));
 srv.close(); process.exit(bad ? 1 : 0);
