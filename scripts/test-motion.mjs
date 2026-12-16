@@ -18,5 +18,10 @@ for (const mode of ['side', 'upright']) {
   const firstBack = pts.find(p => p.z < -dims.ST * .05);
   check(firstBack.x >= dims.SW * .8, `${mode}: drops back only once ${(firstBack.x / dims.SW * 100).toFixed(0)}% of the way clear`);
   const e = pts[N]; check(Math.abs(e.z) > dims.ST, `${mode}: settles behind the sleeve`);
+  const sMin = Math.min(...pts.map(p => p.sx)), relMax = Math.max(...pts.map(p => p.x)), absMax = Math.max(...pts.map(p => p.x + p.sx));
+  check(sMin <= -dims.SW * .5 && Math.abs(pts[0].sx) < 1e-9 && Math.abs(pts[N].sx) < 1e-6, `${mode}: sleeve drifts left ${(-sMin / dims.SW).toFixed(2)} sleeve widths and comes back to rest`);
+  check(absMax <= relMax * .65, `${mode}: the cassette travels ${(absMax / relMax * 100).toFixed(0)}% as far on screen as it pulls away from the sleeve`);
+  const sv = pts.slice(1).map((p, i) => Math.abs(p.sx - pts[i].sx) * N), peakAt = pts.findIndex(p => p.sx === sMin) / N, gapAt = pts.findIndex(p => p.x === relMax) / N;
+  check(Math.abs(peakAt - gapAt) < .15, `${mode}: sleeve and cassette are furthest apart at the same moment (${peakAt.toFixed(2)} vs ${gapAt.toFixed(2)})`);
 }
 process.exit(bad ? 1 : 0);

@@ -52,7 +52,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --fly-ms:900ms;                /* the flight, from the shelf to the hard stop and settle */
   --fly-spins:2;                 /* full turns on the way (0 = no spin) */
   --fly-windup:160ms;            /* the little lift on the shelf before it launches */
-  --fly-handoff:160ms;           /* the stand-in fades into the real 3D tape */
+  --fly-handoff:520ms;           /* the flying stand-in and the real 3D tape cross-fade, so the light doesn't jump */
   --fly-reveal-delay:120ms;      /* pause after landing before the cassette slides out */
   --reveal-side:1000ms;
   --reveal-under:1900ms;

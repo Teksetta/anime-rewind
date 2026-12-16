@@ -5,7 +5,8 @@ import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
 import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier } from './tape3d.js';
 
-function webglOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+let glAny=null;  /* asked once: each probe opens a WebGL context, and browsers keep only a handful alive */
+function webglOK(){if(glAny===null){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glAny=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){glAny=false}}return glAny}
 
 export function start(CATALOG){
 const SAMPLE=/^sample/.test(CATALOG.source||'');
@@ -414,7 +415,8 @@ function flyForward(tile,t){
     await Promise.race([rested,wait(4000)]);if(dead)return;  /* the first click can land before the 3D tape has loaded */
     ctx.stage.classList.remove('landing');slv.style.visibility='';
     await new Promise(r=>requestAnimationFrame(()=>r()));
-    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',160),easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+    /* a real cross-fade: the 3D tape fades up (CSS) while the stand-in fades out over the same time and curve */
+    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',520),easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});
     ov.remove();doneFn()}
   return{landed,
     rest(i){if(i)info=i;restFn()},

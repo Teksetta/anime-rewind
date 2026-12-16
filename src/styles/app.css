@@ -328,6 +328,8 @@ a.studio:hover .sn span{color:var(--accent)}
 .flyer .op{top:1.5%;bottom:1.5%;left:100%;width:var(--d);transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#2a292f,#0b0b0d)}
 .flyer .tp{left:0;right:0;top:calc(var(--d) * -1);height:var(--d);transform-origin:50% 100%;transform:rotateX(90deg);background:#1a191d}
 .flyer .bt{left:0;right:0;top:100%;height:var(--d);transform-origin:50% 0;transform:rotateX(-90deg);background:#0c0b0e}
+.stage:not(.landing) .t3d{transition:opacity var(--fly-handoff,520ms) cubic-bezier(.4,0,.2,1)}
+.stage .t3d.cold{opacity:0}
 .stage.landing .t3d,.stage.landing .t3d-hit,.stage.landing .t3d-note,.stage.landing>.case{opacity:0;pointer-events:none}
 /* the landing effect clip (empty until config.landingFx names one) */
 .landing-fx-slot{position:fixed;z-index:61;pointer-events:none}
