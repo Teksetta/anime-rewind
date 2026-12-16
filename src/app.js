@@ -215,7 +215,7 @@ function renderQ(){const id=FIRST?'start':(A.fork?PATHS[A.fork]:['fork'])[qi],d=
   $('#qBack').onclick=()=>{qi=Math.max(0,qi-1);renderQ();anim()};
   if($('#qNext'))$('#qNext').onclick=next;
   if(d.type==='titles'){const inp=$('#acIn'),ul=$('#acList');inp.oninput=()=>{const s=inp.value.trim().toLowerCase();if(!s){ul.hidden=true;return}
-    const m=CAT.filter(t=>(t.title+' '+(t.titleJa||'')).toLowerCase().includes(s)).slice(0,6);ul.hidden=!m.length;
+    const m=CAT.filter(t=>hit([t.title,t.titleJa,...(t.alt||[])].join(' '),s)).slice(0,6);ul.hidden=!m.length;
     ul.innerHTML=m.map(t=>`<li><button data-id="${t.id}"><img src="${ART[t.id].url}" alt=""><span><b>${esc(t.title)}</b><br><small>${t.year}</small></span></button></li>`).join('');
     ul.querySelectorAll('button').forEach(b=>b.onclick=()=>{const cur=A[id]||[];if(!cur.includes(b.dataset.id)&&cur.length<d.max)A[id]=[...cur,b.dataset.id];renderQ();$('#acIn').focus()})}}
 }
@@ -252,12 +252,14 @@ function score(t,a){let s=0;const has=(arr,x)=>(arr||[]).includes(x);
 
 /* ---------- results (layer 2) ---------- */
 let LIST=[],showAll=false,F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),query='';
+/* search matches other titles and synonyms (alt) too, and ignores spaces and punctuation, so "dragonball" and "DBZ" find Dragon Ball */
+const squash=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),hit=(hay,q)=>{hay=(hay||'').toLowerCase();if(hay.includes(q))return true;const k=squash(q);return !!k&&squash(hay).includes(k)};
 function computeList(){const q=query.trim().toLowerCase();
   let rows=CAT.map(t=>({t,s:score(t,A)})).filter(r=>r.s>-50);
   if(F.services.length)rows=rows.filter(r=>r.t.watch.some(w=>F.services.includes(w.service)));
   if(F.audio!=='any')rows=rows.filter(r=>(r.t.audio||[]).includes(F.audio));
   if(F.hideSeen)rows=rows.filter(r=>!seen.includes(r.t.id));
-  if(q)rows=rows.filter(r=>[r.t.title,r.t.titleJa,...r.t.genres,...r.t.tags,...r.t.mood.map(m=>MOODS[m])].join(' ').toLowerCase().includes(q));
+  if(q)rows=rows.filter(r=>hit([r.t.title,r.t.titleJa,...(r.t.alt||[]),...r.t.genres,...r.t.tags,...r.t.mood.map(m=>MOODS[m])].join(' '),q));
   rows.sort((x,y)=>y.s-x.s||y.t.year-x.t.year);
   const answered=Object.keys(A).length>1;
   LIST.total=rows.length;
@@ -571,8 +573,11 @@ function openDetail(list,i,fromImg,flyFrom){
   /* cast row: clip with the last card peeking, and only offer "Show all" when something is hidden */
   L.fit=()=>L.rows.forEach(r=>{const w=r.querySelector('.castwrap'),c=r.querySelector('.cast'),b=r.querySelector('[data-x=cast]');if(!c||!b||c.classList.contains('open'))return;
     const over=c.scrollWidth>w.clientWidth+1;b.hidden=!over;w.classList.toggle('over',over)});
+  /* every step lands the hero (or its trailer) just under the header divider, so the details start right below it (Eli, Dec 16) */
+  L.heroY=k=>{const h=L.rows[k].querySelector('.hero')||L.rows[k],y=h.getBoundingClientRect().top-L.scroll.getBoundingClientRect().top+L.scroll.scrollTop;
+    return Math.max(0,Math.round(y-(innerWidth<=760&&k?128:0)-(CONFIG.heroGap??12)))};
   L.go=(k,o={})=>{k=Math.max(0,Math.min(list.length-1,k));const dir=k>=L.active?1:-1;L.active=L.pending=k;L.lock=true;clearTimeout(L.lt);
-    L.scroll.scrollTo({top:L.rows[k].offsetTop-(innerWidth<=760&&k?128:0)-8,behavior:o.instant||!MOTION?'auto':'smooth'});
+    L.scroll.scrollTo({top:L.heroY(k),behavior:o.instant||!MOTION?'auto':'smooth'});
     L.lt=setTimeout(()=>L.lock=false,o.instant?60:700);L.activate(k,dir,{instant:o.instant})};
   L.step=d=>{const now=performance.now(),mash=now-L.last<CONFIG.mashMs;L.last=now;L.pending=Math.max(0,Math.min(list.length-1,(mash?L.pending:L.active)+d));
     if(mash){L.setUI(L.pending);clearTimeout(L.mt);L.mt=setTimeout(()=>L.go(L.pending,{instant:true}),140)}else L.go(L.pending)};
@@ -591,7 +596,7 @@ function openDetail(list,i,fromImg,flyFrom){
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
-  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
+  requestAnimationFrame(()=>{L.scroll.scrollTop=L.heroY(i);L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
   if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll'),scrim=el.querySelector('.scrim');
     /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end).
        With a fly-forward the page waits hidden and fades in over the flight itself (the flight calls L.fadeIn when the tape lifts

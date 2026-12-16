@@ -168,8 +168,8 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .cas .art b{position:absolute;left:0;right:0;bottom:0;padding:3cqw 5% 1.4cqw;font:800 2.8cqw/1.05 var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(#0000,#000c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pin .ptitle{font-weight:700;text-align:center;font-size:15px;color:var(--muted);min-height:24px}
 .pin .tip{font-size:13px;color:var(--muted);text-align:center}
-.rows{padding:10px clamp(16px,3vw,36px) 40vh}
-.row{padding:28px 0 calc(var(--row-space,160px) / 2);border-bottom:1px solid var(--line)}
+.rows{padding:12px clamp(16px,3vw,36px) 40vh}
+.row{padding:0 0 calc(var(--row-space,160px) / 2)}
 /* breathing room between one show's buttons and the next show: the divider sits halfway */
 .row+.row{padding-top:calc(var(--row-space,160px) / 2)}
 @media (max-width:760px){.row{padding-bottom:calc(min(var(--row-space,160px),104px) / 2)}.row+.row{padding-top:calc(min(var(--row-space,160px),104px) / 2)}}
