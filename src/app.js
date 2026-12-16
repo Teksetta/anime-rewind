@@ -555,7 +555,10 @@ function openDetail(list,i,fromImg,flyFrom){
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
   requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap')});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
-  if(MOTION){gsap.from(el.querySelector('.dwrap'),{opacity:0,y:F?0:30,duration:.4,ease:'power2.out'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.5})}
+  if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll');
+    /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end) */
+    gsap.fromTo(dw,{'--dw-a':0,'--dw-blur':'0px'},{'--dw-a':1,'--dw-blur':'6px',duration:.8,ease:'power2.out',clearProps:'--dw-a,--dw-blur'});
+    gsap.from(inner,{opacity:0,y:F?0:30,duration:.45,ease:'power2.out',clearProps:'opacity,transform'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.6})}
   el.querySelector('[data-close]').focus({preventScroll:true});
 }
 function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur=gentle?.7:.35;
@@ -612,6 +615,43 @@ function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;l
     .add(glide,'+='+Math.max(.1,S('--intro-flicker',1200)-.8));
 })}
 
+/* ---------- tuning panel: dev and preview builds only (never in the live site) ----------
+   Cassette rest position after it lands (X right, Y up, in sleeve widths and heights), the 3D tape's fade timing, and
+   switches that turn off one part of the details page at a time, to find what makes the light jump. */
+const TUNE=(()=>{try{const e=import.meta.env;return !!(e&&(e.DEV||e.VITE_TUNING==='1'))}catch(e){return false}})();
+function tunePanel(){
+  const root=document.documentElement.style,num=(k,d)=>{const v=parseFloat(cssv(k));return isNaN(v)?d:v};
+  const S=[['--cas-rest-x','Cassette X (right)',-.5,2,.01,.63],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09],
+    ['--fly-fade-start','3D fade starts (ms after click)',0,1500,10,700],['--fly-fade','3D fade length (ms)',100,3000,10,1000]];
+  const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
+  const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));
+  let saved={};try{saved=JSON.parse(localStorage.getItem('ar-tune')||'{}')||{}}catch(e){}
+  const val=k=>saved[k]!=null?saved[k]:theme[k];
+  const apply=()=>{S.forEach(([k])=>{if(saved[k]!=null)root.setProperty(k,k.startsWith('--fly')?saved[k]+'ms':String(saved[k]));else root.removeProperty(k)});
+    C.forEach(([c])=>document.body.classList.toggle(c,!!saved[c]));dispatchEvent(new Event('ar-tune'))};
+  const btn=document.createElement('button');btn.className='tune-btn';btn.type='button';btn.textContent='Tune';btn.setAttribute('aria-expanded','false');
+  const box=document.createElement('div');box.className='tune';box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-label','Tuning');
+  box.innerHTML=`<p class="th">Tuning <small>preview only</small></p><p class="ts">Cassette after it lands</p>`+
+    S.slice(0,2).map(([k,l,lo,hi,st])=>`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')+
+    `<p class="ts">3D tape fade</p>`+S.slice(2).map(([k,l,lo,hi,st])=>`<label><span>${l}<b data-v="${k}"></b></span><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('')+
+    `<p class="ts">Details page: untick to turn off</p>`+C.map(([c,l])=>`<label class="tc"><input type="checkbox" data-c="${c}"> ${l}</label>`).join('')+
+    `<div class="tb"><button type="button" data-a="copy">Copy values</button><button type="button" data-a="reset">Reset</button></div><textarea hidden readonly></textarea>`;
+  const sync=()=>{box.querySelectorAll('input[data-k]').forEach(i=>{const k=i.dataset.k;i.value=val(k);box.querySelector(`b[data-v="${k}"]`).textContent=(+val(k)).toFixed(i.step<1?2:0)});
+    box.querySelectorAll('input[data-c]').forEach(i=>i.checked=!saved[i.dataset.c])};
+  const store_=()=>{try{localStorage.setItem('ar-tune',JSON.stringify(saved))}catch(_){}};
+  box.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;saved[k]=+e.target.value;store_();apply();sync()});
+  box.addEventListener('change',e=>{const c=e.target.dataset.c;if(!c)return;if(e.target.checked)delete saved[c];else saved[c]=1;store_();apply()});
+  const lines=()=>S.map(([k,,,,st])=>`  ${k}: ${(+val(k)).toFixed(st<1?2:0)}${k.startsWith('--fly')?'ms':''};`).join('\n')+
+    C.filter(([c])=>saved[c]).map(([,l])=>`\n  /* off while testing: ${l} */`).join('');
+  box.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+    if(a==='reset'){saved={};store_();apply();sync();return}
+    const txt=lines(),ta=box.querySelector('textarea'),b=e.target;
+    try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(_){ta.hidden=false;ta.value=txt;ta.select();b.textContent='Select and copy below'}
+    setTimeout(()=>{b.textContent='Copy values'},1800)});
+  const toggle=on=>{box.hidden=!on;btn.setAttribute('aria-expanded',String(on));if(on)sync()};
+  btn.onclick=()=>toggle(box.hidden);
+  document.body.append(btn,box);apply();sync()}
+
 /* ---------- boot ---------- */
 async function boot(){
   await Promise.race([Promise.all([document.fonts.load('800 40px Archivo'),document.fonts.load('20px VT323'),document.fonts.load('40px Monoton')]),wait(2500)]).catch(()=>{});
@@ -619,6 +659,7 @@ async function boot(){
   setLights(store.get('lights',false));
   if(store.get('answers'))showWelcome();else startQuiz(!store.get('visited'));
   intro();
+  if(TUNE)tunePanel();
   if(use3dTape())setTimeout(()=>preloadTape3D(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve).catch(()=>{}),1500);
 }
 

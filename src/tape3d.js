@@ -100,11 +100,14 @@ const smooth = (a, b, u) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a
    The path is the cassette's place relative to the sleeve. The sleeve meanwhile drifts left (sx, up to s sleeve widths)
    and comes back, so the two pull apart: the cassette's own travel across the screen is about half the gap between them.
    Sizes: SW, SH, ST = sleeve width, height, thickness. */
-export function cassettePath(mode, { SW, SH, ST }) {
+export function cassettePath(mode, { SW, SH, ST }, rest = {}) {
   const D = ST * 1.85;
-  return mode === 'upright'
+  const c = mode === 'upright'
     ? { P: [[0, 0], [SW * 2.35, SH * .02], [SW * 2.1, SH * .28], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97], s: SW * .95 }
     : { P: [[0, 0], [SW * 2.4, SH * .015], [SW * 2.0, SH * .12], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1], s: SW * .85 };
+  /* where it settles can be moved (--cas-rest-x / -y, in sleeve widths and heights); the curve's middle stays as drawn */
+  if (rest.x != null || rest.y != null) c.P = [c.P[0], c.P[1], c.P[2], [rest.x != null ? SW * rest.x : c.P[3][0], rest.y != null ? SH * rest.y : c.P[3][1]]];
+  return c;
 }
 export function pathAt(c, u) {
   const v = 1 - u, B = i => v * v * v * c.P[0][i] + 3 * v * v * u * c.P[1][i] + 3 * v * u * u * c.P[2][i] + u * u * u * c.P[3][i];
@@ -176,7 +179,11 @@ export function tape3DStage(stage, opts) {
   let px = 0, py = 0, vh = .5, mode = 'side', last = 0;
   const motion = opts.motion !== false;
 
-  const pathFor = m => cassettePath(m, M);
+  const restAt = () => { const n = k => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? null : v; }; return { x: n('--cas-rest-x'), y: n('--cas-rest-y') }; };
+  const pathFor = m => cassettePath(m, M, restAt());
+  /* the tuning panel moved the cassette's rest spot: refit and, if it's out and still, put it there */
+  const onTune = () => { if (!M) return; fit(); if (out && !anims.length) pose(pathAt(pathFor(mode), 1)); };
+  addEventListener('ar-tune', onTune);
   let sMax = Infinity;   /* how far left the sleeve may drift before it would leave the canvas (set in fit) */
   function pose(p) {
     const sx = Math.max(p.sx || 0, -sMax); if (M.sg) M.sg.position.x = sx;
@@ -440,6 +447,7 @@ export function tape3DStage(stage, opts) {
     if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     blobTex.dispose(); [shSleeve, shTape].forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+    removeEventListener('ar-tune', onTune);
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); hit.remove(); note.remove(); stage.style.removeProperty('--t3d-ext');
   }
   return {

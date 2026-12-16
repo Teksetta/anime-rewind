@@ -24,4 +24,6 @@ for (const mode of ['side', 'upright']) {
   const sv = pts.slice(1).map((p, i) => Math.abs(p.sx - pts[i].sx) * N), peakAt = pts.findIndex(p => p.sx === sMin) / N, gapAt = pts.findIndex(p => p.x === relMax) / N;
   check(Math.abs(peakAt - gapAt) < .15, `${mode}: sleeve and cassette are furthest apart at the same moment (${peakAt.toFixed(2)} vs ${gapAt.toFixed(2)})`);
 }
+{ const a = cassettePath('side', dims), b = cassettePath('side', dims, { x: 1, y: -.1 }), e = pathAt(b, 1), m0 = pathAt(a, .4), m1 = pathAt(b, .4);
+  check(Math.abs(e.x - dims.SW) < 1e-9 && Math.abs(e.y + dims.SH * .1) < 1e-9 && a.P[1][0] === b.P[1][0], 'the cassette\'s rest spot can be moved (X and Y) without redrawing the curve'); }
 process.exit(bad ? 1 : 0);
