@@ -415,13 +415,21 @@ function flyForward(tile,t){
     await Promise.race([rested,wait(4000)]);if(dead)return;  /* the first click can land before the 3D tape has loaded */
     ctx.stage.classList.remove('landing');slv.style.visibility='';
     await new Promise(r=>requestAnimationFrame(()=>r()));
-    /* a real cross-fade: the 3D tape fades up (CSS) while the stand-in fades out over the same time and curve */
-    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',520),easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).finished.catch(()=>{});
+    /* the stand-in fades out from the landing until the 3D tape's long fade-in (started just after the click) is done */
+    const left=Math.max(ms('--fly-handoff',400),fadeEnd-performance.now());
+    await ov.animate([{opacity:1},{opacity:0}],{duration:left,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished.catch(()=>{});
+    if(fade3d)try{fade3d.cancel()}catch(e){}
     ov.remove();doneFn()}
+  /* the real 3D tape fades in slowly from a beat after the click, so its light comes up across the flight instead of
+     switching on at the landing. The curve keeps it faint while the stand-in is far off and lets it build as it arrives. */
+  let fade3d=null,fadeEnd=0;
+  function fadeIn3D(){const cv=ctx&&ctx.stage.querySelector('canvas.t3d');const start=ms('--fly-fade-start',180),dur=ms('--fly-fade',1600);
+    fadeEnd=performance.now()+start+dur;if(!cv||!cv.animate)return;
+    fade3d=cv.animate([{opacity:0},{opacity:1}],{duration:dur,delay:start,easing:'cubic-bezier(.55,0,.7,.5)',fill:'both'})}
   return{landed,
     rest(i){if(i)info=i;restFn()},
-    attach(c){ctx=c;c.stage.classList.add('landing');go()},
-    abort(){if(dead)return;dead=true;cancelAnimationFrame(raf);ov.remove();slv.style.visibility='';if(ctx)ctx.stage.classList.remove('landing');restFn();doneFn()}}}
+    attach(c){ctx=c;c.stage.classList.add('landing');fadeIn3D();go()},
+    abort(){if(dead)return;dead=true;cancelAnimationFrame(raf);if(fade3d)try{fade3d.cancel()}catch(e){}ov.remove();slv.style.visibility='';if(ctx)ctx.stage.classList.remove('landing');restFn();doneFn()}}}
 /* Landing effect hook: a short transparent clip (smoke burst, electric discharge, flame) plays over the tape the moment it lands.
    Nothing plays until CONFIG.landingFx lists a clip (files in public/fx/). Each clip comes in two files so the see-through
    background works everywhere: WebM VP9 with alpha (Chrome, Firefox, Edge) and HEVC with alpha (Safari). A browser that
