@@ -1,22 +1,71 @@
-# Manual check: pull fresh titles, run the tests, build. It does not publish anything.
-# Netlify publishes the site on every push (see netlify.toml and DEPLOY-NETLIFY.md).
-# Run it from the repository's Actions tab. Optional: a repository secret named TMDB_API_KEY.
-name: Check a fresh catalog
+# Weekly catalog refresh: pulls fresh titles and covers from AniList, studio logos from Wikidata,
+# and where-to-watch from TMDB / JustWatch, then commits the new data to the `preview` branch.
+# It only commits when the data actually changed (the timestamp alone doesn't count).
+#
+# Runs every Monday, and on demand from the Actions tab (Run workflow).
+# Optional repository secret: TMDB_API_KEY. Without it, shows, covers and studio logos still come in,
+# and where-to-watch falls back to AniList's streaming links (not region specific).
+#
+# GitHub only runs schedules and the Run workflow button from the default branch (main),
+# so this file has to be on main to fire. It always checks out and pushes to `preview`, never main.
+name: Weekly catalog refresh
 on:
+  schedule:
+    - cron: '0 11 * * 1'   # Mondays 11:00 UTC (6 or 7 AM in Boston)
   workflow_dispatch: {}
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: catalog-refresh
+  cancel-in-progress: false
 jobs:
-  check:
+  refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: preview
+          fetch-depth: 0
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm }
+        with:
+          node-version: 20
+          cache: npm
       - run: npm ci
+
+      - name: Keep the current catalog to compare against
+        run: |
+          if [ -f public/data/catalog.json ]; then cp public/data/catalog.json "$RUNNER_TEMP/old-catalog.json"; fi
+
       - name: Pull the catalog
         run: npm run data
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-      - run: npm test
-      - run: npm run build
+
+      - name: Ignore a run where only the timestamp changed
+        run: |
+          [ -f "$RUNNER_TEMP/old-catalog.json" ] || exit 0
+          node -e '
+            const fs = require("fs");
+            const strip = p => { const c = JSON.parse(fs.readFileSync(p, "utf8")); delete c.generatedAt; return JSON.stringify(c); };
+            if (strip(process.argv[1]) === strip(process.argv[2])) {
+              fs.copyFileSync(process.argv[1], process.argv[2]);
+              console.log("Titles unchanged since last run.");
+            }
+          ' "$RUNNER_TEMP/old-catalog.json" public/data/catalog.json
+
+      - name: Make sure the site still builds with the new data
+        run: npm run build
+
+      - name: Commit the new data to preview
+        run: |
+          git add -A public/data scripts/cache
+          if git diff --cached --quiet; then
+            echo "Nothing changed, so nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Weekly catalog refresh"
+          git pull --rebase origin preview
+          git push origin HEAD:preview
