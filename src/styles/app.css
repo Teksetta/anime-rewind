@@ -31,7 +31,7 @@ main{position:relative;z-index:2;flex:1;min-height:0}
 #quiz>div{width:min(880px,100%);max-height:100%;display:flex;flex-direction:column}
 .card{width:min(640px,100%);max-height:100%;overflow:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,36px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .counter{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.lcd{font:30px/1 var(--font-lcd);color:var(--accent);background:#0a0a0c;border-radius:6px;padding:4px 10px 2px;letter-spacing:.04em;white-space:nowrap}
+.lcd{font:30px/1 var(--font-lcd);color:var(--vcr);background:#0a0a0c;border-radius:6px;padding:4px 10px 2px;letter-spacing:.04em;white-space:nowrap}
 body.lights-on .lcd{background:#24221f}
 .lcd small{font-size:22px;color:#7a7488}
 .reels{width:120px;height:44px;flex:none}
@@ -40,7 +40,7 @@ body.lights-on .lcd{background:#24221f}
 .reels .spin{transform-box:fill-box;transform-origin:center}
 .reels.go .spin{animation:spin .6s linear}
 @keyframes spin{to{transform:rotate(360deg)}}
-.counter .lbl{font-size:14px;color:var(--muted)}
+.counter .lbl{font-family:var(--font-label);font-weight:700;font-size:14px;color:var(--muted)}
 .q{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 .hint{color:var(--muted);margin:0 0 18px;font-size:15px}
 .opts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
@@ -51,7 +51,7 @@ body.lights-on .lcd{background:#24221f}
 .opt>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;background:var(--label-paper);border-top:5px solid var(--label-red);border-radius:3px;padding:10px 12px 11px}
 .opt b{display:block;font-weight:800;font-size:clamp(17px,1.7vw,21px);line-height:1.15;letter-spacing:-.01em}
 .opt span{display:block;font-size:14px;color:#5f594f;margin-top:2px}
-.opt kbd{align-self:flex-start;font:20px/1 var(--font-lcd);padding:3px 8px 1px;border-radius:4px;background:#050506;color:var(--accent)}
+.opt kbd{align-self:flex-start;font:20px/1 var(--font-lcd);padding:3px 8px 1px;border-radius:4px;background:#050506;color:var(--vcr)}
 .opt[aria-pressed=true]>div{box-shadow:0 0 0 3px var(--accent)}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .slot{min-height:58px;border:0;border-radius:8px;padding:8px;background:linear-gradient(180deg,#26252a,var(--tape-plastic));box-shadow:0 4px 0 #050506,inset 0 1px 0 #ffffff1c;transition:transform .12s,box-shadow .12s}
@@ -76,7 +76,7 @@ body.lights-on .lcd{background:#24221f}
 .ac li button:hover,.ac li button:focus-visible{background:var(--chip)}
 .ac li img{width:30px;height:54px;border-radius:3px;object-fit:cover}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
-.btn{height:46px;padding:0 20px;border-radius:23px;border:1px solid var(--line);background:var(--chip);font-weight:700}
+.btn{height:46px;padding:0 20px;border-radius:23px;border:1px solid var(--line);background:var(--chip);font-family:var(--font-label);font-weight:700}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn:disabled{opacity:.45;cursor:default}
 .link{background:none;border:0;padding:8px 0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:15px}
@@ -89,7 +89,7 @@ body.lights-on .lcd{background:#24221f}
 .rgrid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
 .rail{position:sticky;top:4px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:16px;max-height:calc(100svh - 96px);overflow:auto}
 .rail summary{display:none}
-.rail h3{font-size:14px;margin:16px 0 8px;font-weight:700}
+.rail h3{font-family:var(--font-label);font-size:14px;margin:16px 0 8px;font-weight:700}
 .rail h3:first-of-type{margin-top:0}
 .rail select,.rail input[type=text]{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--solid);padding:0 10px;font-size:16px;margin-bottom:8px}
 .rail label.ck{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}
@@ -98,7 +98,7 @@ body.lights-on .lcd{background:#24221f}
 .chip{border:1px solid var(--line);background:var(--chip);border-radius:16px;padding:5px 11px;font-size:13px;min-height:32px}
 .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{flex:1;border:0;background:none;height:38px;font-size:14px}
+.seg button{flex:1;border:0;background:none;height:38px;font-size:14px;font-family:var(--font-label);font-weight:700}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .tapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 22px}
 .tape{position:relative;border:0;background:none;padding:0;text-align:left}
@@ -114,7 +114,7 @@ body.lights-on .lcd{background:#24221f}
 .tape:hover .peek,.tape:focus-visible .peek{transform:translateX(var(--hover-peek)) translateZ(-2px)}
 .tape:hover img,.tape:focus-visible img{box-shadow:9px 10px 0 rgba(0,0,0,.32),0 22px 34px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.tape .slv,.tape .peek{transition:none}}
-.tape .seen{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;border-radius:10px;padding:2px 8px}
+.tape .seen{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-family:var(--font-label);font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px}
 .tape .nm{display:block;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}
 .tape .yr{display:block;font-size:13px;color:var(--muted)}
 .empty{padding:40px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted)}
@@ -127,7 +127,7 @@ body.lights-on .lcd{background:#24221f}
    comes up smoothly instead of switching on when the fade ends */
 .dwrap{position:absolute;inset:max(12px,2vh) max(12px,3vw);background:color-mix(in srgb,var(--solid) calc(var(--dw-a,1) * 90%),transparent);backdrop-filter:blur(var(--dw-blur,6px));-webkit-backdrop-filter:blur(var(--dw-blur,6px));isolation:isolate;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 40px 120px rgba(0,0,0,.5)}
 .dbar{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
-.dbar .ct{font:24px var(--font-lcd);color:var(--accent);margin-right:auto;white-space:nowrap}
+.dbar .ct{font:24px var(--font-lcd);color:var(--vcr);margin-right:auto;white-space:nowrap}
 .dscroll{z-index:1;position:relative;flex:1;overflow:auto;overscroll-behavior:contain}
 .dgrid{display:grid;grid-template-columns:var(--detail-cols);max-width:var(--detail-max);margin:0 auto}
 .pin{position:sticky;top:0;height:calc(100svh - max(24px,4vh) - 66px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px clamp(10px,1.6vw,24px)}
@@ -213,7 +213,7 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .prov b{flex:1}
 .prov span{font-size:13px;color:var(--muted)}
 .where.flash{animation:flash 1.2s}
-@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--accent);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--vcr);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .acts .btn{height:42px;font-size:14px}
 .acts .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -263,20 +263,85 @@ body.intro .top{background:transparent;border-bottom-color:transparent}
 body.intro-in .top{transition:background-color var(--intro-page-in) ease,border-color var(--intro-page-in) ease}
 body.sign-hold #home{visibility:hidden}
 body.intro-in .top>*:not(#home),body.intro-in main,body.intro-in #wall{transition:opacity var(--intro-page-in) ease}
-/* ---------- top right icons animate between states ---------- */
-.ib{padding:0;width:44px}
-.ib svg{width:22px;height:22px;overflow:visible}
-.ib path{stroke-linecap:round;stroke-linejoin:round}
-#soundBtn .w1,#soundBtn .w2{stroke-dasharray:14;stroke-dashoffset:14;transition:stroke-dashoffset .35s ease}
-#soundBtn .w2{transition-delay:.08s}
-#soundBtn .mx{transform-origin:18.5px 12px;transition:opacity .22s,transform .3s cubic-bezier(.3,1.6,.5,1)}
-#soundBtn[aria-pressed=true] .w1,#soundBtn[aria-pressed=true] .w2{stroke-dashoffset:0}
-#soundBtn[aria-pressed=true] .mx{opacity:0;transform:scale(.3) rotate(45deg)}
-#lightsBtn .rays{opacity:0;transform:scale(.55);transform-origin:12px 11px;transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.5,1)}
-#lightsBtn .bulb{fill:currentColor;fill-opacity:0;transition:fill-opacity .4s}
-#lightsBtn[aria-pressed=true] .rays{opacity:1;transform:none}
-#lightsBtn[aria-pressed=true] .bulb{fill-opacity:.3}
-.ib.pop svg{animation:pop .35s ease}
+/* ---------- top right: light and sound rocker switches (ported from switches/, Eli's tuned values in theme.css --sw-*) ---------- */
+/* ---------- THE SWITCHES (no back plate) ---------- */
+/* 1em = rocker height / 1.7, so the bezel is exactly --sw-h tall. Labels hang above it and take no layout room,
+   so the group lines up with the search field like any 44px control. */
+/* 1em = rocker height / 1.7, so the bezel is exactly --sw-h tall */
+.switches{font-size:calc(var(--sw-h) / 1.7);position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:.45em;flex:none}
+.switches .col{position:relative;z-index:1;display:flex}
+/* the app's old top-bar icons, printed dead centre in each rocker. They tip with the rocker.
+   Off: a faint unlit legend in the smoky plastic. On: the backlight shines through it, brighter than the plastic around it. */
+.rk .ico{position:absolute;left:50%;top:50%;width:calc(var(--sw-icon) * 1em);height:calc(var(--sw-icon) * 1em);margin:calc(var(--sw-icon) * -.5em) 0 0 calc(var(--sw-icon) * -.5em);
+  color:var(--ico-off);transition:color var(--sw-warm) ease-out,filter var(--sw-warm) ease-out}
+.rk .ico svg{display:block;width:100%;height:100%;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rk[aria-pressed=true] .ico{color:color-mix(in srgb,var(--sw-color) 30%,#fff);
+  filter:drop-shadow(0 0 calc(.06em * var(--sw-lit) * var(--room-glow)) color-mix(in srgb,var(--sw-color) 70%,#fff))}
+/* same state animations as the app's old buttons */
+.rk .ico .w1,.rk .ico .w2{stroke-dasharray:14;stroke-dashoffset:14;transition:stroke-dashoffset .35s ease}
+.rk .ico .w2{transition-delay:.08s}
+.rk .ico .mx{transform-origin:18.5px 12px;transition:opacity .22s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.rk[aria-pressed=true] .ico .w1,.rk[aria-pressed=true] .ico .w2{stroke-dashoffset:0}
+.rk[aria-pressed=true] .ico .mx{opacity:0;transform:scale(.3) rotate(45deg)}
+.rk .ico .rays{opacity:0;transform:scale(.55);transform-origin:12px 11px;transition:opacity .3s,transform .4s cubic-bezier(.3,1.6,.5,1)}
+.rk .ico .bl{fill:currentColor;fill-opacity:0;transition:fill-opacity .4s}
+.rk[aria-pressed=true] .ico .rays{opacity:1;transform:none}
+.rk[aria-pressed=true] .ico .bl{fill-opacity:.3}
+.sw{appearance:none;border:0;padding:0;background:none;cursor:pointer;position:relative;display:block;-webkit-tap-highlight-color:transparent}
+/* bigger hit area than the drawn switch */
+.sw::after{content:"";position:absolute;inset:-.9em -.4em}
+/* light falling on the bar around a lit bezel: soft and close, not a halo */
+.sw::before{content:"";position:absolute;inset:-.45em -.55em;border-radius:.6em;pointer-events:none;z-index:-1;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--sw-color) 70%,transparent),transparent);
+  opacity:0;transition:opacity var(--sw-warm) ease-out}
+.sw[aria-pressed=true]::before{opacity:calc(var(--sw-spill) * var(--room-glow))}
+
+/* ---------- ROCKER: sideways, clear plastic, backlit when on ---------- */
+.rk .bez{display:block;width:2.75em;height:1.7em;padding:.2em;border-radius:.16em;background:var(--bezel);perspective:5em;
+  box-shadow:inset 0 .06em 0 rgba(255,255,255,.16),inset 0 -.08em .1em rgba(0,0,0,.8),0 0 0 .06em rgba(0,0,0,.4),0 .06em 0 rgba(255,255,255,.12)}
+.rk .pad{display:block;width:100%;height:100%;border-radius:.07em;position:relative;overflow:hidden;transform-style:preserve-3d;
+  transform:rotateY(var(--sw-rock-tilt));transition:transform var(--sw-ms) cubic-bezier(.3,var(--sw-snap),.5,1);
+  /* off: dark smoky clear plastic with a hint of its colour */
+  background:color-mix(in srgb,var(--sw-color) 12%,rgb(22 20 28 / calc(.35 + var(--sw-smoke) * .65)))}
+/* the backlight: its own layer so it can fade in like a lamp warming up */
+.rk .lamp{position:absolute;inset:0;opacity:0;transition:opacity var(--sw-warm) ease-out;
+  background:radial-gradient(ellipse calc(60% + var(--sw-frost) * 60%) calc(70% + var(--sw-frost) * 60%) at 50% 50%,
+      color-mix(in srgb,var(--sw-color) calc(100% - 22% * var(--sw-lit)),#fff) 0%,
+      var(--sw-color) 55%,
+      color-mix(in srgb,var(--sw-color) calc(92% - 30% * (1 - var(--sw-frost))),#000) 100%);
+  filter:brightness(calc(.55 + .45 * var(--sw-lit) * var(--room-glow)))}
+/* the bulb's shadow, seen through clear plastic when off; frosting hides it when lit */
+.rk .bulb{position:absolute;left:30%;right:30%;top:34%;bottom:34%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.12),transparent);transition:opacity var(--sw-warm)}
+/* plastic edges and a gloss line */
+.rk .pad::before,.rk .pad::after{content:"";position:absolute;top:0;bottom:0;width:50%;pointer-events:none}
+.rk .pad::before{left:0;background:linear-gradient(90deg,rgba(255,255,255,.26),rgba(255,255,255,0) 70%)}
+.rk .pad::after{right:0;background:linear-gradient(270deg,rgba(0,0,0,.42),rgba(0,0,0,.04))}
+.rk .seam{position:absolute;left:50%;top:0;bottom:0;width:.05em;margin-left:-.025em;background:rgba(0,0,0,.35)}
+.rk .gloss{position:absolute;left:6%;right:6%;top:8%;height:.1em;border-radius:.1em;background:rgba(255,255,255,.22)}
+/* on: rocks right and lights up */
+.rk[aria-pressed=true] .pad{transform:rotateY(calc(var(--sw-rock-tilt) * -1));box-shadow:0 0 calc(.18em * var(--sw-lit) * var(--room-glow)) color-mix(in srgb,var(--sw-color) 60%,transparent)}
+.rk[aria-pressed=true] .lamp{opacity:1}
+.rk[aria-pressed=true] .bulb{opacity:calc(1 - var(--sw-frost))}
+.rk[aria-pressed=true] .pad::before{background:linear-gradient(90deg,rgba(0,0,0,.26),rgba(0,0,0,0) 70%)}
+.rk[aria-pressed=true] .pad::after{background:linear-gradient(270deg,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)}
+/* light from the rocker on the inner edge of the black bezel */
+.rk[aria-pressed=true] .bez{box-shadow:inset 0 0 calc(.22em * var(--room-glow)) color-mix(in srgb,var(--sw-color) 55%,transparent),inset 0 .06em 0 rgba(255,255,255,.16),0 0 0 .06em rgba(0,0,0,.4),0 .06em 0 rgba(255,255,255,.12)}
+
+/* ---------- up close ---------- */
+.big{display:flex;flex-wrap:wrap;gap:28px 48px;align-items:flex-end;justify-content:center;padding:44px 24px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.big .switches{font-size:calc(var(--sw-h) * 3 / 1.7)}
+@media(max-width:600px){.big .switches{font-size:calc(var(--sw-h) * 2 / 1.7)}}
+.state{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 0;font:22px/1 VT323,monospace;color:var(--accent)}
+
+/* ---------- Tune panel ---------- */
+#tuneBtn{position:fixed;right:16px;bottom:16px;z-index:20;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--solid);font-weight:700;cursor:pointer}
+#tune{position:fixed;right:16px;bottom:70px;z-index:20;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 100px);overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px}
+#tune[hidden]{display:none}
+#tune h3{margin:0 0 8px;font-size:15px}
+#tune label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin:0 0 8px}
+#tune input[type=range]{grid-column:1/-1;width:100%}
+#tune output{font:18px/1 VT323,monospace;color:var(--accent)}
+@media(max-width:760px){.top .switches{margin-left:auto}}
 @keyframes pop{40%{transform:scale(.82)}100%{transform:none}}
 /* ---------- first visit: point at the search bar ---------- */
 body.point-search .search::after{content:"Or search here";position:absolute;left:24px;top:calc(100% + 12px);padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:700;white-space:nowrap;animation:nudge 1.4s ease-in-out infinite;pointer-events:none}

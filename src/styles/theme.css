@@ -9,9 +9,25 @@
    TYPE Monoton for the sign, Archivo for everything, VT323 for the VCR counter
    LAYOUT wall full bleed behind; centred question card; filter rail + tape grid; two-column detail strip that stacks on phones */
 :root{--push:.92;--blur:7px}
-body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35,.86);--solid:#1a1823;--line:#302c3d;--accent:#ff6b3d;--accent-ink:#1a0d08;--neon:#ff4fb8;--bar:#09080d;--chip:#262333;color-scheme:dark}
-body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#d9501a;--accent-ink:#fff;--neon:#c7bfb2;--bar:#e3ddd2;--chip:#e3ddd2;color-scheme:light}
-:root{--font-body:Archivo,system-ui,sans-serif;--font-sign:Monoton,Archivo,sans-serif;--font-lcd:VT323,monospace;--radius-card:20px;--radius-pill:22px}
+body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35,.86);--solid:#1a1823;--line:#302c3d;--accent:#ff2ae6;--accent-ink:#1a0418;--bezel:#09080c;--room-glow:1;--ico-off:rgba(255,255,255,.16);--neon:#ff4fb8;--bar:#09080d;--chip:#262333;color-scheme:dark}
+body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#b5129f;--accent-ink:#fff;--bezel:#121015;--room-glow:.6;--ico-off:rgba(0,0,0,.38);--neon:#c7bfb2;--bar:#e3ddd2;--chip:#e3ddd2;color-scheme:light}
+:root{
+  /* Brand board, Dec 16. Accent = neon pink is ON TRIAL (was off #ff6b3d/#1a0d08, on #d9501a/#fff).
+     VCR readout = the REWIND tube cyan. Labels = League Spartan 700. */
+  /* Rocker switches (Eli's tuned values, switches/PORT-NOTES.md) */
+  --sw-color:#ff4fb8;    /* backlight colour for both rockers (trial: the sign's pink) */
+  --sw-h:44px;           /* rocker height = search field height */
+  --sw-lit:1.6;          /* how bright a rocker is when on */
+  --sw-frost:0;          /* 0 = clear, 1 = milky */
+  --sw-spill:1.2;        /* light falling on the bar around a lit rocker */
+  --sw-warm:90ms;        /* lamp warm-up */
+  --sw-smoke:0;          /* how dark the plastic is when off */
+  --sw-icon:.85;         /* icon size in each rocker */
+  --sw-rock-tilt:18deg;  /* how far a rocker tips */
+  --sw-ms:480ms;         /* flip time */
+  --sw-snap:1.5;         /* overshoot on the flip (1 = none) */
+}
+:root{--font-body:Archivo,system-ui,sans-serif;--font-sign:Monoton,Archivo,sans-serif;--font-lcd:VT323,monospace;--font-label:"League Spartan",Archivo,sans-serif;--vcr:#12e8f0;--radius-card:20px;--radius-pill:22px}
 
 /* MOTION AND SIZE KNOBS. The app reads the times below too, so change them here only. */
 :root{

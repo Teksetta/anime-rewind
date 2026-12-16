@@ -7,7 +7,8 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   introEveryVisit:true,
   // The 3D neon sign for the intro and the logo (src/neon/). false = the original text sign and its CSS intro.
   neonSign:true,
-  soundOn:true,       // sound starts on; the Sound button turns it off and remembers the choice
+  soundOn:true,
+  switchClickVolume:1,      /* rocker switch click volume (placeholder click made in code) */       // sound starts on; the Sound button turns it off and remembers the choice
   // "What did you love growing up?" pictures. Anime picks use the catalog cover when that title is in the data.
   // For the rest, put an image in public/img/grew/ and its path here, e.g. pixar:'img/grew/pixar.jpg'.
   // Empty means a drawn placeholder.

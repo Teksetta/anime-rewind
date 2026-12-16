@@ -593,8 +593,16 @@ function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur
 const pop=b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
 function setLights(on){document.body.classList.toggle('lights-on',on);document.body.classList.toggle('lights-off',!on);const b=$('#lightsBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn the lights off':'Turn the lights on');store.set('lights',on);wall.fog()}
 function setSound(on){soundOn=on;store.set('sound2',on);const b=$('#soundBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')}
-$('#lightsBtn').onclick=()=>{setLights(!document.body.classList.contains('lights-on'));pop($('#lightsBtn'))};
-$('#soundBtn').onclick=()=>{setSound(!soundOn);pop($('#soundBtn'));sfx('tick')};
+/* rocker switch click, made in code (placeholder until real click files land in public/sfx/).
+   Plays only with sound on; the sound switch still makes its own last click when it turns sound off. */
+function swClick(on){try{AC=AC||new AudioContext();const c=AC;if(c.state==='suspended')c.resume();const t=c.currentTime+.005,vol=CONFIG.switchClickVolume??1;
+  const burst=(t,dur,freq,q,gain)=>{const n=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=gain*vol;s.connect(f);f.connect(g);g.connect(c.destination);s.start(t)};
+  const thump=(t,freq,dur,gain)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
+    g.gain.setValueAtTime(gain*vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.02)};
+  burst(t,.012,1800,1.2,.5);thump(t,on?190:165,.05,.5);burst(t+.018,.02,on?2600:2300,2.5,.9)}catch(e){}}
+$('#lightsBtn').onclick=()=>{const on=!document.body.classList.contains('lights-on');setLights(on);if(soundOn)swClick(on)};
+$('#soundBtn').onclick=()=>{const was=soundOn;setSound(!soundOn);if(was||soundOn)swClick(soundOn)};
 setSound(soundOn);
 {const top=$('header.top'),setH=()=>document.documentElement.style.setProperty('--top-h',top.offsetHeight+'px');setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(top)}
 $('#q').addEventListener('focus',()=>document.body.classList.remove('point-search'));
