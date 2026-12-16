@@ -46,6 +46,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --pile-out: 380ms;
   /* how dark the soft shadow under the standing tape is (0 = none, 1 = full) */
   --tape-shadow: .8;
+  --tape-shift: .45;              /* resting tape sits this many sleeve widths right of centre (wide screens), clear of the season pile */
   --reveal-delay:350ms;
   /* fly-forward: click a tape on the shelf, it spins toward you and stops hard where the big tape sits */
   --fly-ms:900ms;                /* the flight, from the shelf to the hard stop and settle */

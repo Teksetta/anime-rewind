@@ -169,18 +169,30 @@ export function tape3DStage(stage, opts) {
 
   const pathFor = m => cassettePath(m, M);
   function pose(p) { M.piv.position.set(M.home.x + (p.x || 0), M.home.y + (p.y || 0), M.home.z + (p.z || 0)); M.piv.rotation.set(0, p.ry || 0, p.rz || 0); dirty = true; }
+  let shift = 0; const tapeShift = () => { const v = parseFloat(opts.cssv('--tape-shift')); return isNaN(v) ? .45 : v; };
   function fit() {
     if (!M) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
-    ext = 0; if (!(typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches)) {
-      const sr = stage.getBoundingClientRect(), box = stage.closest && stage.closest('.dscroll');
-      const room = box ? box.getBoundingClientRect().right - sr.right - 8 : w * .6; ext = Math.max(0, Math.round(Math.min(w * .6, room))); }
-    stage.style.setProperty('--t3d-ext', ext + 'px');
-    r.setSize(w + ext, h, false); cam.aspect = w / h; if (ext) cam.setViewOffset(w, h, 0, 0, w + ext, h); else cam.clearViewOffset();
+    cam.aspect = w / h; cam.clearViewOffset();
     const keep = { p: M.piv.position.clone(), r: M.piv.rotation.clone(), y: rig.rotation.y, x: rig.rotation.x, ry: rig.position.y };
     rig.rotation.set(0, YAW, 0); rig.position.y = 0; pose(pathAt(pathFor(mode), 1)); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(rig), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
     const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(s.y / 2 / tf, s.x / 2 / (tf * cam.aspect)) * 1.12 + s.z / 2;
-    cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); cam.updateProjectionMatrix(); vh = 2 * tf * d * 1.05;
+    cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); vh = 2 * tf * d * 1.05;
+    /* on wide screens the resting tape sits right of centre (--tape-shift, in sleeve widths) to leave the season pile room,
+       and the canvas runs past the stage on the right (--t3d-ext) far enough for the cassette's swing over the details text */
+    ext = 0; shift = 0;
+    if (!(typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches)) {
+      const ppu = h / (2 * tf * d), sr = stage.getBoundingClientRect(), box = stage.closest && stage.closest('.dscroll');
+      const room = box ? box.getBoundingClientRect().right - sr.right - 8 : w * .6;
+      shift = Math.max(0, Math.round(M.SW * ppu * tapeShift()));
+      const pth = pathFor(mode); let far = 0;
+      for (let i = 0; i <= 40; i++) { const q = pathAt(pth, i / 40); far = Math.max(far, M.home.x + (q.x || 0) + (M.CW || M.SW) * .6); }
+      const need = w / 2 + shift + (far - c.x) * ppu * 1.15 - w;
+      ext = Math.max(0, Math.round(Math.min(room, need, w * 1.4)));
+    }
+    stage.style.setProperty('--t3d-ext', ext + 'px'); stage.style.setProperty('--t3d-shift', shift + 'px');
+    r.setSize(w + ext, h, false);
+    if (ext || shift) cam.setViewOffset(w, h, -shift, 0, w + ext, h); cam.updateProjectionMatrix();
     M.piv.position.copy(keep.p); M.piv.rotation.copy(keep.r); rig.rotation.set(keep.x, keep.y, 0); rig.position.y = keep.ry; dirty = true;
     pileFit();
   }
@@ -210,7 +222,7 @@ export function tape3DStage(stage, opts) {
     rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); shadows(); r.render(scene, cam); dirty = false;
     const cr = cv.getBoundingClientRect(), X = v => cr.left + (v.x + 1) / 2 * cr.width, Y = v => cr.top + (1 - v.y) / 2 * cr.height;
     return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
-      perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2, originY: cr.top + cr.height / 2 };
+      perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + (cr.width - ext) / 2 + shift, originY: cr.top + cr.height / 2 };
   }
   function tuck() { out = false; spinDown(); const c = pathFor(mode); return tween(opts.ms('--tuck-3d', 900), f => pose(pathAt(c, 1 - slideEase(f))), { alive: () => !stale() }); }
   /* reels: once the tape is out they start slowly, come up to an easy steady turn, and wind down when it goes back in */
@@ -420,7 +432,7 @@ export function tape3DStage(stage, opts) {
     current: () => (want && want.t) || cur,
     landInfo,
     hasPile: () => P !== false,
-    _shadows: () => ({ sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext }),
+    _shadows: () => ({ shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext }),
     _pile: () => P ? { n: pile.tapes.length, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
     spin() {},

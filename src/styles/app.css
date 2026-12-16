@@ -275,7 +275,7 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 /* the 3D canvas runs past the stage on the right by --t3d-ext so the cassette can swing over the details text for a
    moment; it takes no clicks (the .t3d-hit area over the stage does), and the pin sits above the details column */
 .stage .t3d{position:absolute;left:0;top:0;width:calc(100% + var(--t3d-ext,0px));height:100%;display:block;pointer-events:none}
-.stage .t3d-hit{position:absolute;inset:0;z-index:2;cursor:pointer;touch-action:pan-y}
+.stage .t3d-hit{position:absolute;top:0;bottom:0;left:var(--t3d-shift,0px);right:0;z-index:2;cursor:pointer;touch-action:pan-y}
 .stage .t3d-hit:focus-visible{outline:2px solid var(--accent,#e8442e);outline-offset:-2px;border-radius:8px}
 .pin{z-index:2}
 .stage .t3d-note{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font-size:13px;color:var(--muted)}
