@@ -692,3 +692,25 @@ export function wallKit(base = 'vhs/', sleeve) {
     return { sleeveGeo: gs, caseGeo: block, casMat, sleeveMat, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
   });
 }
+
+/* ---------- gallery tiles: pictures of the same sleeve, drawn by one shared hidden renderer ----------
+   One small WebGL canvas, never one per tile. Each show is drawn once, straight on, the same shape as the flat tile,
+   and handed back as a picture URL; the tile keeps its CSS depth and hover. Any failure leaves the flat tile. */
+export function sleeveThumbs(base = 'vhs/', sleeve) {
+  let kit = null, r = null, scene, cam, mesh, busy = Promise.resolve();
+  const W = 360, ready = wallKit(base, sleeve).then(k => {
+    kit = k; k.sleeveGeo.computeBoundingBox(); const b = k.sleeveGeo.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.round(W * h / w);
+    r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.outputEncoding = THREE.sRGBEncoding; r.setClearColor(0x000000, 0);
+    scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(b.min.x, b.max.x, b.max.y, b.min.y, .1, 10); cam.position.set(0, 0, 3);
+    scene.add(new THREE.AmbientLight(0xffffff, .72)); const d = new THREE.DirectionalLight(0xffffff, .75); d.position.set(-2, 3, 5); scene.add(d);
+    mesh = new THREE.Mesh(k.sleeveGeo); scene.add(mesh);
+  });
+  /* one picture at a time through the one renderer */
+  const shot = (t, cover) => { const p = busy.then(() => ready).then(() => new Promise((res, rej) => {
+    const m = kit.sleeveMat(t, cover); mesh.material = m.mat; r.render(scene, cam);
+    r.domElement.toBlob(bl => { m.mat.map.dispose(); m.mat.dispose(); bl ? res(URL.createObjectURL(bl)) : rej(new Error('no picture')); }, 'image/png');
+  })); busy = p.catch(() => {}); return p; };
+  return { ready, shot, dispose: () => { if (r) { r.dispose(); r.forceContextLoss && r.forceContextLoss(); } } };
+}

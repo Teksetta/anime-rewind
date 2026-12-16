@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit, sleeveThumbs } from './tape3d.js';
 
 let glAny=null;  /* asked once: each probe opens a WebGL context, and browsers keep only a handful alive */
 function webglOK(){if(glAny===null){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glAny=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){glAny=false}}return glAny}
@@ -107,7 +107,7 @@ function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting)return;A.pai
   im.onload=()=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
     x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
     x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
-    ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
+    A.painted=true;ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
   im.src=t.art.cover}
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
 const trailerYT=t=>{const v=t.trailerVideo;if(v&&v.site==='youtube'&&/^[\w-]{11}$/.test(v.id||''))return v.id;return ytId(t.trailer)};
@@ -270,9 +270,19 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
   return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
 function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
   $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy"></span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
-  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));
+  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
+/* gallery tiles: pictures of the same 3D sleeve as the big tape, drawn by one shared hidden renderer (sleeveThumbs).
+   A tile changes over once its cover art is in, so it never steps back to the stand-in art; the flat tile stays if WebGL fails. */
+const THUMB={};let thumbs=null;
+function sleeveTiles(root){if(!root||CONFIG.galleryThumbs3d===false||!use3dTape())return;
+  try{thumbs=thumbs||sleeveThumbs(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve)}catch(e){CONFIG.galleryThumbs3d=false;return}
+  root.querySelectorAll('button.tape').forEach(b=>{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];const im=b.querySelector('.slv img');if(!t||!im)return;
+    im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');return}if(T)return;
+    const A=ART[t.id],me=THUMB[t.id]={url:null};
+    const go=()=>thumbs.shot(t,A.cover).then(u=>{if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')})}).catch(e=>{CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message)});
+    if(!t.art.cover||A.painted)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}})}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
   $('#railBody').innerHTML=`<h3>Your answers</h3>
   <select id="fMood" aria-label="Mood"><option value="any">Any mood</option>${opt(MOODS,a.mood)}</select>
@@ -577,7 +587,7 @@ function openDetail(list,i,fromImg,flyFrom){
     row.querySelector('[data-act=where]').onclick=()=>{const w=row.querySelector('.where');if(!w)return;w.scrollIntoView({behavior:MOTION?'smooth':'auto',block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')};
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
-    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
+    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';if(open)sleeveTiles(box);mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
