@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier } from './tape3d.js';
 
 function webglOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 
@@ -260,7 +260,7 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
   return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
 function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
   $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy"></span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
-  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img')));
+  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
@@ -300,9 +300,9 @@ function tapeStage(stage){
     c.v=v;c.G={start:T(inX,inY,90,s),side:T(sx+sw-.26*.54*W+.27*W,inY,0,.6),mid:T(inX,sh+cw*s/2+.03*W,90,s),under:'translate(0px,0px) rotate(0deg) scale(1)'};return c.G};
   const stopAnims=c=>{if(c&&c.tape.getAnimations)c.tape.getAnimations().forEach(a=>a.cancel())};
   const fade=(el,from,to,dur,ease)=>MOTION&&el.animate?el.animate([from,to],{duration:dur,easing:ease,fill:'forwards'}).finished.catch(()=>{}):Promise.resolve();
-  function out(c,instant){geo(c);stopAnims(c);const end=c.G[c.v];c.out=true;
+  function out(c,instant,dl){geo(c);stopAnims(c);const end=c.G[c.v];c.out=true;
     if(instant||!MOTION||!c.tape.animate){c.tape.style.transform=end;return Promise.resolve()}
-    c.tape.style.transform=c.G.start;const side=c.v==='side',delay=ms('--reveal-delay',350);
+    c.tape.style.transform=c.G.start;const side=c.v==='side',delay=dl!=null?dl:ms('--reveal-delay',350);
     const k=side?[{transform:c.G.start},{transform:end}]:[{transform:c.G.start},{transform:c.G.mid,offset:.45,easing:'cubic-bezier(.5,0,.3,1)'},{transform:end}];
     const a=c.tape.animate(k,{duration:side?ms('--reveal-side',1000):ms('--reveal-under',1900),delay,easing:side?'cubic-bezier(.2,.7,.2,1)':'ease-out',fill:'both'});
     setTimeout(()=>{if(c===cur&&c.out)sfx('clunk')},delay);
@@ -320,10 +320,11 @@ function tapeStage(stage){
       const old=cur;cur=null;
       if(old){stopAnims(old);if(!o.instant)await fade(old.el,{transform:'none',opacity:1},{transform:`translateY(${-dir*35}%)`,opacity:0},ms('--swap-out',360),'cubic-bezier(.5,0,.75,0)');old.el.remove()}
       if(want)continue;
-      cur=build(t);
-      if(!o.instant)await fade(cur.el,{transform:`translateY(${dir*35}%)`,opacity:0},{transform:'none',opacity:1},ms('--swap-in',520),'cubic-bezier(.2,.8,.2,1)');
+      cur=build(t);const land=!o.instant&&!!o.gate;  /* fly-forward: arrives by air, so no slide-in; wait for the landing */
+      if(!o.instant&&!land)await fade(cur.el,{transform:`translateY(${dir*35}%)`,opacity:0},{transform:'none',opacity:1},ms('--swap-in',520),'cubic-bezier(.2,.8,.2,1)');
       if(want)continue;
-      await out(cur,o.instant)}
+      if(land){if(o.onRest){const b=cur.shell.getBoundingClientRect();o.onRest({left:b.left,top:b.top,width:b.width,height:b.height,yaw:0,depth:.22})}await o.gate;if(want)continue}
+      await out(cur,o.instant,land?ms('--fly-reveal-delay',120):null)}
     busy=null}
   return{show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
     spin(on){if(cur)cur.tape.classList.toggle('spin',on)},
@@ -340,6 +341,103 @@ function tapeStageAuto(stage){
     onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
   return{show:(t,d,o)=>impl.show(t,d,o),spin:on=>impl.spin(on),resize:()=>impl.resize()}}
 
+/* ---------- fly-forward: click a tape on the shelf and it spins toward you, stops hard where the big tape sits,
+   then the cassette slides out as usual. A CSS box stands in for the tape in flight and hands off to the real one.
+   Timings in theme.css (--fly-*). Off with CONFIG.flyForward:false. Reduced motion: no flight, the details just open. ---------- */
+const flyOK=()=>MOTION&&CONFIG.flyForward!==false&&typeof Element!=='undefined'&&!!Element.prototype.animate;
+function flyForward(tile,t){
+  const slv=tile.querySelector('.slv')||tile,from=slv.getBoundingClientRect();
+  const ov=document.createElement('div');ov.className='flyer';ov.setAttribute('aria-hidden','true');
+  ov.innerHTML=`<div class="fshadow"></div><div class="fbox" style="--pa:${t.art.palette[1]}"><div class="ff fr"><img src="${ART[t.id].url}" alt=""></div><div class="ff bk"></div><div class="ff sp"><i></i><b>${esc(t.title)}</b></div><div class="ff op"></div><div class="ff tp"></div><div class="ff bt"></div></div>`;
+  document.body.append(ov);
+  const box=ov.querySelector('.fbox'),shadow=ov.querySelector('.fshadow'),F=[...box.children];
+  let info=null,ctx=null,dead=false,raf=0,restFn,doneFn,base=null;
+  const rested=new Promise(r=>restFn=r),landed=new Promise(r=>doneFn=r);
+  const twist=parseFloat(cssv('--hover-twist'))||0,spins=Math.max(0,Math.round(parseFloat(cssv('--fly-spins'))||2));
+  /* the box is laid out at one rect (the shelf tape, then the landing spot) and moved from there by a transform */
+  const put=(R,d)=>{base=R;Object.assign(box.style,{left:R.left+'px',top:R.top+'px',width:R.width+'px',height:R.height+'px'});box.style.setProperty('--d',(R.width*d).toFixed(1)+'px')};
+  /* light: a key light up and to the left, in front, like the 3D scene. Each face is shaded by how much it turns toward it,
+     with a highlight where it catches the light. Shadow on the page: tight when the tape is down, bigger, softer and
+     fainter the closer it comes to you (h, 0 to 1). */
+  const Lt=(()=>{const v=[-.5,-.7,.9],n=Math.hypot(...v);return v.map(c=>c/n)})(),Hf=(()=>{const v=[Lt[0],Lt[1],Lt[2]+1],n=Math.hypot(...v);return v.map(c=>c/n)})();
+  const N=[[0,0,1,.55],[0,0,-1,.25],[-1,0,0,.4],[1,0,0,.95],[0,-1,0,.5],[0,1,0,.3]];  /* front, back, spine, open side, top, bottom: normal + gloss */
+  function apply(S){
+    const k=S.w/base.width,bx=base.left+base.width/2,by=base.top+base.height/2;
+    box.style.transform=`translate3d(${S.x-bx}px,${S.y-by}px,0) scale(${k}) rotateX(${S.rx}deg) rotateY(${S.ry}deg)`;
+    const ry=S.ry*Math.PI/180,rx=S.rx*Math.PI/180,cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);
+    N.forEach(([a,b,c,g],i)=>{const x1=a*cy+c*sy,z1=-a*sy+c*cy,y2=b*cx-z1*sx,z2=b*sx+z1*cx;  /* rotateY then rotateX */
+      const d=x1*Lt[0]+y2*Lt[1]+z2*Lt[2],sp=Math.max(0,x1*Hf[0]+y2*Hf[1]+z2*Hf[2]);
+      const f=F[i].style;f.setProperty('--sh',(.62*(1-Math.min(1,.3+.75*Math.max(0,d)))).toFixed(3));f.setProperty('--sp',(g*Math.pow(sp,18)).toFixed(3))});
+    F[0].style.setProperty('--sx',(50-sy*60).toFixed(1)+'%');  /* the glint slides across the cover as it turns */
+    const h=S.h,W=S.w,H=S.w*base.height/base.width;
+    Object.assign(shadow.style,{width:W+'px',height:H+'px',transform:`translate(${S.x-W/2+5+46*h}px,${S.y-H/2+9+64*h}px) scale(${1+.14*h})`,
+      filter:`blur(${(7+34*h).toFixed(1)}px)`,opacity:(.5-.28*h).toFixed(3)})}
+  /* a frame loop: fn(p) gets 0..1 over dur ms; cues fire once p passes them */
+  function play(fn,dur,cues=[]){return new Promise(res=>{const t0=performance.now();let ci=0;
+    const tick=now=>{if(dead)return res();const p=Math.min(1,(now-t0)/dur);
+      while(ci<cues.length&&p>=cues[ci].p)cues[ci++].fn();
+      apply(fn(p));if(p<1)raf=requestAnimationFrame(tick);else res()};
+    raf=requestAnimationFrame(tick)})}
+  const lerp=(a,b,k)=>a+(b-a)*k;
+  const c0={x:from.left+from.width/2,y:from.top+from.height/2,w:from.width};
+  put(from,.22);slv.style.visibility='hidden';
+  const lift={...c0,y:c0.y-8,w:c0.w*1.06,ry:twist-14,rx:5,h:.15};
+  apply({...c0,ry:twist,rx:0,h:0});
+  const upE=cubicBezier(.3,.7,.4,1);
+  const wound=play(p=>{const k=upE(p);return{x:c0.x,y:lerp(c0.y,lift.y,k),w:lerp(c0.w,lift.w,k),ry:lerp(twist,lift.ry,k),rx:lift.rx*k,h:lift.h*k}},ms('--fly-windup',160));  /* a little lift on the shelf */
+  /* where to land if the real tape hasn't reported its spot in time: left of centre in the tape column */
+  const guess=()=>{const b=ctx.stage.getBoundingClientRect(),h=b.height*.78,w=h*300/540;return{left:b.left+b.width*.38-w/2,top:b.top+(b.height-h)/2,width:w,height:h,yaw:11.5,depth:.22}};
+  function impact(R){sfx('clunk');
+    const jolt=[{transform:'translate(0,0)'},{transform:'translate(0,5px)'},{transform:'translate(0,-2px)'},{transform:'translate(0,0)'}],o={duration:200,easing:'ease-out'};
+    if(ctx.wrap.animate)ctx.wrap.animate(jolt,o);ov.animate(jolt,o);
+    landingFx(R)}
+  async function go(){
+    await Promise.all([wound,Promise.race([rested,wait(ms('--fly-wait',300))])]);if(dead)return;
+    const R=info||guess();
+    if(R.perspective){ov.style.perspective=R.perspective+'px';ov.style.perspectiveOrigin=`${R.originX}px ${R.originY}px`}
+    put(R,R.depth||.22);
+    const X=R.left+R.width/2,Y=R.top+R.height/2,W=R.width,end=spins*360+(R.yaw||0),hit=.84;
+    /* one curved flight (a bezier arcing up and over into the spot), one easing that starts soft and is still moving fast
+       when it arrives, so it stops hard. It swells toward you on the way (shadow grows and softens), spins the whole time,
+       then a short damped recoil settles it. The cassette's slide-out uses the same easing family. */
+    const dist=Math.hypot(X-lift.x,Y-lift.y),arc=Math.max(70,dist*.32);
+    const P=[[lift.x,lift.y],[lerp(lift.x,X,.25),lift.y-arc],[lerp(lift.x,X,.8),Y-arc*.55],[X,Y]];
+    const bz=(i,u)=>{const v=1-u;return v*v*v*P[0][i]+3*v*v*u*P[1][i]+3*v*u*u*P[2][i]+u*u*u*P[3][i]};
+    const goE=cubicBezier(.42,0,.88,.62);
+    await play(p=>{
+      if(p<hit){const u=goE(p/hit),bump=Math.sin(Math.PI*u);
+        return{x:bz(0,u),y:bz(1,u),w:lerp(lift.w,W,u)+W*.16*bump,ry:lerp(lift.ry,end,u),rx:lift.rx*(1-u)-7*bump,h:Math.pow(bump,1.2)}}
+      const q=(p-hit)/(1-hit),d=Math.exp(-4.5*q)*Math.sin(2.6*Math.PI*q)*(1-q);
+      return{x:X,y:Y+3*d,w:W*(1-.022*d),ry:end+5*d,rx:1.5*d,h:.03*Math.max(0,d)}},
+      ms('--fly-ms',900),[{p:hit,fn:()=>impact(R)}]);
+    if(dead)return;
+    await Promise.race([rested,wait(4000)]);if(dead)return;  /* the first click can land before the 3D tape has loaded */
+    ctx.stage.classList.remove('landing');slv.style.visibility='';
+    await new Promise(r=>requestAnimationFrame(()=>r()));
+    await ov.animate([{opacity:1},{opacity:0}],{duration:ms('--fly-handoff',160),easing:'ease-out',fill:'forwards'}).finished.catch(()=>{});
+    ov.remove();doneFn()}
+  return{landed,
+    rest(i){if(i)info=i;restFn()},
+    attach(c){ctx=c;c.stage.classList.add('landing');go()},
+    abort(){if(dead)return;dead=true;cancelAnimationFrame(raf);ov.remove();slv.style.visibility='';if(ctx)ctx.stage.classList.remove('landing');restFn();doneFn()}}}
+/* Landing effect hook: a short transparent clip (smoke burst, electric discharge, flame) plays over the tape the moment it lands.
+   Nothing plays until CONFIG.landingFx lists a clip (files in public/fx/). Each clip comes in two files so the see-through
+   background works everywhere: WebM VP9 with alpha (Chrome, Firefox, Edge) and HEVC with alpha (Safari). A browser that
+   can play neither gets no clip. See README, "Landing effect". */
+const fxSafari=()=>/Apple/.test(navigator.vendor||'')&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent||'');
+function fxSource(c){const v=document.createElement('video'),can=t=>!!(v.canPlayType&&v.canPlayType(t));
+  if(typeof c==='string')c={webm:c};
+  if(fxSafari())return c.hevc&&can('video/mp4; codecs="hvc1"')?c.hevc:null;  /* Safari drops WebM alpha, so HEVC or nothing */
+  return c.webm&&can('video/webm; codecs="vp9"')?c.webm:null}
+function landingFx(rect){const list=[].concat(CONFIG.landingFx||[]).filter(Boolean);if(!list.length||!MOTION)return null;
+  const src=fxSource(list[Math.floor(Math.random()*list.length)]);if(!src)return null;
+  const h=rect.height*(CONFIG.landingFxScale||1.6),w=h*16/9,cx=rect.left+rect.width/2;  /* the pack is 16:9 (1920x1080) */
+  const top=CONFIG.landingFxAnchor==='bottom'?rect.top+rect.height*1.05-h:rect.top+rect.height/2-h/2;
+  const slot=document.createElement('div');slot.className='landing-fx-slot';slot.setAttribute('aria-hidden','true');
+  Object.assign(slot.style,{left:cx-w/2+'px',top:top+'px',width:w+'px',height:h+'px'});
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.preload='auto';v.src=src;
+  const end=()=>slot.remove();v.onended=end;v.onerror=end;setTimeout(end,10000);
+  slot.append(v);document.body.append(slot);const p=v.play&&v.play();if(p&&p.catch)p.catch(end);return slot}
 /* ---------- seasons: extra tapes behind the selected one. 1 season = no pile, 2-3 = a neat short stack, 4-5 = a messy pile.
    Never more than CONFIG.pileMax tapes in all; the label carries the real number. ---------- */
 function pileShape(n,seed){const R=rng(seed),k=Math.min(n,CONFIG.pileMax||5)-1,out=[];if(k<=0)return out;
@@ -404,7 +502,8 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    <div class="acts"><button class="btn pri" data-act="next">Next tape</button><button class="btn" data-act="more" aria-expanded="false">More like this</button><button class="btn" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button><button class="btn" data-act="where">Where to watch</button></div>
    <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}"></span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
   </section>`}
-function openDetail(list,i,fromImg){
+function openDetail(list,i,fromImg,flyFrom){
+  const F=flyFrom&&flyOK()?flyForward(flyFrom,list[i]):null;  /* measure the shelf tape before the shelf moves back */
   const el=document.createElement('div');el.className='layer';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Tape details');
   el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
    <button class="icon-btn" data-nav="-1" aria-label="Previous tape"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -413,13 +512,13 @@ function openDetail(list,i,fromImg){
    <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
   $('#layers').append(el);
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
-  stack.push(L);depths();
+  L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
   L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
   L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title};
   L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'));
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
-  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
+  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);if(o.gate)o.gate.then(()=>L.pile.show(t,o));else L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
   /* cast row: clip with the last card peeking, and only offer "Show all" when something is hidden */
   L.fit=()=>L.rows.forEach(r=>{const w=r.querySelector('.castwrap'),c=r.querySelector('.cast'),b=r.querySelector('[data-x=cast]');if(!c||!b||c.classList.contains('open'))return;
     const over=c.scrollWidth>w.clientWidth+1;b.hidden=!over;w.classList.toggle('over',over)});
@@ -443,12 +542,12 @@ function openDetail(list,i,fromImg){
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'))})});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
   L.setUI(i);
-  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();L.activate(i,1)});
-  if(MOTION){gsap.from(el.querySelector('.dwrap'),{opacity:0,y:30,duration:.4,ease:'power2.out'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.5})}
+  requestAnimationFrame(()=>{L.scroll.scrollTop=i?L.rows[i].offsetTop-(innerWidth<=760?128:0)-8:0;L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap')});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
+  if(MOTION){gsap.from(el.querySelector('.dwrap'),{opacity:0,y:F?0:30,duration:.4,ease:'power2.out'});gsap.from(el.querySelector('.scrim'),{opacity:0,duration:.5})}
   el.querySelector('[data-close]').focus({preventScroll:true});
 }
 function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur=gentle?.7:.35;
-  depths();L.hero.stop();L.ro.disconnect();
+  depths();if(L.fly)L.fly.abort();L.hero.stop();L.ro.disconnect();
   const done=()=>{L.el.remove();if(L.from&&document.contains(L.from))L.from.closest('button').focus({preventScroll:true})};
   if(MOTION)gsap.to(L.el,{opacity:0,scale:gentle?.96:.98,duration:dur,ease:gentle?'power1.inOut':'power2.in',onComplete:done});else done()}
 

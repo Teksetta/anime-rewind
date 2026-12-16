@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 
 const args = process.argv.slice(2);
 const use3d = args.includes('--3d');
+const fly = args.includes('--fly');   // give the fake browser a stand-in for element.animate so the fly-forward runs
 const catalogPath = args.find(a => !a.startsWith('--'));
 const realCat = catalogPath ? JSON.parse(await readFile(catalogPath, 'utf8')) : null;
 const out = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife', loader: { '.css': 'empty' }, logLevel: 'silent',
@@ -24,6 +25,7 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://example.t
   w.HTMLElement.prototype.getBoundingClientRect = function () { return { left: 10, top: 10, width: 300, height: 500, right: 310, bottom: 510 }; };
   w.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,AA';
   w.matchMedia = () => ({ matches: false });
+  if (fly) w.Element.prototype.animate = function (k, o) { const d = (typeof o === 'number' ? o : (o && o.duration) || 0) + ((o && o.delay) || 0); return { finished: new Promise(r => setTimeout(r, d)), cancel() {} }; };
   w.ResizeObserver = class { observe() {} disconnect() {} };
   w.document.fonts = { load: () => Promise.resolve() };
   w.scrollTo = () => {}; w.HTMLElement.prototype.scrollTo = function () {}; w.HTMLElement.prototype.scrollIntoView = function () {};
@@ -48,7 +50,19 @@ check($('#results').classList.contains('on'), 'results show after the questions'
 check(!$('#quiz').classList.contains('on') && !$('#welcome').classList.contains('on'), 'results land on their own, nothing stacked');
 const tapes = d.querySelectorAll('#grid .tape');
 check(tapes.length > 0, `grid has ${tapes.length} tapes`);
-tapes[0].click(); await sleep(400);
+tapes[0].click(); await sleep(fly ? 60 : 400);
+if (fly) {
+  check(d.querySelectorAll('.flyer .fbox .ff').length === 6, 'clicked tape becomes a six-sided box in flight');
+  check(!!d.querySelector('.flyer .fshadow'), 'the flying tape casts a shadow');
+  check(!!d.querySelector('.layer .stage.landing'), 'the big tape waits hidden until the flying one lands');
+  check(tapes[0].querySelector('.slv').style.visibility === 'hidden', 'the shelf tape leaves its spot');
+  await sleep(500);
+  const f = d.querySelector('.flyer .ff.fr'); check(f && f.style.getPropertyValue('--sh') !== '' && f.style.getPropertyValue('--sp') !== '', 'faces get shading and a highlight as it turns');
+  await sleep(1400);
+  check(!d.querySelector('.flyer'), 'the stand-in is gone after the landing');
+  check(!d.querySelector('.layer .stage.landing') && tapes[0].querySelector('.slv').style.visibility === '', 'the big tape shows and the shelf tape is back');
+  check(!d.querySelector('.landing-fx-slot'), 'no effect clip plays while landingFx is empty');
+}
 check(d.querySelectorAll('.layer .row').length > 0, 'a tape opens into the detail strip');
 const row = d.querySelector('.layer .row');
 check(!!row.querySelector('h2').textContent, 'detail shows a title: ' + row.querySelector('h2').textContent);

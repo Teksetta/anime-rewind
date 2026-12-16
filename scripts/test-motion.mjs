@@ -1,0 +1,22 @@
+// Checks the cassette's slide-out path is one continuous move: no stop partway, never pushes forward through the
+// sleeve front, and only drops back behind the sleeve once it is nearly clear of the open side.
+import { build } from 'esbuild';
+const out = await build({ stdin: { contents: "export { cassettePath, pathAt, cubicBezier } from './src/tape3d.js';", resolveDir: process.cwd() },
+  bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent',
+  plugins: [{ name: 'three-stub', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: new URL('./test-shims/three-stub.js', import.meta.url).pathname })); } }] });
+const { cassettePath, pathAt, cubicBezier } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
+let bad = 0; const check = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const E = cubicBezier(.45, 0, .2, 1);
+check(E(0) === 0 && E(1) === 1 && [...Array(99)].every((_, i) => E((i + 1) / 100) >= E(i / 100)), 'easing runs 0 to 1 without going backwards');
+const dims = { SW: .1, SH: .18, ST: .025 };
+for (const mode of ['side', 'upright']) {
+  const c = cassettePath(mode, dims), N = 400, pts = [...Array(N + 1)].map((_, i) => pathAt(c, i / N));
+  const sp = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y, p.z - pts[i].z, (p.ry - pts[i].ry) * .05, (p.rz - pts[i].rz) * .05) * N);
+  const mean = sp.reduce((a, b) => a + b) / sp.length, mid = sp.slice(N * .08, N * .92), low = Math.min(...mid);
+  check(low > mean * .25, `${mode}: keeps moving the whole way (slowest middle speed ${(low / mean * 100).toFixed(0)}% of average)`);
+  check(pts.every(p => p.z <= 1e-9), `${mode}: never moves forward into the sleeve front`);
+  const firstBack = pts.find(p => p.z < -dims.ST * .05);
+  check(firstBack.x >= dims.SW * .8, `${mode}: drops back only once ${(firstBack.x / dims.SW * 100).toFixed(0)}% of the way clear`);
+  const e = pts[N]; check(Math.abs(e.z) > dims.ST, `${mode}: settles behind the sleeve`);
+}
+process.exit(bad ? 1 : 0);

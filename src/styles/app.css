@@ -303,3 +303,26 @@ a.studio:hover,a.studio:focus-visible{transform:translateY(-2px);box-shadow:0 8p
 a.studio:hover .sn span{color:var(--accent)}
 .studios .lcred{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .studios .lcred a{color:inherit}
+
+/* ---------- fly-forward: a stand-in box for the tape in flight, from the shelf to the tape column (see flyForward in app.js).
+   Each face gets --sh (shade) and --sp (highlight) every frame from a key light up and to the left. ---------- */
+.flyer{position:fixed;inset:0;z-index:60;pointer-events:none;perspective:1500px}
+.flyer .fshadow{position:absolute;left:0;top:0;border-radius:6px;background:#000;will-change:transform,filter,opacity}
+.flyer .fbox{position:absolute;transform-style:preserve-3d;transform-origin:50% 50% calc(var(--d) * -.5);will-change:transform}
+.flyer .ff{position:absolute;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flyer .ff::before{content:"";position:absolute;inset:0;z-index:2;background:#000;opacity:var(--sh,0)}
+.flyer .ff::after{content:"";position:absolute;inset:0;z-index:3;opacity:var(--sp,0);mix-blend-mode:screen;background:linear-gradient(115deg,transparent 30%,#fff 50%,transparent 70%) var(--sx,50%) 0/300% 100% no-repeat}
+.flyer .fr{inset:0;border-radius:3px;background:#000}
+.flyer .fr img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.flyer .bk{inset:0;border-radius:3px;transform:translateZ(calc(var(--d) * -1)) rotateY(180deg);background:linear-gradient(160deg,color-mix(in srgb,var(--pa,#333) 35%,#111014),#0b0a0d)}
+.flyer .sp{top:0;bottom:0;left:calc(var(--d) * -1);width:var(--d);transform-origin:100% 50%;transform:rotateY(-90deg);background:#111014;display:flex;justify-content:center}
+.flyer .sp i{position:absolute;left:0;right:0;top:2%;height:1.2%;background:var(--label-red,#e8442e)}
+.flyer .sp b{writing-mode:vertical-rl;margin-top:12%;max-height:84%;overflow:hidden;white-space:nowrap;font:800 calc(var(--d) * .45)/1 Archivo,sans-serif;color:#f2efe9;text-transform:uppercase}
+.flyer .op{top:1.5%;bottom:1.5%;left:100%;width:var(--d);transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#2a292f,#0b0b0d)}
+.flyer .tp{left:0;right:0;top:calc(var(--d) * -1);height:var(--d);transform-origin:50% 100%;transform:rotateX(90deg);background:#1a191d}
+.flyer .bt{left:0;right:0;top:100%;height:var(--d);transform-origin:50% 0;transform:rotateX(-90deg);background:#0c0b0e}
+.stage.landing .t3d,.stage.landing .t3d-note,.stage.landing>.case{opacity:0;pointer-events:none}
+/* the landing effect clip (empty until config.landingFx names one) */
+.landing-fx-slot{position:fixed;z-index:61;pointer-events:none}
+.landing-fx-slot video{display:block;width:100%;height:100%;object-fit:contain}
+@media (prefers-reduced-motion:reduce){.flyer,.landing-fx-slot{display:none}}

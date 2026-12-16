@@ -14,5 +14,15 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   vhs3d:true, vhsBase:'vhs/', vhsSleeve:'tex/slv_08.jpg',
   // Shows with more than one season get a pile of extra tapes behind the selected one. This many tapes at most, in all.
   pileMax:5,
+  // Click a tape on the shelf: it spins and flies toward you into the tape column (false = the details just open).
+  // Timings are in styles/theme.css (--fly-*). People who ask their device for reduced motion never get the flight.
+  flyForward:true,
+  // Landing effect: a short see-through clip that plays over the tape when it lands (smoke burst, electric discharge, flame).
+  // Empty means nothing plays. Put clips in public/fx/ and list them; one is picked at random each time. Each clip as two files:
+  //   landingFx:[{webm:'fx/smoke-01.webm', hevc:'fx/smoke-01.mov'}, {webm:'fx/zap-03.webm', hevc:'fx/zap-03.mov'}]
+  // webm = VP9 with alpha (Chrome, Firefox, Edge). hevc = HEVC with alpha (Safari). A browser without its file plays nothing.
+  // See README, "Landing effect", for how to convert the clips.
+  //   landingFxScale: clip height as a multiple of the tape's height. landingFxAnchor: 'center' or 'bottom' (flames and smoke rise from the base).
+  landingFx:[], landingFxScale:1.6, landingFxAnchor:'center',
   grewImages:{pokemon:'',pixar:'',starwars:'',potter:'',scooby:'',rangers:'',sports:'',twilight:'',fairy:''}
 };

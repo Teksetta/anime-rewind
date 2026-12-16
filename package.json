@@ -11,7 +11,9 @@
     "data": "node scripts/build-catalog.mjs",
     "data:test": "node scripts/test-map.mjs",
     "test:ui": "node scripts/smoke-test.mjs",
-    "test": "npm run -s data:test && npm run -s test:ui && npm run -s test:ui -- --3d"
+    "test:motion": "node scripts/test-motion.mjs",
+    "test:3d": "node scripts/test-3d-stage.mjs",
+    "test": "npm run -s data:test && npm run -s test:ui && npm run -s test:ui -- --3d && npm run -s test:ui -- --fly && npm run -s test:motion && npm run -s test:3d"
   },
   "dependencies": {
     "gsap": "3.12.2",

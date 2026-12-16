@@ -76,16 +76,54 @@ function paintLabel(c, base, banner, t) {
   const [X, Y, W, H] = R(UV.label, S); x.save(); x.translate(X + W, Y); x.rotate(Math.PI / 2); x.drawImage(L, 0, 0, H, W); x.restore();
 }
 
-/* ---------- the stage ---------- */
-const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+/* ---------- motion ---------- */
 const easeIn = k => k * k * k, easeOut = k => 1 - Math.pow(1 - k, 3);
-const PROPS = ['x', 'y', 'z', 'ry', 'rz'];
-function sample(keys, f) {
-  let i = 1; while (i < keys.length - 1 && f > keys[i].t) i++;
-  const a = keys[i - 1], b = keys[i], k = ease(Math.min(1, Math.max(0, (f - a.t) / (b.t - a.t || 1)))), o = {};
-  for (const p of PROPS) o[p] = (a[p] || 0) + ((b[p] || 0) - (a[p] || 0)) * k; return o;
+/* CSS-style cubic-bezier easing, shared with the fly-forward in app.js so both moves feel like one family */
+export function cubicBezier(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  return t => {
+    if (t <= 0) return 0; if (t >= 1) return 1;
+    let u = t; for (let i = 0; i < 8; i++) { const x = ((ax * u + bx) * u + cx) * u - t, d = (3 * ax * u + 2 * bx) * u + cx; if (Math.abs(x) < 1e-6 || !d) break; u -= x / d; }
+    u = Math.min(1, Math.max(0, u)); return ((ay * u + by) * u + cy) * u;
+  };
+}
+const smooth = (a, b, u) => { const k = Math.min(1, Math.max(0, (u - a) / (b - a))); return k * k * (3 - 2 * k); };
+/* The cassette's way out of the sleeve, as one gesture: across and down along a curve (a cubic bezier through control
+   points), easing back behind the sleeve once it has cleared the open side, turning while it travels.
+   Every channel overlaps the others, so there's no stop between "out" and "behind". u runs 0 (inside) to 1 (settled).
+   Sizes: SW, SH, ST = sleeve width, height, thickness. */
+export function cassettePath(mode, { SW, SH, ST }) {
+  const D = ST * 1.85;
+  return mode === 'upright'
+    ? { P: [[0, 0], [SW * 1.55, SH * .02], [SW * 1.5, SH * .26], [SW * 1.1, SH * .24]], z: [-D * 1.2, .26, .9], ry: [-.18, .3, 1], rz: [-Math.PI / 2 + .08, .32, .97] }
+    : { P: [[0, 0], [SW * 1.5, SH * .015], [SW * 1.3, SH * .11], [SW * .63, SH * .09]], z: [-D, .28, .9], ry: [-.3, .3, 1], rz: [-.05, .45, 1] };
+}
+export function pathAt(c, u) {
+  const v = 1 - u, B = i => v * v * v * c.P[0][i] + 3 * v * v * u * c.P[1][i] + 3 * v * u * u * c.P[2][i] + u * u * u * c.P[3][i];
+  return { x: B(0), y: B(1), z: c.z[0] * smooth(c.z[1], c.z[2], u), ry: c.ry[0] * smooth(c.ry[1], c.ry[2], u), rz: c.rz[0] * smooth(c.rz[1], c.rz[2], u) };
+}
+const slideEase = cubicBezier(.45, 0, .2, 1);   /* soft start, long soft landing: one easing over the whole slide */
+
+/* ---------- reels: the model's reels are part of the case, so two spinning ones are drawn in and sit just under the window.
+   Measured from the model: hubs at x = +-4.618, z = -4.935 (model units), flange radius about 4.05, window glass at y 0.99. ---------- */
+const REEL = { x: 4.618, z: -4.935, y: .975, r: 4.05 };
+function reelTexture(pack) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = S / 2, k = m / REEL.r;
+  x.fillStyle = '#0d0c0f'; x.beginPath(); x.arc(m, m, m - 1, 0, Math.PI * 2); x.fill();                     /* inside of the case */
+  const g = x.createRadialGradient(m, m, 1.1 * k, m, m, pack * k); g.addColorStop(0, '#2b1f18'); g.addColorStop(.7, '#22180f'); g.addColorStop(1, '#3a2a1f');
+  x.fillStyle = g; x.beginPath(); x.arc(m, m, pack * k, 0, Math.PI * 2); x.fill();                            /* the wound tape */
+  x.strokeStyle = 'rgba(255,235,210,.05)'; x.lineWidth = 1; for (let r = 1.3; r < pack; r += .11) { x.beginPath(); x.arc(m, m, r * k, 0, Math.PI * 2); x.stroke(); }
+  x.strokeStyle = 'rgba(255,240,225,.22)'; x.lineWidth = 2; x.beginPath(); x.arc(m, m, pack * k, -.3, .9); x.stroke();   /* a glint on the pack edge so the turn reads */
+  x.fillStyle = 'rgba(225,228,236,.30)';                                                                         /* clear flange with three molded spokes */
+  for (let i = 0; i < 3; i++) { x.save(); x.translate(m, m); x.rotate(i * Math.PI * 2 / 3); x.fillRect(1 * k, -.16 * k, (REEL.r - 1.15) * k, .32 * k); x.restore(); }
+  x.strokeStyle = 'rgba(225,228,236,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(m, m, (REEL.r - .1) * k, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#e3dfd6'; x.beginPath(); x.arc(m, m, 1.05 * k, 0, Math.PI * 2); x.fill();                     /* white hub with six teeth */
+  x.fillStyle = '#16151a'; x.beginPath(); x.arc(m, m, .55 * k, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#e3dfd6'; for (let i = 0; i < 6; i++) { x.save(); x.translate(m, m); x.rotate(i * Math.PI / 3); x.fillRect(.3 * k, -.08 * k, .3 * k, .16 * k); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
 }
 
+/* ---------- the stage ---------- */
 /* opts: motion, ms(name,def), cssv(name), base, sleeve, art(t) -> {cover, banner, coverUrl, bannerUrl}, onFail() */
 export function tape3DStage(stage, opts) {
   const cv = document.createElement('canvas'); cv.className = 't3d'; cv.tabIndex = 0; cv.setAttribute('role', 'button');
@@ -101,22 +139,16 @@ export function tape3DStage(stage, opts) {
   const rig = new THREE.Group(); scene.add(rig);
   const YAW = .2;
   let M = null, cur = null, out = false, want = null, busy = null, anims = [], dirty = true, raf = 0, failed = false;
-  let px = 0, py = 0, vh = .5, mode = 'side';
+  let px = 0, py = 0, vh = .5, mode = 'side', last = 0;
   const motion = opts.motion !== false;
 
-  /* the cassette's path, scaled to the model: out the open side, back behind the sleeve, settle at a slight tilt */
-  function keysFor(m) {
-    const { SW, SH, ST } = M, D = ST * 1.85;
-    return m === 'upright'
-      ? [{ t: 0 }, { t: .42, x: SW * 1.12, z: -.004 }, { t: .6, x: SW * 1.2, z: -D * 1.2 }, { t: 1, x: SW * 1.1, y: SH * .24, z: -D * 1.2, ry: -.18, rz: -Math.PI / 2 + .08 }]
-      : [{ t: 0 }, { t: .5, x: SW * 1.12, z: -.004 }, { t: .68, x: SW * 1.14, z: -D, ry: -.15 }, { t: 1, x: SW * .63, y: SH * .09, z: -D, ry: -.3, rz: -.05 }];
-  }
+  const pathFor = m => cassettePath(m, M);
   function pose(p) { M.piv.position.set(M.home.x + (p.x || 0), M.home.y + (p.y || 0), M.home.z + (p.z || 0)); M.piv.rotation.set(0, p.ry || 0, p.rz || 0); dirty = true; }
   function fit() {
     if (!M) return; const w = stage.clientWidth || 300, h = stage.clientHeight || 300;
     r.setSize(w, h, false); cam.aspect = w / h;
     const keep = { p: M.piv.position.clone(), r: M.piv.rotation.clone(), y: rig.rotation.y, x: rig.rotation.x, ry: rig.position.y };
-    rig.rotation.set(0, YAW, 0); rig.position.y = 0; pose(keysFor(mode).slice(-1)[0]); rig.updateMatrixWorld(true);
+    rig.rotation.set(0, YAW, 0); rig.position.y = 0; pose(pathAt(pathFor(mode), 1)); rig.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(rig), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
     const tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), d = Math.max(s.y / 2 / tf, s.x / 2 / (tf * cam.aspect)) * 1.12 + s.z / 2;
     cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); cam.updateProjectionMatrix(); vh = 2 * tf * d * 1.05;
@@ -129,12 +161,32 @@ export function tape3DStage(stage, opts) {
     });
   }
   const stale = () => !!(want && cur && want.t.id !== cur.id);
-  function reveal(instant) {
-    mode = (opts.cssv('--tape-reveal') || '') === 'upright' ? 'upright' : 'side'; fit();
-    out = true; const keys = keysFor(mode);
-    return tween(opts.ms('--reveal-3d', 1700), f => pose(sample(keys, f)), { instant, delay: opts.ms('--reveal-delay', 350), alive: () => !stale() });
+  function setMode() { mode = (opts.cssv('--tape-reveal') || '') === 'upright' ? 'upright' : 'side'; fit(); }
+  function reveal(instant, delay) {
+    setMode();
+    out = true; const c = pathFor(mode);
+    return tween(opts.ms('--reveal-3d', 1700), f => pose(pathAt(c, slideEase(f))), { instant, delay: delay != null ? delay : opts.ms('--reveal-delay', 350), alive: () => !stale() })
+      .then(() => { if (out && !stale()) spinUp(); });
   }
-  function tuck() { out = false; const keys = keysFor(mode); return tween(opts.ms('--tuck-3d', 900), f => pose(sample(keys, 1 - f)), { alive: () => !stale() }); }
+  /* where the sleeve's front sits on screen with the cassette inside, for the fly-forward to land on.
+     Measured face-on (no yaw); yaw, depth and the camera's perspective come back so a CSS box can match it. */
+  function landInfo() {
+    if (!M) return null;
+    setMode(); pose({}); rig.position.y = 0;
+    /* snap the resting turn now, so the tape the flyer hands off to is already at the angle it lands at */
+    const ky = motion ? YAW + px * .14 : YAW, kx = motion ? py * .07 : 0; rig.rotation.set(0, 0, 0); rig.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(M.sleeve), z = b.max.z;
+    const a = new THREE.Vector3(b.min.x, b.max.y, z).project(cam), c = new THREE.Vector3(b.max.x, b.min.y, z).project(cam);
+    rig.rotation.set(kx, ky, 0); rig.updateMatrixWorld(true); r.render(scene, cam); dirty = false;
+    const cr = cv.getBoundingClientRect(), X = v => cr.left + (v.x + 1) / 2 * cr.width, Y = v => cr.top + (1 - v.y) / 2 * cr.height;
+    return { left: X(a), top: Y(a), width: X(c) - X(a), height: Y(c) - Y(a), yaw: rig.rotation.y * 180 / Math.PI, depth: M.ST / M.SW,
+      perspective: cr.height / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), originX: cr.left + cr.width / 2, originY: cr.top + cr.height / 2 };
+  }
+  function tuck() { out = false; spinDown(); const c = pathFor(mode); return tween(opts.ms('--tuck-3d', 900), f => pose(pathAt(c, 1 - slideEase(f))), { alive: () => !stale() }); }
+  /* reels: once the tape is out they start slowly, come up to an easy steady turn, and wind down when it goes back in */
+  let reelW = 0, reelGoal = 0, reelRamp = 1, reelSpeed = .18;
+  function spinUp() { if (!M || !M.reels || !motion) return; reelGoal = 1; reelRamp = Math.max(.2, opts.ms('--reel-spinup', 1800) / 1000); reelSpeed = parseFloat(opts.cssv('--reel-speed')) || .18; }
+  function spinDown() { reelGoal = 0; reelRamp = .45; }
 
   function paint(t) {
     const A = opts.art(t);
@@ -153,10 +205,12 @@ export function tape3DStage(stage, opts) {
       if (cur && cur.id === t.id) { if (!out) await reveal(o.instant); continue; }
       if (cur && !o.instant) await tween(opts.ms('--swap-out', 360), f => { rig.position.y = -dir * vh * easeIn(f); dirty = true; });
       if (want) continue;
-      cur = t; out = false; paint(t); pose({}); rig.position.y = o.instant ? 0 : dir * vh;
-      if (!o.instant) await tween(opts.ms('--swap-in', 520), f => { rig.position.y = dir * vh * (1 - easeOut(f)); dirty = true; });
+      const land = !o.instant && !!o.gate; /* fly-forward: the tape arrives by air, so no slide-in; wait for the landing */
+      cur = t; out = false; reelW = reelGoal = 0; paint(t); pose({}); rig.position.y = o.instant || land ? 0 : dir * vh;
+      if (!o.instant && !land) await tween(opts.ms('--swap-in', 520), f => { rig.position.y = dir * vh * (1 - easeOut(f)); dirty = true; });
       if (want) continue;
-      await reveal(o.instant);
+      if (land) { if (o.onRest) o.onRest(landInfo()); await o.gate; if (want) continue; }
+      await reveal(o.instant, land ? opts.ms('--fly-reveal-delay', 120) : undefined);
     }
     busy = null;
   }
@@ -178,7 +232,14 @@ export function tape3DStage(stage, opts) {
     sleeve.material = new THREE.MeshStandardMaterial({ map: slvT, normalMap: T.slvN, aoMap: T.slvO, roughnessMap: T.slvO, metalnessMap: T.slvO, roughness: 1, metalness: 1, side: THREE.DoubleSide, envMapIntensity: .8 });
     body.material = new THREE.MeshStandardMaterial({ map: casT, normalMap: T.casN, aoMap: T.casO, roughnessMap: T.casO, metalnessMap: T.casO, roughness: 1, metalness: 1, envMapIntensity: .7 });
     if (glass) glass.material = new THREE.MeshStandardMaterial({ map: T.glC, alphaMap: T.glA, roughnessMap: T.glR, normalMap: T.glN, roughness: 1, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 1.3 });
-    M = { piv, home, SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
+    /* two reels under the window; the supply reel holds most of the tape, so the take-up reel turns faster */
+    const reels = [[-1, 3.55], [1, 2.15]].map(([side, pack]) => {
+      const mat = new THREE.MeshStandardMaterial({ map: reelTexture(pack), roughness: .55, metalness: 0, transparent: true, envMapIntensity: .5 });
+      const mesh = new THREE.Mesh(new THREE.CircleGeometry(REEL.r, 64), mat); mesh.rotation.x = -Math.PI / 2;
+      const spin = new THREE.Group(); spin.position.set(side * REEL.x, REEL.y, REEL.z); spin.add(mesh); vhs.add(spin);
+      return { spin, mat, rate: 2.15 / pack };
+    });
+    M = { reels, piv, home, sleeve, SW: ss.x, SH: ss.y, ST: ss.z, I: a.I, slvC, slvT, casC, casT, mats: [sleeve.material, body.material, glass && glass.material] };
     note.remove(); fit();
   }).catch(e => { failed = true; console.warn('3D tape unavailable, using the flat tape:', e.message); destroy(); opts.onFail && opts.onFail(); });
 
@@ -193,6 +254,13 @@ export function tape3DStage(stage, opts) {
     if (motion) { const ty = YAW + px * .14, tx = py * .07, dy = ty - rig.rotation.y, dx = tx - rig.rotation.x;
       if (Math.abs(dy) + Math.abs(dx) > 1e-4) { rig.rotation.y += dy * .08; rig.rotation.x += dx * .08; dirty = true; } }
     else if (rig.rotation.y !== YAW) { rig.rotation.y = YAW; dirty = true; }
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (M && M.reels && (reelW > 0 || reelGoal > 0)) {
+      /* ease toward the goal: slow to start (smooth ramp), then a steady turn of --reel-speed turns a second */
+      const step = dt / reelRamp; reelW = reelGoal > reelW ? Math.min(reelGoal, reelW + step) : Math.max(reelGoal, reelW - step);
+      const w = reelW * reelW * (3 - 2 * reelW) * reelSpeed * Math.PI * 2;
+      for (const R of M.reels) R.spin.rotation.y -= w * R.rate * dt; dirty = true;
+    }
     if (M && dirty) { r.render(scene, cam); dirty = false; }
   }
   raf = requestAnimationFrame(frame);
@@ -205,12 +273,13 @@ export function tape3DStage(stage, opts) {
 
   function destroy() {
     cancelAnimationFrame(raf); ro.disconnect(); anims.forEach(a => a.res()); anims = [];
-    if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); }
+    if (M) { M.slvT.dispose(); M.casT.dispose(); M.mats.forEach(m => m && m.dispose()); M.reels.forEach(r => { r.mat.map.dispose(); r.mat.dispose(); }); }
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); note.remove();
   }
   return {
     show(t, dir = 1, o = {}) { want = { t, dir, o }; if (busy) return busy; return busy = run(); },
     current: () => (want && want.t) || cur,
+    landInfo,
     spin() {},
     resize() { fit(); }
   };
