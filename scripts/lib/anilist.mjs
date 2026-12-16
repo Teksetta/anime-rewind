@@ -10,6 +10,7 @@ query ($page: Int, $perPage: Int, $formats: [MediaFormat]) {
     media(type: ANIME, isAdult: false, sort: POPULARITY_DESC, format_in: $formats) {
       id idMal isAdult format status episodes duration seasonYear startDate { year }
       title { romaji english native }
+      synonyms
       description(asHtml: false)
       genres
       tags { name rank isMediaSpoiler isAdult }
@@ -32,7 +33,7 @@ query ($page: Int, $perPage: Int, $formats: [MediaFormat]) {
 export const CHAIN_QUERY = `
 query ($ids: [Int]) {
   Page(page: 1, perPage: 50) {
-    media(id_in: $ids, type: ANIME) { id format episodes relations { edges { relationType node { id type format } } } }
+    media(id_in: $ids, type: ANIME) { id format episodes title { romaji english } synonyms relations { edges { relationType node { id type format } } } }
   }
 }`;
 

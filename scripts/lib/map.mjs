@@ -86,6 +86,22 @@ export function trailerOf(t) {
   return null;
 }
 
+// Other names to search by: this entry's other titles and synonyms, then those of its folded later seasons
+// (so "dragon ball z" or "dbz" still finds a run that folded into Dragon Ball). Latin script only, short, no repeats.
+export function altTitlesOf(m, run = [m]) {
+  const own = (m.title.english || m.title.romaji || '').toLowerCase();
+  const seen = new Set([own]), out = [];
+  const add = s => {
+    if (typeof s !== 'string') return;
+    const v = s.replace(/\s+/g, ' ').trim();
+    const k = v.toLowerCase();
+    if (!v || v.length > DATA_CONFIG.altMaxChars || seen.has(k) || !/^[\x20-\x7E\u00C0-\u024F\u2018-\u201D]+$/.test(v)) return;
+    seen.add(k); out.push(v);
+  };
+  for (const r of run) { add(r.title?.english); add(r.title?.romaji); (r.synonyms || []).forEach(add); }
+  return out.slice(0, DATA_CONFIG.altMax);
+}
+
 export function shouldKeep(m) {
   if (m.isAdult) return false;
   if ((m.genres || []).some(g => DATA_CONFIG.excludeGenres.includes(g))) return false;
@@ -96,7 +112,8 @@ export function shouldKeep(m) {
 
 /**
  * Seasons: a TV entry whose PREQUEL is also a TV entry in the pull is folded into the first season.
- * Returns { keep: Set of ids that start a run, seasons: Map id -> season count, totalEps: Map id -> episodes }.
+ * Returns { keep: Set of ids that start a run, seasons: Map id -> season count, totalEps: Map id -> episodes,
+ *   members: Map id -> the records in that run, first season first }.
  */
 export function foldSeasons(media, extra = []) {
   const byId = new Map(media.map(m => [m.id, m]));
@@ -104,23 +121,26 @@ export function foldSeasons(media, extra = []) {
   const isSeries = m => m && (m.format === 'TV' || m.format === 'TV_SHORT');
   const prequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'PREQUEL' && byId.has(e.node.id) && isSeries(byId.get(e.node.id)));
   const sequelOf = m => (m.relations?.edges || []).find(e => e.relationType === 'SEQUEL' && chain.has(e.node.id) && isSeries(chain.get(e.node.id)));
-  const keep = new Set(), seasons = new Map(), totalEps = new Map();
+  const keep = new Set(), seasons = new Map(), totalEps = new Map(), members = new Map();
   for (const m of media) {
     if (isSeries(m) && prequelOf(m)) continue; // a later season, folded into its first
     keep.add(m.id);
     let n = 1, eps = m.episodes || 0, cur = m, guard = 0;
+    const run = [m];
     const visited = new Set([m.id]);
     while (isSeries(cur) && guard++ < 40) {
       const s = sequelOf(cur);
       if (!s || visited.has(s.node.id)) break;
       visited.add(s.node.id);
       cur = chain.get(s.node.id);
+      run.push(cur);
       n++; eps += cur.episodes || 0;
     }
     seasons.set(m.id, n);
     totalEps.set(m.id, eps);
+    members.set(m.id, run);
   }
-  return { keep, seasons, totalEps };
+  return { keep, seasons, totalEps, members };
 }
 
 // Animation studios only (not producers or licensors), main credit first. Site and logo are filled in later by studios.mjs;
@@ -171,6 +191,7 @@ export function toRecord(m, ctx) {
     malId: m.idMal || null,
     title: m.title.english || m.title.romaji,
     titleJa: m.title.native || null,
+    alt: altTitlesOf(m, ctx.members?.get(m.id) || [m]),
     format, year,
     ...(format === 'movie' ? { runtimeMin: m.duration || null } : { episodes, epMin: m.duration || null }),
     seasons,

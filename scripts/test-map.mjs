@@ -28,6 +28,8 @@ ok(club.trailer === 'https://www.youtube.com/watch?v=abc123', 'trailer url');
 ok(club.cast[0].va === 'Voice One' && club.cast[1].va === null, 'cast with missing voice actor');
 ok(club.cast[0].main === true && club.cast[0].img === 'https://example.invalid/char-aki.jpg', 'main character keeps its portrait');
 ok(club.cast[1].main === false && club.cast[1].img === null, 'character without a portrait gets null');
+ok(buildCatalog(fx.media, { extra: fx.extra }).titles.find(t => t.id === 'al9001').alt.includes('Test Club Finale'), 'alt titles reach seasons found past the pull');
+ok(['Tesuto Kurabu', 'Tesuto', 'Test Club Season 2', 'TC2'].every(a => club.alt.includes(a)) && !club.alt.includes('Test Club') && !club.alt.some(a => /[\u3040-\u30ff]/.test(a)), 'alt titles from synonyms and folded seasons: ' + club.alt.join(', '));
 ok(club.trailerVideo?.site === 'youtube' && club.trailerVideo.id === 'abc123', 'trailer site and id');
 ok(cat.titles.find(t => t.id === 'al9003').trailerVideo === null, 'no trailer gives null');
 ok(club.audio === undefined, 'audio left out when unknown');

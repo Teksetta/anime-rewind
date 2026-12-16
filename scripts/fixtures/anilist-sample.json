@@ -144,7 +144,10 @@
       }
      }
     ]
-   }
+   },
+   "synonyms": [
+    "Tesuto"
+   ]
   },
   {
    "id": 9002,
@@ -201,7 +204,11 @@
    "characters": {
     "edges": []
    },
-   "externalLinks": []
+   "externalLinks": [],
+   "synonyms": [
+    "TC2",
+    "テストクラブ 2期"
+   ]
   },
   {
    "id": 9003,
@@ -469,6 +476,10 @@
       }
      }
     ]
+   },
+   "title": {
+    "romaji": "Tesuto Kurabu 3",
+    "english": "Test Club Finale"
    }
   },
   {

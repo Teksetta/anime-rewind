@@ -20,6 +20,7 @@ export function validateCatalog(cat) {
     if (!t.id || ids.has(t.id)) errs.push(`${at}: id missing or repeated`);
     ids.add(t.id);
     if (!t.title) errs.push(`${at}: title missing`);
+    if (t.alt != null && (!Array.isArray(t.alt) || t.alt.some(a => typeof a !== 'string' || !a))) errs.push(`${at}: alt must be a list of names`);
     for (const k of ['format', 'length', 'era', 'reach', 'case']) if (!ENUMS[k].includes(t[k])) errs.push(`${at}: ${k} "${t[k]}" not allowed`);
     if (!Number.isInteger(t.year)) errs.push(`${at}: year must be a whole number`);
     if (!Array.isArray(t.mood) || !t.mood.length || t.mood.some(m => !ENUMS.mood.includes(m))) errs.push(`${at}: mood must list known moods`);

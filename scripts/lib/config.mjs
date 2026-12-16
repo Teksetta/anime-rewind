@@ -1,8 +1,9 @@
 // Everything the data script decides lives here, so it can be tuned without touching the logic.
 export const DATA_CONFIG = {
-  // How many titles to pull, most popular first. 8 pages of 25 = 200 titles.
+  // How many records to pull, most popular first. 60 pages of 25 = 1,500 records, which is about 1,000 titles
+  // once later seasons fold into their first season (Dragon Ball was past the old 200 cut).
   // Smaller pages keep each AniList query light now that it asks for up to 10 cast members per title.
-  pages: 8,
+  pages: 60,
   perPage: 25,
   // AniList allows about 30 requests a minute right now (their docs say 90 when healthy). Stay well under.
   anilistDelayMs: 2500,
@@ -12,6 +13,9 @@ export const DATA_CONFIG = {
   // Adult titles are excluded twice: in the query and again here. Ecchi is left out too, by default.
   excludeGenres: ['Hentai', 'Ecchi'],
   synopsisMaxChars: 320,
+  // Other names a title can be searched by: its other titles, AniList synonyms (like "DBZ") and its folded later seasons.
+  altMax: 8,
+  altMaxChars: 48,
   // Cast members per title, main roles first, then supporting. Was 4, which is why every show stopped at 4.
   castMax: 10,
   // Seasons = the run of TV entries linked by AniList SEQUEL relations (each new season is its own AniList entry).
