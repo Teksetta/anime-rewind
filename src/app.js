@@ -643,13 +643,12 @@ function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;l
    switches that turn off one part of the details page at a time, to find what makes the light jump. */
 const TUNE=(()=>{try{const e=import.meta.env;return !!(e&&(e.DEV||e.VITE_TUNING==='1'))}catch(e){return false}})();
 function tunePanel(){
-  const root=document.documentElement.style,num=(k,d)=>{const v=parseFloat(cssv(k));return isNaN(v)?d:v};
+  const root=document.documentElement.style,num=(k,d)=>{const v=cssv(k);if(!v)return d;const f=parseFloat(v);return isNaN(f)?d:v.endsWith('ms')?f:v.endsWith('s')?f*1000:f};  /* the built CSS writes 1700ms as 1.7s */
   /* [css var, label, min, max, step, default, section, unit] */
-  const S=[['--tape-group-x','Move right',-1.5,1.5,.01,0,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,0,'Tape and cassette together'],
-    ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.63,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
-    ['--reveal-3d','Slide out time (ms)',400,3000,10,1700,'Slide in and out','ms'],['--tuck-3d','Slide back in time (ms)',300,2500,10,900,'Slide in and out','ms'],
-    ['--fly-page-fade','Details page fade (ms)',200,2000,10,900,'Fades during the flight','ms'],
-    ['--fly-fade-start','3D fade starts (ms after click)',0,1500,10,700,'Fades during the flight','ms'],['--fly-fade','3D fade length (ms)',100,3000,10,1000,'Fades during the flight','ms']];
+  const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
+    ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
+    ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
+    ['--fly-ms','Flight from the shelf (ms)',400,2500,10,900,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,2000,10,900,'Timing: try it with a click','ms']];
   const U=k=>(S.find(x=>x[0]===k)||[])[7]||'';
   const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
   const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));

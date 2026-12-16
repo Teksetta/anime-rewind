@@ -53,10 +53,13 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --fly-spins:2;                 /* full turns on the way (0 = no spin) */
   --fly-windup:160ms;            /* the little lift on the shelf before it launches */
   --fly-page-fade:900ms;   /* the details page fades in over this long, from the moment the tape lifts off */
-  --fly-fade-start:700ms;        /* the real 3D tape starts fading in this long after the click (the flight lands at about 1s)... */
-  --fly-fade:1000ms;             /* ...and takes this long */
-  /* --cas-rest-x: .63; --cas-rest-y: .09;   where the cassette settles after it slides out (sleeve widths right, heights up);
-     unset = the built-in spot. The Tune panel in preview builds sets these live. */
+  --fly-fade-start:700ms;        /* only without 3D: the 3D tape starts fading in this long after the click... */
+  --fly-fade:1000ms;             /* ...and takes this long (the 3D tape flies itself, so these don't apply there) */
+  /* where things sit on the details page (Eli's values, Dec 16); the Tune panel in preview builds changes them live */
+  --tape-group-x:-.07;           /* sleeve and cassette together: sleeve widths right (negative = left) */
+  --tape-group-y:.2;             /* ...and sleeve heights up */
+  --cas-rest-x:.52;              /* where the cassette settles after it slides out: sleeve widths right of the sleeve */
+  --cas-rest-y:.09;              /* ...and sleeve heights up */
   --fly-handoff:400ms;           /* the shortest the flying stand-in takes to fade out once it lands */
   --fly-reveal-delay:120ms;      /* pause after landing before the cassette slides out */
   --reveal-side:1000ms;
