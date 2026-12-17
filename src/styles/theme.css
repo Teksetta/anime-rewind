@@ -118,7 +118,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --hero-still:3000ms;           /* still banner before the trailer fades in */
   --hero-pan:16s;                /* slow pan on the still when there is no trailer */
   --row-space:160px;             /* details page: space between one show's buttons and the next show (divider halfway) */
-  --bg-max:.10;                  /* blurred background: top-right opacity (bottom-left is 0) */
+  --bg-max:.6;                   /* blurred background: top-right opacity (bottom-left is 0); Eli, Dec 17 call: all the way to 0.6 */
   --bg-blur:50px;
   --bg-from:10%;                 /* blurred background: where the fade starts (bottom left) */
   --bg-to:90%;                   /* and where it reaches --bg-max (top right) */

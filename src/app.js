@@ -148,7 +148,13 @@ function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)retur
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
 const trailerYT=t=>{const v=t.trailerVideo;if(v&&v.site==='youtube'&&/^[\w-]{11}$/.test(v.id||''))return v.id;return ytId(t.trailer)};
 const ytId=u=>{const m=String(u||'').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null};
-function watchNote(t){return SAMPLE?'sample':t.watchSource==='tmdb'?'JustWatch, '+(CATALOG.region||'US'):'from AniList'}
+/* every credit in the app sits behind one small info icon (Eli, Dec 17 call: credit is fine, but don't "litter the screen with
+   tons of things that don't push the story forward"): hover, keyboard focus or a tap shows it, and any link stays reachable */
+function credit(text,url,lab){return `<span class="cred"><button class="cred-i" type="button" aria-label="Source: ${esc(text)}" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.4"/></svg></button><span class="cred-t" role="tooltip">${esc(text)}${url?` <a class="lc" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(lab||'Source')}<i aria-hidden="true"> ↗</i></a>`:''}</span></span>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.cred-i');document.querySelectorAll('.cred.open').forEach(c=>{if(!b||c!==b.parentNode){c.classList.remove('open');c.firstChild.setAttribute('aria-expanded','false')}});
+  if(b){e.stopPropagation();const c=b.parentNode,on=c.classList.toggle('open');b.setAttribute('aria-expanded',on)}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.cred.open').forEach(c=>c.classList.remove('open'))});
+function watchNote(t){return SAMPLE?'Sample streaming data, made up for the demo':t.watchSource==='tmdb'?`Streaming data from JustWatch via TMDB, ${CATALOG.region||'US'}. This product uses the TMDB API but is not endorsed or certified by TMDB.`:'Streaming links from AniList'}
 
 /* ---------- sound (off until asked) ---------- */
 let AC=null,soundOn=store.get('sound2',CONFIG.soundOn!==false);   /* on by default for the neon sign's sounds (Eli, Dec 16); the button still turns it off and remembers */
@@ -343,12 +349,16 @@ function sortUI(){const b=$('#sortBy');if(!b)return;b.querySelectorAll('button')
   b.querySelector('[data-sort=match]').textContent=Object.keys(A).length>1||query?'Best match':'Suggested'}
 /* the gallery adds tapes 48 at a time as you scroll near the end (Dec 17: the catalog grew to ~690 shows, and building
    every tile, picture and 3D sleeve at once froze the page) */
+/* hovering a tape fetches and decodes the pictures its details page opens with, so a click doesn't wait on them */
+const WARM=new Set();function warm(t){if(!t||!REAL||WARM.has(t.id))return;WARM.add(t.id);
+  const u=t.art.banner||t.art.cover;if(u){const im=new Image();im.decoding='async';im.src=u;if(im.decode)im.decode().catch(()=>{})}
+  if(t.art.cover)realImg(t.art.cover).catch(()=>{})}
 const GRID_STEP=48;let gridShown=0,gridIO=null;
 const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`;
 function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,from+GRID_STEP);if(!g||to<=from)return;
   const old=g.querySelector('.gmore');if(old)old.remove();
   g.insertAdjacentHTML('beforeend',LIST.slice(from,to).map((t,k)=>tileHTML(t,from+k)).join('')+(to<LIST.length?'<span class="gmore" aria-hidden="true"></span>':''));gridShown=to;
-  [...g.querySelectorAll('.tape')].slice(from).forEach(b=>{b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b);sleeveTiles(b)});
+  [...g.querySelectorAll('.tape')].slice(from).forEach(b=>{b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b);b.onpointerenter=()=>warm(LIST[+b.dataset.i]);sleeveTiles(b)});
   const m=g.querySelector('.gmore');if(m&&typeof IntersectionObserver!=='undefined'){gridIO=gridIO||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))gridMore()},{rootMargin:'900px 0px'});gridIO.disconnect();gridIO.observe(m)}}
 function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
   gridShown=0;if(gridIO)gridIO.disconnect();$('#grid').innerHTML=LIST.length?'':`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;gridMore();stFonts();
@@ -360,7 +370,7 @@ function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('na
    tile after it, and a tile whose picture failed never asked again. Now a failed picture tries again (the renderer may be
    getting its context back), a tile that still fails is asked again on the next sweep, and only a run of failures in a row
    gives up on 3D tiles. */
-const THUMB={};let thumbs=null,thumbFails=0,thumbSweep=0;
+const THUMB={};let thumbs=null,thumbFails=0,thumbSweep=0,thumbOK=false;
 /* only tiles on or near the screen get their 3D picture (Dec 17: with ~690 shows, asking for all of them at once froze the page) */
 let tileIO=null;
 /* memory stays flat however far you scroll (Eli, Dec 17: "won't we run into the same problem?"): a tile more than about
@@ -383,9 +393,9 @@ function sleeveTiles(root){if(!root||CONFIG.galleryThumbs3d===false||!use3dTape(
 function tile3d(b){if(CONFIG.galleryThumbs3d===false)return;{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];const im=b.querySelector('.slv img');if(!t||!im)return;
     im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');tileLive(b);return}if(T&&!T.failed)return;
     const A=ART[t.id],me=THUMB[t.id]={url:null};
-    const go=(n=0)=>thumbs.shot(t,A.cover).then(u=>{thumbFails=0;if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')});tileLive(b)})
+    const go=(n=0)=>thumbs.shot(t,A.cover).then(u=>{thumbFails=0;thumbOK=true;if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')});tileLive(b)})
       .catch(e=>{if(n<2)return setTimeout(()=>go(n+1),600*(n+1));me.failed=true;
-        if(++thumbFails>=8){CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message);return}
+        if(++thumbFails>=8&&!thumbOK){CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message);return}
         clearTimeout(thumbSweep);thumbSweep=setTimeout(()=>{sleeveTiles($('#grid'));document.querySelectorAll('.mlt').forEach(sleeveTiles)},4000)});
     if(!t.art.cover||A.painted||!REAL)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}}}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
@@ -399,7 +409,7 @@ function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<opti
   <label class="ck" style="margin-top:10px"><input type="checkbox" id="fSeen" ${F.hideSeen?'checked':''}>Hide tapes I've seen</label>
   <h3>Next time</h3><input type="text" id="fName" placeholder="Your first name" aria-label="Your first name, so we can say hi next time" value="${esc(store.get('name')||'')}">
   <button class="btn" id="fRestart" style="width:100%;margin-top:6px">Start over</button>
-  <p class="sample">${SAMPLE?`Sample data: ${CAT.length} titles entered by hand. Cover art is generated and streaming availability is made up.`:esc((CATALOG.attribution||[]).join(' '))+(CATALOG.generatedAt?` Updated ${esc(String(CATALOG.generatedAt).slice(0,10))}.`:'')}</p>`;
+  <p class="sample">Data sources ${credit(SAMPLE?`Sample data: ${CAT.length} titles entered by hand. Cover art is generated and streaming availability is made up.`:(CATALOG.attribution||[]).join(' ')+(CATALOG.generatedAt?` Updated ${String(CATALOG.generatedAt).slice(0,10)}.`:''))}</p>`;
   const upd=()=>{store.set('answers',A);store.set('filters',F);computeList();renderGrid(true)};
   $('#fMood').onchange=e=>{A.mood=e.target.value;upd()};$('#fTime').onchange=e=>{A.time=e.target.value;upd()};$('#fEra').onchange=e=>{A.era=e.target.value;upd()};
   $('#fGen').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const g=c.dataset.g,cur=A.genres||[];A.genres=cur.includes(g)?cur.filter(x=>x!==g):[...cur,g];c.setAttribute('aria-pressed',A.genres.includes(g));if(!A.fork)A.fork='browse';upd()});
@@ -640,7 +650,7 @@ const stack=[];
 function depths(){const res=$('#results');res.classList.toggle('depth-back',stack.length===1);res.classList.toggle('depth-gone',stack.length>1);
   stack.forEach((L,i)=>{const fromTop=stack.length-1-i;L.el.classList.toggle('depth-back',fromTop===1);L.el.classList.toggle('depth-gone',fromTop>1)});
   document.documentElement.style.overflow=stack.length?'hidden':''}
-function similar(t){return CAT.filter(x=>x.id!==t.id).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>r.x)}
+const SIM={};function similar(t){return SIM[t.id]||=CAT.filter(x=>x.id!==t.id).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>r.x)}  /* worked out once per show (Dec 17: 49 rows each sorting ~690 shows slowed the click) */
 function fmtLen(t){if(t.format==='movie')return t.runtimeMin?`${t.runtimeMin} min`:'Feature';const e=t.episodes?`${t.episodes}${t.airing?' so far':''}`:'Still airing';return t.epMin?`${e} × ${t.epMin} min`:e}
 /* studio credits: logo (saved locally by the data script) beside the name, or just the name; links open in a new tab */
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
@@ -648,26 +658,39 @@ function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list
   const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,cr=logo&&safeUrl(s.logoCredit);
     /* no logo, or one that fails to load: no plate at all, just the name and the link (Eli, Dec 16: "no logo = just the name").
        The logo's credit sits on the logo itself and shows on hover, tap or keyboard focus (Eli, Dec 17) */
-    const plate=logo?`<span class="plate"><img src="${esc(logo)}" alt="" loading="lazy" onerror="this.parentNode.remove()">${cr?`<a class="lc" href="${esc(cr)}" target="_blank" rel="noopener noreferrer">Logo via Wikimedia Commons<i aria-hidden="true"> ↗</i></a>`:''}</span>`:'';
+    const plate=logo?`<span class="plate"><img src="${esc(logo)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>`:'',cred=cr?credit(`${s.name} logo from Wikimedia Commons; the logo is a trademark of its studio.`,cr,'Logo file'):'';
     const nm=`<b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}`;
-    return `<div class="studio">${plate}${url?`<a class="sn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab">${nm}</a>`:`<span class="sn">${nm}</span>`}</div>`};
-  return `<aside class="studios" aria-label="Animation studio"><h3>Animated by <span class="n">${list.length>1?list.length+' studios':'1 studio'}</span></h3><div class="slist">${list.map(card).join('')}</div></aside>`}
+    return `<div class="studio">${plate}${url?`<a class="sn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab">${nm}</a>`:`<span class="sn">${nm}</span>`}${cred}</div>`};
+  return `<aside class="studios" aria-label="Animation studio"><h3>Animated by</h3><div class="slist">${list.map(card).join('')}</div></aside>`}
+/* Where to watch mirrors the Animated by cards (Eli, Dec 17 call): the service's logo on the left at full strength, the
+   name and the offer on the right, and the whole card links out. The link is the show's watch page from the catalog when the
+   data script has one (watchLink), else a JustWatch search for the title. */
+function watchHTML(t){if(!t.watch.length)return'';
+  const link=safeUrl(t.watchLink)||`https://www.justwatch.com/${(CATALOG.region||'US').toLowerCase()}/search?q=${encodeURIComponent(t.title)}`;
+  const card=w=>{const logo=safeUrl(w.logo),url=safeUrl(w.url)||link;
+    return `<a class="studio svc" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(w.service)}, ${esc(KIND[w.kind]||'')}, opens in a new tab"><span class="plate logo" style="background:${SVC[w.service]||'#555'}"><i aria-hidden="true">${esc(w.service[0])}</i>${logo?`<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span><span class="sn"><b>${esc(w.service)}</b><span>${esc(KIND[w.kind]||'')} <i aria-hidden="true">↗</i></span></span></a>`};
+  return `<h3>Where to watch ${credit(watchNote(t))}</h3><div class="slist wlist">${t.watch.map(card).join('')}</div>`}
 /* character art from AniList (https only); the initials stay underneath when a show has none or a picture fails */
 const charArt=c=>safeUrl(c&&(c.image||c.img));
-function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
-  return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
+/* the voice actor's photo sits behind the character like a second card in a deck, peeking out and fanned (Eli, Dec 17 call),
+   and hovering or focusing the card splits the two apart side by side. No photo in the catalog, no back card. */
+const vaArt=c=>safeUrl(c&&(c.vaImg||c.vaImage));
+const castCard=pal=>c=>{const va=vaArt(c),ini=esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2));
+  return `<div class="person${va?' hasva':''}"${va?` tabindex="0" aria-label="${esc(c.character)}, voiced by ${esc(c.va||'')}"`:''}><div class="deck">${va?`<i class="vab" aria-hidden="true"><img src="${esc(va)}" alt="" loading="lazy" onerror="var p=this.closest('.person');p.classList.remove('hasva');p.removeAttribute('tabindex');this.parentNode.remove()"></i>`:''}<div class="av" style="background:${pal[1]}">${ini}${charArt(c)?`<img src="${esc(charArt(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}</div></div><b>${esc(c.character)}</b><span>${esc(c.va||'')}</span></div>`};
+function rowHTML(t,i){return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">${rowInner(t)}</section>`}
+function rowInner(t){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
+  return `
    <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt="" loading="lazy"><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
     <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="pause" aria-label="Pause trailer"><svg viewBox="0 0 24 24"><path class="pa" d="M9 6v12M15 6v12"/><path class="pl" d="M8 5.5l11 6.5-11 6.5z" fill="#fff"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
    <div class="fline"><dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}${rating(t)?`<div class="rt"><dt>Rated</dt><dd><span class="rbadge">${esc(rating(t))}</span></dd></div>`:''}</dl><button class="btn seenb" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button></div>
    <p class="syn">${esc(t.synopsis)}</p>
    ${studiosHTML(t)}
-   ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}${charArt(c)?`<img src="${esc(charArt(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div>`:''}
+   ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(castCard(pal)).join('')}</div></div>`:''}
    <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
-   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="hs wherewrap" role="region" aria-label="Where to watch, scrolls sideways" tabindex="0"><div class="hsi where">${t.watch.map(w=>`<div class="person prov"><i class="av" style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}${safeUrl(w.logo)?`<img src="${esc(safeUrl(w.logo))}" alt="" loading="lazy" onerror="this.remove()">`:''}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div></div>`:''}
+   ${watchHTML(t)}
    <h3>More like this</h3>
-   <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>
-  </section>`}
+   <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>`}
 /* the age rating, from the catalog when the data script has one (TV-14, TV-MA, PG-13...); nothing shows without one */
 const rating=t=>{const r=t&&(t.rating||t.certification);return typeof r==='string'&&/^[A-Za-z0-9+\- ]{1,8}$/.test(r.trim())?r.trim():''};
 /* a "More like this" tape standing spine out (Eli, Dec 17 call): the spine is drawn like the 3D tape's sleeve spine (palette,
@@ -703,7 +726,7 @@ function openDetail(list,i,fromImg,flyFrom){
   el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
    ${navPk(-1,'Previous tape','M15 6l-6 6 6 6')}${navPk(1,'Next tape','M9 6l6 6-6 6')}
    <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
-   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
+   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map((t,k)=>`<section class="row" data-i="${k}" aria-label="${esc(t.title)}"></section>`).join('')}</div></div></div></div>`;
   $('#layers').append(el);
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
   L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
@@ -719,16 +742,31 @@ function openDetail(list,i,fromImg,flyFrom){
   L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'),()=>L.stg.pile3d());
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
-  L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);if(o.gate)o.gate.then(()=>L.pile.show(t,o));else L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
+  /* the details page is built in steps so the fly-forward has the frames to itself (Eli, Dec 17 call: "left hand, right hand"):
+     the clicked show's row first, the rest after the tape lands, a few at a time in idle moments; the trailer, the blurred
+     background, More like this and the season stack also wait for the landing */
+  L.filled=new Set();L.live=false;L.mq=[];
+  L.fill=k=>{if(k<0||k>=list.length||L.filled.has(k))return false;L.filled.add(k);const r=L.rows[k];r.innerHTML=rowInner(list[k]);L.wire(r,k);return true};
+  /* rows filled above the one in view would push it down: keep it where it is */
+  L.fillKeep=ks=>{const a=L.rows[L.active],y0=a.getBoundingClientRect().top;let up=false,any=false;
+    ks.forEach(k=>{if(L.fill(k)){any=true;if(k<L.active)up=true}});
+    if(up){const d=a.getBoundingClientRect().top-y0;if(d){L.scroll.scrollTop+=d}}
+    if(any)L.fit();return any};
+  L.activate=(k,dir,o={})=>{L.fillKeep([k]);const t=list[k];L.setUI(k);
+    const late=()=>{if(!el.isConnected||L.active!==k)return;L.pile.show(t,o);L.bg(t);L.hero.start(L.rows[k])};
+    L.stg.show(t,dir,o);if(o.gate)o.gate.then(late);else late()};
   /* side-scroll rows (cast, where to watch; Eli, Dec 17: "just side swipe and see it"): each starts at the content's left
      edge and, only when it has more than fits, runs on to the panel's right edge, with the fade on the side that has more */
-  L.fit=()=>{const dw=el.querySelector('.dwrap').getBoundingClientRect();L.rows.forEach(r=>r.querySelectorAll('.hs').forEach(h=>{
-    h.style.marginRight='';const room=Math.max(0,Math.round(dw.right-h.getBoundingClientRect().right));
-    const over=h.querySelector('.hsi').scrollWidth>h.clientWidth+1;h.classList.toggle('over',over);if(over)h.style.marginRight=-room+'px';hsEdge(h)}))};
+  L.fit=()=>{const dw=el.querySelector('.dwrap').getBoundingClientRect(),hs=[...el.querySelectorAll('.row .hs')];   /* all reads, then all writes */
+    hs.forEach(h=>h.style.marginRight='');
+    hs.map(h=>[h,Math.max(0,Math.round(dw.right-h.getBoundingClientRect().right)),h.querySelector('.hsi').scrollWidth>h.clientWidth+1])
+      .forEach(([h,room,over])=>{h.classList.toggle('over',over);h.style.marginRight=over?-room+'px':''});hs.forEach(hsEdge)};
+  /* a row's fade follows its content as pictures and fonts land (Eli, Dec 17: Cast cut off hard on the right) */
+  L.hro=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>es.forEach(e=>{const h=e.target.closest('.hs');if(h)hsEdge(h)})):null;
   /* every step lands the hero (or its trailer) just under the header divider, so the details start right below it (Eli, Dec 16) */
   L.heroY=k=>{const h=L.rows[k].querySelector('.hero')||L.rows[k],y=h.getBoundingClientRect().top-L.scroll.getBoundingClientRect().top+L.scroll.scrollTop;
     return Math.max(0,Math.round(y-(innerWidth<=760&&k?128:0)-(CONFIG.heroGap??12)))};
-  L.go=(k,o={})=>{k=Math.max(0,Math.min(list.length-1,k));const dir=k>=L.active?1:-1;L.active=L.pending=k;L.lock=true;clearTimeout(L.lt);
+  L.go=(k,o={})=>{k=Math.max(0,Math.min(list.length-1,k));const dir=k>=L.active?1:-1;L.fillKeep([k-1,k,k+1]);L.active=L.pending=k;L.lock=true;clearTimeout(L.lt);
     L.scroll.scrollTo({top:L.heroY(k),behavior:o.instant||!MOTION?'auto':'smooth'});
     L.lt=setTimeout(()=>L.lock=false,o.instant?60:700);L.activate(k,dir,{instant:o.instant})};
   L.step=d=>{const now=performance.now(),mash=now-L.last<CONFIG.mashMs;L.last=now;L.pending=Math.max(0,Math.min(list.length-1,(mash?L.pending:L.active)+d));
@@ -738,16 +776,24 @@ function openDetail(list,i,fromImg,flyFrom){
   el.querySelector('[data-close]').onclick=()=>closeTop(false);
   el.querySelector('.scrim').onclick=()=>closeTop(true);
   el.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>L.step(+b.dataset.nav));
-  el.querySelectorAll('.row').forEach((row,k)=>{const t=list[k];L.hero.wire(row);
-    row.querySelectorAll('.hs').forEach(h=>h.addEventListener('scroll',()=>hsEdge(h),{passive:true}));
+  L.wire=(row,k)=>{const t=list[k];L.hero.wire(row);
+    row.querySelectorAll('.hs').forEach(h=>{h.addEventListener('scroll',()=>hsEdge(h),{passive:true});if(L.hro){L.hro.observe(h);L.hro.observe(h.querySelector('.hsi'))}});
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     const box=row.querySelector('.mlt');
-    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('.slv img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
+    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('.slv img'),b)});  /* flies and spins like a shelf tape (Eli, Dec 16) */
+    if(!L.io){sleeveTiles(box);spineTiles(box);spFit(box)}else if(L.live)L.io.observe(box);else L.mq.push(box)};
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit();clearTimeout(L.rpt);L.rpt=setTimeout(()=>{const b=el.querySelector('.dbar');b.classList.add('rp');requestAnimationFrame(()=>b.classList.remove('rp'))},120)});L.ro.observe(L.scroll);L.ro.observe(L.stage);L.ro.observe(el.querySelector('.dbar'));
   /* More like this is always open now: draw each row's tapes (3D covers, spine titles) once it comes near the screen */
   L.io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;L.io.unobserve(e.target);sleeveTiles(e.target);spineTiles(e.target);spFit(e.target);requestAnimationFrame(L.fit)}),{root:L.scroll,rootMargin:'600px 0px'}):null;
-  el.querySelectorAll('.mlt').forEach(m=>L.io?L.io.observe(m):(sleeveTiles(m),spineTiles(m),spFit(m)));
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>el.isConnected&&spFit(el));
+  /* first the clicked show; without an IntersectionObserver (tests) every row is built at once, as before */
+  if(L.io)L.fill(i);else list.forEach((_,k)=>L.fill(k));
+  const idle=window.requestIdleCallback?f=>requestIdleCallback(f,{timeout:400}):f=>setTimeout(f,50);
+  L.pump=()=>{if(!el.isConnected)return;if(L.lock)return setTimeout(L.pump,150);
+    const ks=[];for(let k=L.active+1;k<list.length&&ks.length<3;k++)if(!L.filled.has(k))ks.push(k);
+    if(!ks.length)for(let k=L.active-1;k>=0&&ks.length<3;k--)if(!L.filled.has(k))ks.push(k);
+    if(!ks.length)return;L.fillKeep(ks);idle(L.pump)};
+  L.goLive=()=>{if(L.live||!el.isConnected)return;L.live=true;if(L.io){L.mq.forEach(m=>L.io.observe(m));L.mq=[]}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>el.isConnected&&spFit(el));idle(L.pump)};
   /* the info dissolves as it scrolls off the top (Eli, Dec 17 call: "start to fade out that info section"), but only near
      the end of a show (Eli, later on the call: "a hard crop when it goes through", the fade only "near the bottom"): while more
      than --scroll-fade-near px of the show is left on screen the top edge is a hard crop; past that the fade band grows in,
@@ -760,7 +806,11 @@ function openDetail(list,i,fromImg,flyFrom){
       r.classList.add('fd');r.style.setProperty('--fy',fy.toFixed(1)+'px');r.style.setProperty('--fb',band.toFixed(1)+'px')})};
   L.scroll.addEventListener('scroll',()=>{if(!L.fq)L.fq=requestAnimationFrame(()=>{L.fq=0;L.fade()})},{passive:true});
   L.setUI(i);
-  requestAnimationFrame(()=>{L.scroll.scrollTop=L.heroY(i);L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
+  /* the "click the tape" hint shows once, on the first visit, then never again (Eli, Dec 17 call) */
+  {const tip=el.querySelector('.tip');if(store.get('tipSeen'))tip.remove();else{store.set('tipSeen',true);
+    const off=()=>{tip.classList.remove('show');el.removeEventListener('pointerdown',off,true);el.removeEventListener('keydown',off,true)};
+    setTimeout(()=>tip.isConnected&&tip.classList.add('show'),F?1400:400);setTimeout(off,F?7000:6000);el.addEventListener('pointerdown',off,true);el.addEventListener('keydown',off,true)}}
+  requestAnimationFrame(()=>{L.scroll.scrollTop=L.heroY(i);L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F)F.landed.then(()=>setTimeout(L.goLive,80));setTimeout(L.goLive,F?3200:60);if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
   if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll'),scrim=el.querySelector('.scrim');
     /* the panel's tint and the blur behind it ease up together (no opacity on the panel, which made the blur switch on at the end).
        With a fly-forward the page waits hidden and fades in over the flight itself (the flight calls L.fadeIn when the tape lifts
@@ -851,7 +901,7 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--grid-shadow-day','Lights on: gallery tape shadow (0 = none)',0,1,.05,0,'Gallery hover'],['--mlt-wall-lean','More like this: how far the spines lean on the wall (deg)',0,20,.5,8.5,'Details page layout','deg'],['--tape-shadow-day','Lights on: big tape shadow strength',0,1.5,.05,.4,'Details page layout'],['--pile-shadow-day','Lights on: season stack shadow strength',0,1.5,.05,.4,'Details page layout'],['--pile-variety','Season stack: how different each tape looks (0 = all alike)',0,2,.05,1,'Details page layout'],['--pile-flips','Season stack: share of tapes lying upside down',0,1,.05,.4,'Details page layout'],['--bg-max','Blurred hero behind the page: strongest opacity',0,.6,.01,.1,'Details page layout'],['--bg-blur','Blurred hero: blur (px)',0,120,1,50,'Details page layout','px'],['--bg-from','Blurred hero: fade starts (bottom left, %)',0,100,1,10,'Details page layout','%'],['--bg-to','Blurred hero: full strength by (top right, %)',0,100,1,90,'Details page layout','%'],['--scroll-fade','Info fades out over this distance as it scrolls off the top (px)',0,500,10,250,'Details page layout','px'],['--scroll-fade-near','Info: hard crop until only this much of the show is left, then fade (px)',0,1000,10,300,'Details page layout','px'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--grid-shadow-day','Lights on: gallery tape shadow (0 = none)',0,1,.05,0,'Gallery hover'],['--mlt-wall-lean','More like this: how far the spines lean on the wall (deg)',0,20,.5,8.5,'Details page layout','deg'],['--tape-shadow-day','Lights on: big tape shadow strength',0,1.5,.05,.4,'Details page layout'],['--pile-shadow-day','Lights on: season stack shadow strength',0,1.5,.05,.4,'Details page layout'],['--pile-variety','Season stack: how different each tape looks (0 = all alike)',0,2,.05,1,'Details page layout'],['--pile-flips','Season stack: share of tapes lying upside down',0,1,.05,.4,'Details page layout'],['--va-peek','Cast: how far the voice actor card peeks out (px)',0,30,1,9,'Details page layout','px'],['--va-fan','Cast: voice actor card fan angle (deg)',0,20,.5,7,'Details page layout','deg'],['--bg-max','Blurred hero behind the page: strongest opacity',0,1,.01,.6,'Details page layout'],['--bg-blur','Blurred hero: blur (px)',0,120,1,50,'Details page layout','px'],['--bg-from','Blurred hero: fade starts (bottom left, %)',0,100,1,10,'Details page layout','%'],['--bg-to','Blurred hero: full strength by (top right, %)',0,100,1,90,'Details page layout','%'],['--scroll-fade','Info fades out over this distance as it scrolls off the top (px)',0,500,10,250,'Details page layout','px'],['--scroll-fade-near','Info: hard crop until only this much of the show is left, then fade (px)',0,1000,10,300,'Details page layout','px'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
     ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
     ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
     ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];

@@ -596,7 +596,18 @@ export function tape3DStage(stage, opts) {
     while (want) {
       if (!M) { await ready; if (failed || !M) { busy = null; return; } }
       const { t, dir, o } = want; want = null;
-      if (cur && cur.id === t.id) { if (!out) await reveal(o.instant); continue; }
+      /* back to the tape that's already loaded (Eli, Dec 17: scroll on until the tape left, flick back, and the slot sat empty):
+         if it's part way off screen, bring it home from wherever it is, put its season stack back, then reveal as usual */
+      if (cur && cur.id === t.id) {
+        const y0 = rig.position.y;
+        if (Math.abs(y0) > 1e-4) {
+          if (o.instant) { rig.position.y = 0; dirty = true; }
+          else await tween(opts.ms('--swap-in', 520) * Math.min(1, Math.abs(y0) / vh + .25), f => { rig.position.y = y0 * (1 - easeOut(f)); dirty = true; });
+          if (want) continue;
+        }
+        if (pile.id !== t.id) pileBuild(t, o.instant ? 0 : opts.ms('--pile-lead', 250), o.instant);
+        if (!out) await reveal(o.instant); continue;
+      }
       if (cur) pileClear(!o.instant);
       if (cur && !o.instant) await tween(opts.ms('--swap-out', 360), f => { rig.position.y = -dir * vh * easeIn(f); dirty = true; });
       if (want) continue;
@@ -609,6 +620,7 @@ export function tape3DStage(stage, opts) {
       pileBuild(t, o.instant ? 0 : dl + opts.ms('--pile-lead', 250), o.instant);
       await reveal(o.instant, dl);
     }
+    if (cur && Math.abs(rig.position.y) > 1e-4) { rig.position.y = 0; dirty = true; }   /* never end a run with the slot empty */
     busy = null;
   }
 

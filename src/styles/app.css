@@ -174,7 +174,7 @@ body.lights-on .pkt b{color:var(--peek-tag-light)}
 .navpk.none .pkcard{display:none}
 @media (max-width:760px){.pkcard{display:none}}
 @media (prefers-reduced-motion:reduce){.pkcard,.pkcard img{transition:none}}
-.dscroll{z-index:1;position:relative;flex:1;overflow:auto;overscroll-behavior:contain}
+.dscroll{z-index:1;position:relative;flex:1;overflow:auto;overscroll-behavior:contain;overflow-anchor:none}
 .dgrid{display:grid;grid-template-columns:var(--detail-cols);max-width:var(--detail-max);margin:0 auto}
 .pin{position:sticky;top:0;height:calc(100svh - max(24px,4vh) - 66px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px clamp(10px,1.6vw,24px)}
 .stage{position:relative;width:100%;flex:1;min-height:0;display:grid;place-items:center}
@@ -213,7 +213,9 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .cas .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .cas .art b{position:absolute;left:0;right:0;bottom:0;padding:3cqw 5% 1.4cqw;font:800 2.8cqw/1.05 var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:#fff;background:linear-gradient(#0000,#000c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pin .ptitle{font-weight:700;text-align:center;font-size:15px;color:var(--muted);min-height:24px}
-.pin .tip{font-size:13px;color:var(--muted);text-align:center}
+@media (min-width:761px){.pin .ptitle{display:none}}   /* nothing under the big tape on desktop (Eli, Dec 17 call: "Nothing."); the phone layout keeps it in the shrunk bar */
+.pin .tip{font-size:13px;color:var(--muted);text-align:center;opacity:0;transition:opacity .6s ease}
+.pin .tip.show{opacity:1}
 .rows{padding:12px clamp(16px,3vw,36px) 40vh}
 .row{padding:0 0 calc(var(--row-space,160px) / 2)}
 /* the row's scroll-fade mask stops at the row's own edges, and it was cutting off the More like this spines past the
@@ -255,11 +257,16 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .syn{margin:0;max-width:62ch}
 .hs{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
 .hs::-webkit-scrollbar{display:none}
-.hs.more-r{--fr:18%}
+.hs.more-r{--fr:var(--fade-r)}
+/* the edge fades ease in and out, and every side-scroll row ends with room as wide as its fade, so the last card scrolls
+   fully clear of it (Eli, Dec 17 call: "add enough padding on the right... out from underneath the masking") */
+@property --fr{syntax:'<length-percentage>';inherits:false;initial-value:0px}
+@property --fl{syntax:'<length-percentage>';inherits:false;initial-value:0px}
+.hs{--fade-r:18%;transition:--fr .25s ease,--fl .25s ease}
 .hs.more-l{--fl:40px}
 .hs:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
 .hsi{display:flex;gap:10px;flex-wrap:nowrap;width:max-content}
-.hs.over .hsi{padding-right:clamp(16px,3vw,36px)}
+.hs.over .hsi,.hs.more-r .hsi{padding-right:calc(var(--fade-r) + 12px)}
 .hsi>*{scroll-snap-align:start}
 .person{flex:0 0 150px;background:var(--chip);border-radius:12px;padding:10px}
 .av{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:800;color:#fff;margin-bottom:8px}
@@ -271,7 +278,17 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .person span{display:block;font-size:13px;color:var(--muted)}
 /* where to watch: the same cards as the cast, the service's colour and letter in the portrait's place (Eli, Dec 17) */
 .prov .av{font-style:normal;font-size:28px}
-.prov .av img{object-fit:contain;padding:8px 4px}   /* the service's logo from TMDB, when the catalog has one; the letter shows without it */
+.prov .av img{object-fit:contain;padding:8px 4px}
+/* Where to watch cards, built like the Animated by cards (Eli, Dec 17 call): logo plate left, name and offer right, the whole
+   card links out. The service's own logo fills its plate at 100%, with no paper, ring or tint, so the brand colours read true
+   in both modes; the letter on the service colour shows when there's no logo. */
+.wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.studio.svc:hover,.studio.svc:focus-visible{transform:translateY(-2px);box-shadow:0 8px 18px -8px #0009}
+.studio.svc:hover .sn span,.studio.svc:focus-visible .sn span{color:var(--accent)}
+.studio.svc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.studio .plate.logo{width:56px;height:56px;padding:0;box-shadow:none;color:#fff;font-weight:800;font-size:24px;font-style:normal}
+.studio .plate.logo i{font-style:normal}
+.studio .plate.logo img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}   /* the service's logo from TMDB, when the catalog has one; the letter shows without it */
 .where.flash{animation:flash 1.2s}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--vcr);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
 .row.fd{-webkit-mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)));mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)))}   /* the info fades as it scrolls off the top: app.js L.fade */
@@ -285,7 +302,7 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .fline .facts{margin:0;padding:0;border:0;flex:1 1 auto}
 .fline .seenb{height:38px;padding:0 16px;font-size:14px;flex:none}
 .fline .seenb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.rbadge{display:inline-block;padding:1px 7px;border:1.5px solid currentColor;border-radius:4px;font-size:13px;letter-spacing:.04em}
+.rbadge{display:inline;font-size:inherit;letter-spacing:.02em}   /* plain text in the info line, no box (Eli, Dec 17 call) */
 /* More like this (Eli, Dec 17 call): always shown, labelled, the tapes standing spine out on an invisible line, no shelf and
    no drop shadow (it read as top-down). The first tape stands upright against an invisible wall at the row's left edge and
    the rest lean back left onto it, each resting on the one before (Eli, later on the call: "if there's a tape in the first
@@ -508,9 +525,6 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 .studio .sn span{font-size:13px;color:var(--muted)}
 a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 /* the logo's credit: a small strip over the logo, shown on hover, tap or keyboard focus */
-.studio .lc{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;background:rgba(10,10,12,.84);color:#fff;font-size:9.5px;line-height:1.2;text-align:center;text-decoration:none;opacity:0;transition:opacity .18s ease}
-.studio .plate:hover .lc,.studio .plate:focus-within .lc,.studio .plate:active .lc{opacity:1}
-.studio .lc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* ---------- fly-forward: a stand-in box for the tape in flight, from the shelf to the tape column (see flyForward in app.js).
    Each face gets --sh (shade) and --sp (highlight) every frame from a key light up and to the left. ---------- */
@@ -547,3 +561,31 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .tune input[type=range]{width:100%;margin:3px 0 0;accent-color:var(--accent,#e8442e)}
 .tune .tb{display:flex;gap:8px;margin-top:10px}.tune .tb button{flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:600 12px Archivo,sans-serif;cursor:pointer}
 .tune textarea{width:100%;height:90px;margin-top:8px;font:11px/1.35 ui-monospace,monospace;background:#0b0a0d;color:#f2efe9;border:1px solid rgba(255,255,255,.15);border-radius:6px}
+
+/* cast as a little deck (Eli, Dec 17 call): the voice actor's photo is a second card behind the character, peeking out and
+   fanned; hover or keyboard focus splits them side by side. Tune: --va-peek, --va-fan. */
+.deck{position:relative;width:64px;height:80px;margin-bottom:8px}
+.deck>.av{margin-bottom:0;position:relative;z-index:1}
+.vab{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--chip);box-shadow:0 4px 12px rgba(0,0,0,.28);
+  transform-origin:50% 100%;transform:translateX(var(--va-peek,9px)) rotate(var(--va-fan,7deg));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.vab img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.person.hasva{outline:none}
+.person.hasva:hover .vab,.person.hasva:focus-visible .vab{transform:translateX(70px) rotate(0)}
+.person.hasva:focus-visible{box-shadow:0 0 0 2px var(--accent,#3fd0ff)}
+@media (prefers-reduced-motion:reduce){.vab{transition:none}}
+
+/* credits behind one small info icon, everywhere (Eli, Dec 17 call) */
+.cred{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}
+.cred-i{all:unset;cursor:pointer;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;color:var(--muted);opacity:.7;transition:opacity .15s,color .15s}
+.cred-i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.cred-i:hover,.cred-i:focus-visible,.cred.open .cred-i{opacity:1;color:var(--ink)}
+.cred-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cred-t{position:absolute;z-index:30;left:50%;bottom:100%;width:max-content;max-width:260px;padding:8px 10px;margin-bottom:6px;border-radius:9px;background:rgba(14,14,18,.94);color:#f3f1ec;
+  font:400 12px/1.35 var(--font-ui,inherit);letter-spacing:0;text-transform:none;text-align:left;white-space:normal;box-shadow:0 8px 22px -8px #000a;
+  opacity:0;visibility:hidden;transform:translate(-50%,4px);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+.cred-t::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px}   /* lets the pointer reach a link in it */
+.cred:hover .cred-t,.cred:focus-within .cred-t,.cred.open .cred-t{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.cred-t a{color:#7fe3ff}
+.studio .cred{margin-left:auto;align-self:flex-start}
+.studio .cred-t{left:auto;right:-4px;transform:translateY(4px)}
+.studio .cred:hover .cred-t,.studio .cred:focus-within .cred-t,.studio .cred.open .cred-t{transform:none}

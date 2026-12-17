@@ -105,7 +105,8 @@ check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set'
 { const st = d.querySelectorAll('.layer .row .studios .studio'); check(st.length > 0 && [...st].every(x => !x.querySelector('.wm') && !!x.querySelector('.sn b')), `studio credits show on the detail (${st.length} cards)`);
   const links = d.querySelectorAll('.layer .studios a.sn, .layer .studios a.lc'); check([...links].every(a => a.target === '_blank' && /noopener/.test(a.rel)), 'studio links open in a new tab with noopener');
   check(!/missing|no logo/i.test(d.querySelector('.layer .studios').textContent), 'no "missing logo" wording');
-  check(!d.querySelector('.layer .studios .lcred') && [...d.querySelectorAll('.layer .studios .lc')].every(a => a.closest('.plate')), 'the logo credit sits on the logo itself, not as a line below'); }
+  check(!d.querySelector('.layer .studios .lcred') && [...d.querySelectorAll('.layer .studios .lc')].every(a => a.closest('.cred-t')), 'the logo credit sits behind the info icon, not as a line below');
+  check(!d.querySelector('.layer .row h3 .n') && !!d.querySelector('.layer .row h3 .cred'), 'credits and counts are out of the headings; Where to watch credit is behind the info icon'); }
 { const t0 = d.querySelector('.layer .row h2').textContent; const pile = d.querySelectorAll('.layer .pile .ptape').length, lab = d.querySelector('.layer .pseasons');
   check(pile <= 4 && (lab.hidden ? pile === 0 : pile >= 1), `season pile matches the label for ${t0}: ${pile} extra tapes, label "${lab.hidden ? '' : lab.textContent}"`); }
 { const nx = d.querySelector('.layer .navpk[data-pk="1"]'), pv = d.querySelector('.layer .navpk[data-pk="-1"]'), t1 = d.querySelectorAll('.layer .row h2')[1];
