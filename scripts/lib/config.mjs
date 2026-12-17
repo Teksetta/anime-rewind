@@ -75,6 +75,9 @@ export const SERVICE_MAP = {
   Max: ['Max', 'subscription'], 'HBO Max': ['Max', 'subscription'],
   'Amazon Prime Video': ['Prime Video', 'subscription'], 'Amazon Video': ['Prime Video', 'rent'], 'Prime Video': ['Prime Video', 'subscription'],
   Tubi: ['Tubi', 'free'], 'Tubi TV': ['Tubi', 'free'],
+  HIDIVE: ['HIDIVE', 'subscription'], Hidive: ['HIDIVE', 'subscription'],
+  'Disney Plus': ['Disney+', 'subscription'], 'Disney+': ['Disney+', 'subscription'],
+  'Apple TV Plus': ['Apple TV', 'subscription'], 'Apple TV+': ['Apple TV', 'subscription'], 'Apple TV': ['Apple TV', 'rent'], 'Apple TV Store': ['Apple TV', 'rent'],
 };
 
 // Where each service's own show pages live. A link from AniList is kept only when it is https and on one of these hosts.
@@ -85,6 +88,9 @@ export const SERVICE_HOSTS = {
   Max: ['max.com', 'hbomax.com'],
   'Prime Video': ['amazon.com', 'primevideo.com'],
   Tubi: ['tubitv.com'],
+  HIDIVE: ['hidive.com'],
+  'Disney+': ['disneyplus.com'],
+  'Apple TV': ['tv.apple.com'],
 };
 
 export const MOTIFS = ['bars', 'sun', 'moon', 'rings', 'shards', 'bolt', 'wave', 'grid', 'petals', 'leaf'];

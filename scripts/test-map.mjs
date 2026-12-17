@@ -193,6 +193,9 @@ ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a no
   ok(links.length === 2 && links[0].url === 'https://www.crunchyroll.com/series/GX1/show', 'English Crunchyroll link wins over Spanish: ' + JSON.stringify(links));
   ok(links[1].service === 'Netflix' && !('url' in links[1]), 'a link off the service\'s own site is dropped, the service stays');
   ok(serviceUrl('Prime Video', 'https://www.amazon.com/dp/B0') && !serviceUrl('Prime Video', 'http://www.amazon.com/dp/B0') && !serviceUrl('Netflix', 'https://netflix.com.evil.example/x') && !serviceUrl('Netflix', 'https://user@www.netflix.com/title/1'), 'service links: https, own host, no tricks');
+  const more = mapProviders({ flatrate: [{ provider_name: 'HIDIVE' }, { provider_name: 'Disney Plus' }, { provider_name: 'Apple TV Plus' }] });
+  ok(JSON.stringify(more.map(x => x.service)) === '["HIDIVE","Disney+","Apple TV"]' && more.every(x => x.kind === 'subscription'), 'HIDIVE, Disney+ and Apple TV mapped: ' + JSON.stringify(more));
+  ok(serviceUrl('HIDIVE', 'https://www.hidive.com/tv/x') && serviceUrl('Apple TV', 'https://tv.apple.com/us/show/x') && !serviceUrl('Apple TV', 'https://www.apple.com/x'), 'links for the new services stay on their own sites');
   ok(realImage('https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg') === null && realImage('https://s4.anilist.co/file/anilistcdn/staff/large/n95185-x.jpg'), 'AniList\'s grey stand-in picture counts as no picture');
   const m = JSON.parse(JSON.stringify(fx.media.find(x => x.id === 9001)));
   m.characters = { edges: [
