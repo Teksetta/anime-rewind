@@ -256,13 +256,17 @@ D.documentElement.style.setProperty('--lockup-ratio', (HW/HH).toFixed(3));
 try {
   const home0 = D.getElementById('home');
   if (home0 && !home0.querySelector('svg.lockup-day')){
-    const f = n => n.toFixed(4), out = [];
+    const f = n => n.toFixed(4), out = [], back = [];
     const line = (ls, k, o, cls) => { for (const l of ls) for (const it of l.items){
       const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
       const d = 'M' + pts.map(v => f(v.x*k + o.x) + ' ' + f(-(v.y*k + o.y))).join('L');
+      /* the backer: the same path drawn very wide, so it follows the letters like acrylic cut to the sign's shape */
+      back.push(`<path d="${d}" style="stroke-width:calc(${f(TUBE_R*2*k)}px * var(--day-backer-w,5))"/>`);
       out.push(`<path class="${cls}" d="${d}" stroke-width="${f(TUBE_R*2*k)}"/>`, `<path class="${cls} hl" d="${d}" stroke-width="${f(TUBE_R*.7*k)}"/>`); } };
     line(pinkL, lockK, lockP, 'p'); line(cyanL, 1, lockC, 'c');
-    home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet">${out.join('')}</svg>`);
+    /* lights on only: a light see-through fill behind the tubes (Eli, Dec 16: "in light mode lets fill the back in with a light
+       transparent fill"). One group, faded as a whole, so overlapping strokes don't stack darker. Knobs in theme.css */
+    home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
   }
 } catch (e){ console.warn('Day lockup unavailable, keeping the text logo', e); }
 
