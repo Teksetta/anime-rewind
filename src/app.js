@@ -654,11 +654,23 @@ const SIM={};function similar(t){return SIM[t.id]||=CAT.filter(x=>x.id!==t.id).m
 function fmtLen(t){if(t.format==='movie')return t.runtimeMin?`${t.runtimeMin} min`:'Feature';const e=t.episodes?`${t.episodes}${t.airing?' so far':''}`:'Still airing';return t.epMin?`${e} × ${t.epMin} min`:e}
 /* studio credits: logo (saved locally by the data script) beside the name, or just the name; links open in a new tab */
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
+/* logo contrast (Eli, Dec 17): a white logo on the light paper plate disappears, so the plate flips to a dark backing.
+   The catalog's tone field wins when it's there (light = light-colored logo, needs the dark plate). Until then the browser
+   reads the logo itself: same-origin PNG, average brightness of its opaque pixels. Logos with their own solid
+   background, or dark and colored logos, keep the paper plate, which already reads in both modes. */
+const TONE={light:' on-dark',dark:'',color:''};
+window.arLogoTone=img=>{try{const w=Math.min(64,img.naturalWidth||0),h=Math.round(w*(img.naturalHeight||0)/(img.naturalWidth||1));if(!w||!h)return;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data;let a=0,l=0,clear=0;
+  for(let i=0;i<d.length;i+=4){const o=d[i+3]/255;if(o<.1){clear++;continue}a+=o;l+=o*(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255}
+  if(!a||clear<(w*h)*.08)return; /* no see-through area: the logo brings its own background */
+  if(l/a>.72)img.parentNode.classList.add('on-dark')}catch(e){}};
 function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list.length)return'';
   const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,cr=logo&&safeUrl(s.logoCredit);
     /* no logo, or one that fails to load: no plate at all, just the name and the link (Eli, Dec 16: "no logo = just the name").
        The logo's credit sits on the logo itself and shows on hover, tap or keyboard focus (Eli, Dec 17) */
-    const plate=logo?`<span class="plate"><img src="${esc(logo)}" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>`:'',cred=cr?credit(`${s.name} logo from Wikimedia Commons; the logo is a trademark of its studio.`,cr,'Logo file'):'';
+    const tone=TONE[s.logoTone||s.tone]||'';
+    const plate=logo?`<span class="plate${tone}"><img src="${esc(logo)}" alt="" loading="lazy"${tone?'':' onload="arLogoTone(this)"'} onerror="this.parentNode.remove()"></span>`:'',cred=cr?credit(`${s.name} logo from Wikimedia Commons; the logo is a trademark of its studio.`,cr,'Logo file'):'';
     const nm=`<b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}`;
     return `<div class="studio">${plate}${url?`<a class="sn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab">${nm}</a>`:`<span class="sn">${nm}</span>`}${cred}</div>`};
   return `<aside class="studios" aria-label="Animation studio"><h3>Animated by</h3><div class="slist">${list.map(card).join('')}</div></aside>`}
@@ -668,7 +680,7 @@ function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list
 function watchHTML(t){if(!t.watch.length)return'';
   const link=safeUrl(t.watchLink)||`https://www.justwatch.com/${(CATALOG.region||'US').toLowerCase()}/search?q=${encodeURIComponent(t.title)}`;
   const card=w=>{const logo=safeUrl(w.logo),url=safeUrl(w.url)||link;
-    return `<a class="studio svc" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(w.service)}, ${esc(KIND[w.kind]||'')}, opens in a new tab"><span class="plate logo" style="background:${SVC[w.service]||'#555'}"><i aria-hidden="true">${esc(w.service[0])}</i>${logo?`<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span><span class="sn"><b>${esc(w.service)}</b><span>${esc(KIND[w.kind]||'')} <i aria-hidden="true">↗</i></span></span></a>`};
+    return `<a class="studio svc" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(w.service)}, ${esc(KIND[w.kind]||'')}, opens in a new tab"><span class="plate logo" style="background:${w.logoTone==='light'?'#1d1b18':w.logoTone==='dark'?'#f6f3ee':(SVC[w.service]||'#555')}"><i aria-hidden="true">${esc(w.service[0])}</i>${logo?`<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span><span class="sn"><b>${esc(w.service)}</b><span>${esc(KIND[w.kind]||'')} <i aria-hidden="true">↗</i></span></span></a>`};
   return `<h3>Where to watch ${credit(watchNote(t))}</h3><div class="slist wlist">${t.watch.map(card).join('')}</div>`}
 /* character art from AniList (https only); the initials stay underneath when a show has none or a picture fails */
 const charArt=c=>safeUrl(c&&(c.image||c.img));
