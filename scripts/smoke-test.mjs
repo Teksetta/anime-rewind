@@ -50,6 +50,8 @@ check($('#results').classList.contains('on'), 'results show after the questions'
 check(!$('#quiz').classList.contains('on') && !$('#welcome').classList.contains('on'), 'results land on their own, nothing stacked');
 const tapes = d.querySelectorAll('#grid .tape');
 check(tapes.length > 0, `grid has ${tapes.length} tapes`);
+{ const css = await readFile(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+  check(/\.tapes\{[^}]*align-items:start/.test(css), 'gallery rows top-align every tape, however long a title runs'); }
 tapes[0].click(); await sleep(fly ? 60 : 400);
 if (fly) {
   check(d.querySelectorAll('.flyer .fbox .ff').length === 6, 'clicked tape becomes a six-sided box in flight');

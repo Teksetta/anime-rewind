@@ -100,7 +100,8 @@ body.lights-on .lcd{background:#24221f}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;border:0;background:none;height:38px;font-size:14px;font-family:var(--font-label);font-weight:700}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:700}
-.tapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 22px}
+/* align-items:start keeps every sleeve top-aligned in a row; without it a short title's button stretched and centered its sleeve (Eli, Dec 17) */
+.tapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 22px;align-items:start}
 .tape{position:relative;border:0;background:none;padding:0;text-align:left}
 /* gallery tape: a sleeve with depth, the cassette tucked in its open right side.
    Hover: the sleeve turns a little on Y; the cassette stays tucked in (Eli, Dec 17: no slide-out). Knobs: --hover-twist, --hover-ms in theme.css */
