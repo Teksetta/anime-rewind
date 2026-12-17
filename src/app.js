@@ -29,7 +29,7 @@ const ms=(n,def=0)=>{const v=cssv(n);if(!v)return def;const f=parseFloat(v);retu
 const CAT=CATALOG.titles;
 const byId=Object.fromEntries(CAT.map(t=>[t.id,t]));
 const GENRES=['action','adventure','comedy','drama','fantasy','mystery','romance','sci-fi','slice of life','sports','psychological','supernatural','mecha','horror','thriller'];
-const SERVICES=[['Crunchyroll','#f47521'],['Netflix','#d81f26'],['Max','#5a2be0'],['Hulu','#1ce783'],['Prime Video','#1a98ff'],['Tubi','#7408ff']];
+const SERVICES=[['Crunchyroll','#f47521'],['Netflix','#d81f26'],['Max','#5a2be0'],['Hulu','#1ce783'],['Prime Video','#1a98ff'],['Tubi','#7408ff'],['HIDIVE','#00aeef'],['Disney+','#113ccf'],['Apple TV','#1d1d1f']];
 const SVC=Object.fromEntries(SERVICES);
 const KIND={subscription:'With subscription',rent:'Rent or buy',free:'Free with ads'};
 const MOODS={light:'Light and fun',emotional:'Emotional',intense:'Intense',mind:'Mind-bending'};
