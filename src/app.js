@@ -658,19 +658,24 @@ const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
    The catalog's tone field wins when it's there (light = light-colored logo, needs the dark plate). Until then the browser
    reads the logo itself: same-origin PNG, average brightness of its opaque pixels. Logos with their own solid
    background, or dark and colored logos, keep the paper plate, which already reads in both modes. */
-const TONE={light:' on-dark',dark:'',color:''};
+/* The paper plate is light in both modes, so the question is only whether a dark plate reads better. logoLum is
+   the logo's brightness (0 black, 1 white, gamma values); past about .48 a dark plate gives more contrast than the paper,
+   so it flips. Dark and mid logos already read on the paper in either mode; opaque logos bring their own background. */
+const DARK_PLATE_AT=.48;
+const plateTone=s=>{if(s.logoClear===false)return'';if(typeof s.logoLum==='number')return s.logoLum>DARK_PLATE_AT?' on-dark':'';
+  return s.logoTone==='light'?' on-dark':(s.logoTone||s.tone)?'':null}; /* null: no data yet, the browser checks */
 window.arLogoTone=img=>{try{const w=Math.min(64,img.naturalWidth||0),h=Math.round(w*(img.naturalHeight||0)/(img.naturalWidth||1));if(!w||!h)return;
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
   const d=x.getImageData(0,0,w,h).data;let a=0,l=0,clear=0;
   for(let i=0;i<d.length;i+=4){const o=d[i+3]/255;if(o<.1){clear++;continue}a+=o;l+=o*(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255}
   if(!a||clear<(w*h)*.08)return; /* no see-through area: the logo brings its own background */
-  if(l/a>.72)img.parentNode.classList.add('on-dark')}catch(e){}};
+  if(l/a>DARK_PLATE_AT)img.parentNode.classList.add('on-dark')}catch(e){}};
 function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list.length)return'';
   const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,cr=logo&&safeUrl(s.logoCredit);
     /* no logo, or one that fails to load: no plate at all, just the name and the link (Eli, Dec 16: "no logo = just the name").
        The logo's credit sits on the logo itself and shows on hover, tap or keyboard focus (Eli, Dec 17) */
-    const tone=TONE[s.logoTone||s.tone]||'';
-    const plate=logo?`<span class="plate${tone}"><img src="${esc(logo)}" alt="" loading="lazy"${tone?'':' onload="arLogoTone(this)"'} onerror="this.parentNode.remove()"></span>`:'',cred=cr?credit(`${s.name} logo from Wikimedia Commons; the logo is a trademark of its studio.`,cr,'Logo file'):'';
+    const tone=plateTone(s);
+    const plate=logo?`<span class="plate${tone||''}"><img src="${esc(logo)}" alt="" loading="lazy"${tone===null?' onload="arLogoTone(this)"':''} onerror="this.parentNode.remove()"></span>`:'',cred=cr?credit(`${s.name} logo from Wikimedia Commons; the logo is a trademark of its studio.`,cr,'Logo file'):'';
     const nm=`<b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}`;
     return `<div class="studio">${plate}${url?`<a class="sn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab">${nm}</a>`:`<span class="sn">${nm}</span>`}${cred}</div>`};
   return `<aside class="studios" aria-label="Animation studio"><h3>Animated by</h3><div class="slist">${list.map(card).join('')}</div></aside>`}
