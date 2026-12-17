@@ -18,6 +18,8 @@ body.neon-live.lights-on #home .lockup-day{display:block;position:absolute;left:
 #home .lockup-day .p{stroke:var(--day-tube-p,#c6249f)}
 #home .lockup-day .c{stroke:var(--day-tube-c,#0f8f98)}
 #home .lockup-day .hl{stroke:rgba(255,255,255,.55)}
+#home .lockup-day .p.solid{fill:var(--day-tube-p,#c6249f)}
+#home .lockup-day .c.solid{fill:var(--day-tube-c,#0f8f98)}
 #home .lockup-day .bk{stroke:var(--day-backer,#fff);opacity:var(--day-backer-a,.55);filter:drop-shadow(0 1px 2px rgba(0,0,0,.12))}
 /* the load-in plays on the prototype's black, then clears to the page */
 #intro.neon{background-color:#050407}

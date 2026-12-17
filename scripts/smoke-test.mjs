@@ -48,6 +48,11 @@ const g = d.querySelectorAll('#qcard [data-v]'); g[0].click(); g[1].click(); $('
 $('#qNext').click(); await sleep(2600);                    // skip grew-up picks
 check($('#results').classList.contains('on'), 'results show after the questions');
 check(!$('#quiz').classList.contains('on') && !$('#welcome').classList.contains('on'), 'results land on their own, nothing stacked');
+{ const ns = await readFile(new URL('../src/neon/neonSign.js', import.meta.url), 'utf8'), app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  check(!/autoPull\(\);\s*\n\s*\}\s*\n\s*if \(state === 'lighting'/.test(ns) && !/el > 4\.6/.test(ns), 'the title sign waits for a pull on the chain or Skip; it never pulls itself');
+  check(/camera\.position\.set\(0, 0, camDist/.test(ns) && !/par\.lerp/.test(ns), 'the sign holds still under the mouse (no parallax or tilt)');
+  check(/solid\(pinkL[^\n]*solid\(letterL[^\n]*line\(arrowL/.test(ns), 'lights on: the words are solid, the rewind arrows stay tubes');
+  check(/addPause\('\+=0',\(\)=>\{chain\.classList\.add\('wait'\)\}\)/.test(app), 'the text intro also waits on the chain'); }
 const tapes = d.querySelectorAll('#grid .tape');
 check(tapes.length > 0, `grid has ${tapes.length} tapes`);
 { const css = await readFile(new URL('../src/styles/app.css', import.meta.url), 'utf8');
@@ -57,8 +62,8 @@ check(tapes.length > 0, `grid has ${tapes.length} tapes`);
 await sleep(50);
 { const st = [...tapes].map(b => b.querySelector('.slv .st .stt'));
   check(st.every(Boolean), 'every gallery sleeve carries its title on the art');
-  check([...tapes].every(b => b.querySelector('.slv .st').getAttribute('aria-hidden') === 'true' && !!b.querySelector('.slv .st .str').textContent), 'the title on the art is for the eye (the name below is read out), with a count readout in the corner');
-  check(st.every(e => { const fs = +e.dataset.fs, cl = +e.dataset.cl; return fs >= 7 && fs <= 25 && (e.hasAttribute('data-cut') ? fs <= 10 : cl * fs * 1.05 <= 60.001); }),
+  check([...tapes].every(b => b.querySelector('.slv .st').getAttribute('aria-hidden') === 'true' && !b.querySelector('.slv .st .str')), 'the title on the art is for the eye (the name below is read out), with no count readout on the art');
+  check(st.every(e => { const fs = +e.dataset.fs, cl = +e.dataset.cl; return fs >= 7 && fs <= 25 && (e.hasAttribute('data-cut') ? fs <= 10 : cl * fs * 1.05 <= 45.001); }),
     'each sleeve title fills its box without going past a third of the sleeve, and only a cut one sits at the smallest size');
   check(new Set(st.map(e => e.style.fontFamily)).size > 1, 'the titles use more than one font'); }
 tapes[0].click(); await sleep(fly ? 60 : 400);
@@ -80,11 +85,18 @@ check(!!row.querySelector('h2').textContent, 'detail shows a title: ' + row.quer
 await sleep(200);
 check(d.querySelectorAll('.layer .stage .case').length === 1, 'one sleeve and cassette in the tape column');
 check(!/clamshell/.test(d.querySelector('.layer').innerHTML), 'no clamshell anywhere');
+{ const r0 = d.querySelector('.layer .row');
+  check(!!r0.querySelector('.fline .facts + [data-act=seen]') && !r0.querySelector('.acts [data-act=seen]'), 'Seen it sits on the info line at the top, not at the bottom');
+  check(!r0.querySelector('[data-act=next],[data-act=where],.seemore'), 'no Next tape, Where to watch or Show all buttons');
+  check(!!r0.querySelector('.hs .cast') && !r0.querySelector('.chips.tagz [hidden]') && ![...r0.querySelectorAll('h3 .n:not(.src)')].some(n => !n.closest('.studios')), 'cast scrolls sideways; every genre and tag shows; no counts in the headings');
+  check(!r0.querySelector('.where') || !!r0.querySelector('.hs .where .person'), 'where to watch uses the cast cards and side scroll');
+  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.spn b') && b.style.getPropertyValue('--lean') !== ''), 'more like this tapes carry a spine and a lean'); }
 check(!!d.querySelector('.layer .stage .cas .lab .art img'), 'cassette label carries the show art');
 check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set');
-{ const st = d.querySelectorAll('.layer .row .studios .studio'); check(st.length > 0 && [...st].every(x => x.querySelector('.wm') || x.querySelector('img')), `studio credits show on the detail (${st.length} cards)`);
-  const links = d.querySelectorAll('.layer .studios a.studio'); check([...links].every(a => a.target === '_blank' && /noopener/.test(a.rel)), 'studio links open in a new tab with noopener');
-  check(!/missing|no logo/i.test(d.querySelector('.layer .studios').textContent), 'no "missing logo" wording'); }
+{ const st = d.querySelectorAll('.layer .row .studios .studio'); check(st.length > 0 && [...st].every(x => !x.querySelector('.wm') && !!x.querySelector('.sn b')), `studio credits show on the detail (${st.length} cards)`);
+  const links = d.querySelectorAll('.layer .studios a.sn, .layer .studios a.lc'); check([...links].every(a => a.target === '_blank' && /noopener/.test(a.rel)), 'studio links open in a new tab with noopener');
+  check(!/missing|no logo/i.test(d.querySelector('.layer .studios').textContent), 'no "missing logo" wording');
+  check(!d.querySelector('.layer .studios .lcred') && [...d.querySelectorAll('.layer .studios .lc')].every(a => a.closest('.plate')), 'the logo credit sits on the logo itself, not as a line below'); }
 { const t0 = d.querySelector('.layer .row h2').textContent; const pile = d.querySelectorAll('.layer .pile .ptape').length, lab = d.querySelector('.layer .pseasons');
   check(pile <= 4 && (lab.hidden ? pile === 0 : pile >= 1), `season pile matches the label for ${t0}: ${pile} extra tapes, label "${lab.hidden ? '' : lab.textContent}"`); }
 { const nx = d.querySelector('.layer .navpk[data-pk="1"]'), pv = d.querySelector('.layer .navpk[data-pk="-1"]'), t1 = d.querySelectorAll('.layer .row h2')[1];

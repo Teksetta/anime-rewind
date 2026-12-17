@@ -124,10 +124,9 @@ body.lights-on .lcd{background:#24221f}
    Sizes are in cqw, hundredths of the tile's width. Knobs: --st-* in theme.css */
 .tape{container-type:inline-size}
 .tape .st{position:absolute;inset:0;pointer-events:none;border-radius:3px;overflow:hidden;transform:translateZ(1px)}
-.tape .stf{position:absolute;left:0;right:0;bottom:0;height:var(--st-fade);background:linear-gradient(180deg,rgba(8,8,10,0) 0%,rgba(8,8,10,.82) 70%,rgba(8,8,10,.92) 100%);transition:height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
+.tape .stf{position:absolute;left:0;right:0;bottom:0;height:var(--st-fade);background:linear-gradient(180deg,rgba(4,4,6,0) 0%,rgba(4,4,6,.62) 28%,rgba(4,4,6,.93) 62%,rgba(4,4,6,.98) 100%);opacity:var(--st-fade-a,1);transition:height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
 .tape .stb{position:absolute;left:6cqw;right:11cqw;bottom:9cqw;max-height:calc(var(--st-box) * 1cqw);overflow:hidden;transition:max-height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
 .tape .stt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl);overflow:hidden;font-size:calc(var(--fs) * 1cqw);line-height:1.05;text-align:center;overflow-wrap:anywhere;color:#fff;text-shadow:0 .6cqw 2cqw rgba(0,0,0,.75)}
-.tape .str{position:absolute;top:5cqw;right:4.5cqw;padding:.6cqw 2.2cqw .2cqw;background:rgba(6,10,12,.88);border:1px solid rgba(18,232,240,.55);border-radius:2cqw;font:9.4cqw/1 var(--font-lcd);color:var(--vcr);text-shadow:0 0 6px rgba(18,232,240,.7);white-space:nowrap}
 .tape:hover .stb,.tape:focus-visible .stb{max-height:var(--st-reveal)}
 .tape:hover .stt,.tape:focus-visible .stt{display:block}
 .tape:hover .stf,.tape:focus-visible .stf{height:100%}
@@ -142,7 +141,9 @@ body.lights-on .lcd{background:#24221f}
 /* the panel's tint and blur fade in through --dw-a and --dw-blur (not opacity on the panel itself), so the blur behind it
    comes up smoothly instead of switching on when the fade ends */
 .dwrap{position:absolute;inset:max(12px,2vh) max(12px,3vw);background:color-mix(in srgb,var(--solid) calc(var(--dw-a,1) * 90%),transparent);backdrop-filter:blur(var(--dw-blur,6px));-webkit-backdrop-filter:blur(var(--dw-blur,6px));isolation:isolate;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 40px 120px rgba(0,0,0,.5)}
-.dbar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
+.dbar{position:relative;z-index:2;display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none;min-width:0;transform:translateZ(0)}
+/* after a resize the bar is redrawn once (it could come back broken up until the viewer was reopened) */
+.dbar.rp{transform:translateZ(0) translateX(.01px)}
 .dbar .ct{font:24px var(--font-lcd);color:var(--vcr);margin-right:auto;white-space:nowrap}
 /* prev/next peek (Eli, Dec 17: "Card drops under the arrow"): hover, keyboard focus or an arrow key drops a small card under
    the arrow with the tape it would switch to. It lines up with the arrow's right edge and sits below the bar, so it never
@@ -233,11 +234,14 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .row h3{font-size:16px;margin:22px 0 10px;display:flex;align-items:baseline;gap:8px}
 .row h3 .n{font-weight:400;color:var(--muted);font-size:14px}
 .syn{margin:0;max-width:62ch}
-.castwrap{position:relative;overflow:hidden}
-.castwrap.over{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
-.cast{display:flex;gap:10px;flex-wrap:nowrap}
-.cast.open{flex-wrap:wrap}
-.seemore[hidden]{display:none}
+.hs{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity;--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.hs::-webkit-scrollbar{display:none}
+.hs.more-r{--fr:18%}
+.hs.more-l{--fl:40px}
+.hs:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
+.hsi{display:flex;gap:10px;flex-wrap:nowrap;width:max-content}
+.hs.over .hsi{padding-right:clamp(16px,3vw,36px)}
+.hsi>*{scroll-snap-align:start}
 .person{flex:0 0 150px;background:var(--chip);border-radius:12px;padding:10px}
 .av{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:800;color:#fff;margin-bottom:8px}
 /* character portraits: AniList art has its own background, so it sits in a small frame; no picture = the initials on the show's colour */
@@ -246,12 +250,8 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .av::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);pointer-events:none}
 .person b{display:block;font-size:14px;line-height:1.25}
 .person span{display:block;font-size:13px;color:var(--muted)}
-.seemore{margin-top:10px;background:none;border:0;padding:6px 0;color:var(--accent);font-weight:700;font-size:14px}
-.where{display:grid;gap:8px}
-.prov{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:var(--chip)}
-.prov i{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff;flex:none}
-.prov b{flex:1}
-.prov span{font-size:13px;color:var(--muted)}
+/* where to watch: the same cards as the cast, the service's colour and letter in the portrait's place (Eli, Dec 17) */
+.prov .av{font-style:normal;font-size:28px}
 .where.flash{animation:flash 1.2s}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--vcr);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
@@ -260,6 +260,30 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .mlt{overflow:hidden;height:0;transition:height .4s ease}
 .mlt .tapes{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 0 4px}
 .mlt .tape .nm{font-size:13px}
+/* Seen it sits on the info line, so it's one click from the top (Eli, Dec 17); on a narrow panel it drops under */
+.fline{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 16px;padding:12px 0;border-block:1px solid var(--line)}
+.fline .facts{margin:0;padding:0;border:0;flex:1 1 auto}
+.fline .seenb{height:38px;padding:0 16px;font-size:14px;flex:none}
+.fline .seenb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rbadge{display:inline-block;padding:1px 7px;border:1.5px solid currentColor;border-radius:4px;font-size:13px;letter-spacing:.04em}
+/* More like this, spine out on a shelf (untick in Tune for the covers). Hover or focus pulls a tape upright and turns its
+   cover out; a click opens it like a shelf tape. Lean amount: --mlt-lean in theme.css */
+body:not(.tune-no-spines) .mlt .tapes{display:flex;align-items:flex-end;gap:3px;padding:18px 0 0;grid-template-columns:none;box-shadow:inset 0 -6px 0 var(--line)}
+body:not(.tune-no-spines) .mlt .mltrow{padding-bottom:0}
+body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--l:calc(var(--lean) * var(--mlt-lean,1) * 1deg);flex:none;position:relative;width:42px;height:var(--sp-h);margin:0 calc(var(--sp-h) * sin(var(--l))) 6px 0;padding:0;transform-origin:100% 100%;transform:rotate(var(--l));transition:width .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1),margin .32s}
+body:not(.tune-no-spines) .mlt .tape .spn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 70%,#000),var(--a) 35%,var(--b));box-shadow:inset 0 0 0 1px #ffffff1a,2px 3px 8px rgba(0,0,0,.35);transition:opacity .2s}
+body:not(.tune-no-spines) .mlt .tape .spn b{flex:1;min-height:0;writing-mode:vertical-rl;font:800 13px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #0008}
+body:not(.tune-no-spines) .mlt .tape .spn i{flex:none;writing-mode:vertical-rl;font:normal 15px/1 var(--font-lcd);color:#1d1b18;background:var(--label-paper);border-top:3px solid var(--label-red);padding:.4em .1em;border-radius:1px}
+body:not(.tune-no-spines) .mlt .tape .slv{position:absolute;inset:0;opacity:0;transition:opacity .25s}
+body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-ratio:auto}
+body:not(.tune-no-spines) .mlt .tape .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:calc(var(--sp-h) * 300 / 540);transform:none;margin-right:6px}
+body:not(.tune-no-spines) .mlt .tape:hover .spn,body:not(.tune-no-spines) .mlt .tape:focus-visible .spn{opacity:0}
+body:not(.tune-no-spines) .mlt .tape:hover .slv,body:not(.tune-no-spines) .mlt .tape:focus-visible .slv{opacity:1}
+@media (prefers-reduced-motion:reduce){body:not(.tune-no-spines) .mlt .tape{transition:none}}
+body.tune-no-spines .mlt .hs{overflow:visible;-webkit-mask-image:none;mask-image:none;margin-right:0!important}
+body.tune-no-spines .mlt .hsi{display:grid;width:auto}
+body.tune-no-spines .mlt .tape .spn{display:none}
 @media(max-width:860px){
 .rgrid{grid-template-columns:minmax(0,1fr)}
 .rail{position:static;max-height:none;padding:0;background:none;border:0;backdrop-filter:none}
@@ -297,6 +321,11 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .ichain{position:absolute;right:-.2em;bottom:calc(100% - .1em);height:50vh;width:12px;transform:translateY(-110vh);display:flex;flex-direction:column;align-items:center}
 .ichain .cord{flex:1;width:4px;background:radial-gradient(circle at 50% 50%,#9a958c 0 1.6px,transparent 2px) 0 0/4px 6px repeat-y}
 .ichain .pull{width:12px;height:22px;border-radius:6px 6px 5px 5px;background:linear-gradient(90deg,#6c675f,#cfc8bb 45%,#6c675f)}
+/* the text intro waits on the chain: the handle takes a click, with the same "Pull the chain" hint as the neon sign */
+.ichain.wait{cursor:pointer}
+.ichain.wait .pull{position:relative}
+.ichain.wait .pull::before{content:"";position:absolute;inset:-14px -16px}
+.ichain.wait::after{content:"Pull the chain \2193";position:absolute;bottom:0;right:calc(100% + 14px);padding:6px 10px;border-radius:8px;background:rgba(16,12,20,.75);border:1px solid rgba(255,255,255,.12);font:13px/1.45 var(--font-body,system-ui),sans-serif;color:#f3eef7;white-space:nowrap;pointer-events:none}
 .iskip{position:absolute;right:max(4vw,16px);bottom:24px;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px}
 body.intro .top>*:not(#home),body.intro main,body.intro #wall{opacity:0}
 body.intro .top{background:transparent;border-bottom-color:transparent}
@@ -423,16 +452,18 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 /* studio credits */
 .studios .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .studio{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:var(--chip);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
-a.studio:hover,a.studio:focus-visible{transform:translateY(-2px);box-shadow:0 8px 18px -8px #0009}
-.studio .plate{flex:none;width:92px;height:56px;border-radius:9px;display:grid;place-items:center;padding:8px;background:var(--label-paper);box-shadow:inset 0 0 0 1px #0000000f;overflow:hidden}
+.studio:has(a.sn:hover),.studio:has(a.sn:focus-visible){transform:translateY(-2px);box-shadow:0 8px 18px -8px #0009}
+.studio a.sn{color:inherit;text-decoration:none}
+.studio .plate{position:relative;flex:none;width:92px;height:56px;border-radius:9px;display:grid;place-items:center;padding:8px;background:var(--label-paper);box-shadow:inset 0 0 0 1px #0000000f;overflow:hidden}
 .studio .plate img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.studio .wm{font:800 13px/1.05 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:#1d1b18;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;border-block:2px solid var(--label-red);padding:3px 0}
 .studio .sn{display:flex;flex-direction:column;gap:2px;min-width:0}
 .studio .sn b{overflow:hidden;text-overflow:ellipsis}
 .studio .sn span{font-size:13px;color:var(--muted)}
-a.studio:hover .sn span{color:var(--accent)}
-.studios .lcred{margin:8px 0 0;font-size:12px;color:var(--muted)}
-.studios .lcred a{color:inherit}
+a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
+/* the logo's credit: a small strip over the logo, shown on hover, tap or keyboard focus */
+.studio .lc{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;background:rgba(10,10,12,.84);color:#fff;font-size:9.5px;line-height:1.2;text-align:center;text-decoration:none;opacity:0;transition:opacity .18s ease}
+.studio .plate:hover .lc,.studio .plate:focus-within .lc,.studio .plate:active .lc{opacity:1}
+.studio .lc:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* ---------- fly-forward: a stand-in box for the tape in flight, from the shelf to the tape column (see flyForward in app.js).
    Each face gets --sh (shade) and --sp (highlight) every frame from a key light up and to the left. ---------- */

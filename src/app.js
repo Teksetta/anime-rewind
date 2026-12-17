@@ -288,19 +288,18 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
   return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
 /* ---------- sleeve titles (option 4, Eli Dec 17): the full title on a dark fade at the foot of the cover art, in one of
    CONFIG.sleeveTitleFonts (picked by the show's id, so it stays the same). Sized in cqw, hundredths of the tile's width:
-   the biggest size whose wrapped lines fit a box a third of the sleeve tall (--st-box), never below --st-min. A title that
+   the biggest size whose wrapped lines fit a box a quarter of the sleeve tall (--st-box), never below --st-min. A title that
    still won't fit is cut with "…" and hover shows the rest (styles/app.css). Measured with the real font once it loads. ---------- */
 const stVar=(k,d)=>{try{const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k));return v>0?v:d}catch(e){return d}};
 const stFont=t=>{const F=CONFIG.sleeveTitleFonts||[];if(!F.length)return null;let h=7;for(const ch of String(t.id))h=(h*31+ch.charCodeAt(0))>>>0;return F[h%F.length]};
 const stCase=s=>s!==s.toUpperCase()?s:s.toLowerCase().replace(/(^|[\s:(\-/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
-function stCount(t){if(t.seasons>1)return t.seasons+' SEASONS';if(t.format==='movie')return'FILM';if(t.episodes)return t.episodes+(t.episodes===1?' EP':' EPS');return'SERIES'}
 let stCtx;const stW={};
 function stMeasure(txt,f){const k=f.family+'|'+txt;if(k in stW)return stW[k];
   if(stCtx===undefined){try{stCtx=document.createElement('canvas').getContext('2d')||null}catch(e){stCtx=null}}
   let w=0;if(stCtx){stCtx.font=`${f.weight||400} 100px "${f.family}", ${f.fallback||'sans-serif'}`;w=stCtx.measureText(txt).width/100}
   if(!(w>0))w=txt===' '?.28:txt.length*.66;   /* no canvas (tests): an average letter width */
   return stW[k]=w}
-function stFit(title,f){const BW=83,BH=stVar('--st-box',60),max=stVar('--st-max',25),min=stVar('--st-min',10),LH=1.05;
+function stFit(title,f){const BW=83,BH=stVar('--st-box',45),max=stVar('--st-max',25),min=stVar('--st-min',10),LH=1.05;
   const words=title.split(/\s+/).filter(Boolean).map(w=>stMeasure(w,f)),sp=stMeasure(' ',f);
   /* one long word (Assassination, Steins;Gate) may go a little under --st-min rather than break mid-word, never under --st-word-min */
   const floor=Math.max(stVar('--st-word-min',7),Math.min(min,Math.floor(BW/Math.max(...words,.01)*2)/2));
@@ -309,7 +308,7 @@ function stFit(title,f){const BW=83,BH=stVar('--st-box',60),max=stVar('--st-max'
     if(ok&&lines*fs*LH<=BH)return{fs,cl:lines,cut:false}}
   return{fs:floor,cl:Math.max(1,Math.floor(BH/(floor*LH))),cut:true}}
 function stHtml(t){if(CONFIG.sleeveTitles===false)return'';const f=stFont(t);if(!f)return'';const title=stCase(t.title),{fs,cl,cut}=stFit(title,f);
-  return`<span class="st" data-tid="${esc(t.id)}" aria-hidden="true"><span class="stf"></span><span class="stb"><span class="stt" data-fs="${fs}" data-cl="${cl}"${cut?' data-cut':''} style="--fs:${fs};--cl:${cl};font-family:'${f.family}',${f.fallback||'sans-serif'};font-weight:${f.weight||400}">${esc(title)}</span></span><span class="str">${stCount(t)}</span></span>`}
+  return`<span class="st" data-tid="${esc(t.id)}" aria-hidden="true"><span class="stf"></span><span class="stb"><span class="stt" data-fs="${fs}" data-cl="${cl}"${cut?' data-cut':''} style="--fs:${fs};--cl:${cl};font-family:'${f.family}',${f.fallback||'sans-serif'};font-weight:${f.weight||400}">${esc(title)}</span></span></span>`}
 /* sizes worked out before the title fonts arrive use a stand-in font, so once they're in, size every title again */
 let stFontsAsked=false;
 function stFonts(){if(stFontsAsked||typeof document==='undefined'||!document.fonts||!document.fonts.load)return;stFontsAsked=true;
@@ -318,7 +317,7 @@ function stFonts(){if(stFontsAsked||typeof document==='undefined'||!document.fon
     document.querySelectorAll('.st[data-tid]').forEach(el=>{const t=byId[el.dataset.tid],tt=el.querySelector('.stt'),f=t&&stFont(t);if(!f||!tt)return;
       const{fs,cl,cut}=stFit(stCase(t.title),f);tt.dataset.fs=fs;tt.dataset.cl=cl;cut?tt.dataset.cut='':delete tt.dataset.cut;tt.style.setProperty('--fs',fs);tt.style.setProperty('--cl',cl)})})}
 function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
-  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
+  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
   $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
@@ -581,14 +580,16 @@ function depths(){const res=$('#results');res.classList.toggle('depth-back',stac
   document.documentElement.style.overflow=stack.length?'hidden':''}
 function similar(t){return CAT.filter(x=>x.id!==t.id).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,4).map(r=>r.x)}
 function fmtLen(t){if(t.format==='movie')return t.runtimeMin?`${t.runtimeMin} min`:'Feature';const e=t.episodes?`${t.episodes}${t.airing?' so far':''}`:'Still airing';return t.epMin?`${e} × ${t.epMin} min`:e}
-/* studio credits: logo (saved locally by the data script) or the studio's name set as a wordmark; links open in a new tab */
+/* studio credits: logo (saved locally by the data script) beside the name, or just the name; links open in a new tab */
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:null;
 function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list.length)return'';
-  const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,tag=url?'a':'div';
-    const mark=`<span class="wm" ${logo?'hidden':''}>${esc(s.name)}</span>${logo?`<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.hidden=true;this.previousElementSibling.hidden=false">`:''}`;
-    return `<${tag} class="studio"${url?` href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab"`:''}><span class="plate">${mark}</span><span class="sn"><b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}</span></${tag}>`};
-  const credits=list.filter(s=>s.logo&&safeUrl(s.logoCredit));
-  return `<aside class="studios" aria-label="Animation studio"><h3>Animated by <span class="n">${list.length>1?list.length+' studios':'1 studio'}</span></h3><div class="slist">${list.map(card).join('')}</div>${credits.length?`<p class="lcred">Logo${credits.length>1?'s':''} via ${credits.map(s=>`<a href="${esc(s.logoCredit)}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>`).join(', ')}. Trademarks of their studios.</p>`:''}</aside>`}
+  const card=s=>{const url=safeUrl(s.url),logo=s.logo&&/^data\/studios\/[\w.-]+$/.test(s.logo)?s.logo:null,cr=logo&&safeUrl(s.logoCredit);
+    /* no logo, or one that fails to load: no plate at all, just the name and the link (Eli, Dec 16: "no logo = just the name").
+       The logo's credit sits on the logo itself and shows on hover, tap or keyboard focus (Eli, Dec 17) */
+    const plate=logo?`<span class="plate"><img src="${esc(logo)}" alt="" loading="lazy" onerror="this.parentNode.remove()">${cr?`<a class="lc" href="${esc(cr)}" target="_blank" rel="noopener noreferrer">Logo via Wikimedia Commons<i aria-hidden="true"> ↗</i></a>`:''}</span>`:'';
+    const nm=`<b>${esc(s.name)}</b>${url?`<span>${s.urlKind==='site'?'Visit the studio':'Studio on AniList'} <i aria-hidden="true">↗</i></span>`:''}`;
+    return `<div class="studio">${plate}${url?`<a class="sn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.name)}, ${s.urlKind==='site'?'studio website':'studio page on AniList'}, opens in a new tab">${nm}</a>`:`<span class="sn">${nm}</span>`}</div>`};
+  return `<aside class="studios" aria-label="Animation studio"><h3>Animated by <span class="n">${list.length>1?list.length+' studios':'1 studio'}</span></h3><div class="slist">${list.map(card).join('')}</div></aside>`}
 /* character art from AniList (https only); the initials stay underneath when a show has none or a picture fails */
 const charArt=c=>safeUrl(c&&(c.image||c.img));
 function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
@@ -596,17 +597,24 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
     <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="pause" aria-label="Pause trailer"><svg viewBox="0 0 24 24"><path class="pa" d="M9 6v12M15 6v12"/><path class="pl" d="M8 5.5l11 6.5-11 6.5z" fill="#fff"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
-   <dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}</dl>
+   <div class="fline"><dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}${rating(t)?`<div class="rt"><dt>Rated</dt><dd><span class="rbadge">${esc(rating(t))}</span></dd></div>`:''}</dl><button class="btn seenb" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button></div>
    <p class="syn">${esc(t.synopsis)}</p>
    ${studiosHTML(t)}
-   ${cast.length?`<h3>Cast <span class="n">${cast.length}</span></h3><div class="castwrap"><div class="cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}${charArt(c)?`<img src="${esc(charArt(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div><button class="seemore" data-x="cast" hidden>Show all ${cast.length}</button>`:''}
-   <h3>Genres and tags <span class="n">${tags.length}</span></h3><div class="chips tagz">${tags.map((g,k)=>`<span class="chip" ${k>=6?'hidden':''}>${esc(g)}</span>`).join('')}</div>${tags.length>6?`<button class="seemore" data-x="tags">See all ${tags.length}</button>`:''}
-   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="where">${t.watch.map(w=>`<div class="prov"><i style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div>`:''}
-   <div class="acts"><button class="btn pri" data-act="next">Next tape</button><button class="btn" data-act="more" aria-expanded="false">More like this</button><button class="btn" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button><button class="btn" data-act="where">Where to watch</button></div>
-   <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
+   ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}${charArt(c)?`<img src="${esc(charArt(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div>`:''}
+   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
+   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="hs wherewrap" role="region" aria-label="Where to watch, scrolls sideways" tabindex="0"><div class="hsi where">${t.watch.map(w=>`<div class="person prov"><i class="av" style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div></div>`:''}
+   <div class="acts"><button class="btn" data-act="more" aria-expanded="false">More like this</button></div>
+   <div class="mlt" inert><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>`<button class="tape" data-id="${x.id}" style="--lean:${spLean(x,k)};--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="spn" aria-hidden="true"><b>${esc(x.title)}</b><i>${x.format==='movie'?'FILM':x.seasons>1?x.seasons+' SEAS':'TV'}</i></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div></div>
   </section>`}
+/* the age rating, from the catalog when the data script has one (TV-14, TV-MA, PG-13...); nothing shows without one */
+const rating=t=>{const r=t&&(t.rating||t.certification);return typeof r==='string'&&/^[A-Za-z0-9+\- ]{1,8}$/.test(r.trim())?r.trim():''};
+/* "More like this" as a shelf of spines (Eli, Dec 17 call: "rotate it and look at the spine... leaning"): the first stands
+   against the end of the shelf, the rest each lean a little onto the next, by a set amount per show so it doesn't jump */
+function spLean(x,k){if(!k)return 0;let h=11;for(const ch of String(x.id))h=(h*31+ch.charCodeAt(0))>>>0;return [1.5,2.5,3.5,2][h%4]}
 /* prev/next arrows with a peek (Eli, Dec 17, picked "Card drops under the arrow"): hovering an arrow, tabbing to it or
    stepping with the arrow keys drops a small card under it with the tape you'd switch to: number, cover and title */
+/* a side-scroll row fades out on the side that has more to see */
+function hsEdge(h){const m=h.scrollWidth-h.clientWidth;h.classList.toggle('more-l',h.scrollLeft>2);h.classList.toggle('more-r',m>2&&h.scrollLeft<m-2)}
 const navPk=(d,lab,path)=>`<span class="navpk" data-pk="${d}"><button class="icon-btn" data-nav="${d}" aria-label="${lab}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></button><span class="pkcard" aria-hidden="true"><img alt=""><span class="pkt"><b></b><span></span></span></span></span>`;
 function openDetail(list,i,fromImg,flyFrom){
   const F=flyFrom&&flyOK()?flyForward(flyFrom,list[i]):null;  /* measure the shelf tape before the shelf moves back */
@@ -631,9 +639,11 @@ function openDetail(list,i,fromImg,flyFrom){
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
   L.activate=(k,dir,o={})=>{const t=list[k];L.setUI(k);if(o.gate)o.gate.then(()=>L.pile.show(t,o));else L.pile.show(t,o);L.stg.show(t,dir,o);L.bg(t);L.hero.start(L.rows[k])};
-  /* cast row: clip with the last card peeking, and only offer "Show all" when something is hidden */
-  L.fit=()=>L.rows.forEach(r=>{const w=r.querySelector('.castwrap'),c=r.querySelector('.cast'),b=r.querySelector('[data-x=cast]');if(!c||!b||c.classList.contains('open'))return;
-    const over=c.scrollWidth>w.clientWidth+1;b.hidden=!over;w.classList.toggle('over',over)});
+  /* side-scroll rows (cast, where to watch; Eli, Dec 17: "just side swipe and see it"): each starts at the content's left
+     edge and, only when it has more than fits, runs on to the panel's right edge, with the fade on the side that has more */
+  L.fit=()=>{const dw=el.querySelector('.dwrap').getBoundingClientRect();L.rows.forEach(r=>r.querySelectorAll('.hs').forEach(h=>{
+    h.style.marginRight='';const room=Math.max(0,Math.round(dw.right-h.getBoundingClientRect().right));
+    const over=h.querySelector('.hsi').scrollWidth>h.clientWidth+1;h.classList.toggle('over',over);if(over)h.style.marginRight=-room+'px';hsEdge(h)}))};
   /* every step lands the hero (or its trailer) just under the header divider, so the details start right below it (Eli, Dec 16) */
   L.heroY=k=>{const h=L.rows[k].querySelector('.hero')||L.rows[k],y=h.getBoundingClientRect().top-L.scroll.getBoundingClientRect().top+L.scroll.scrollTop;
     return Math.max(0,Math.round(y-(innerWidth<=760&&k?128:0)-(CONFIG.heroGap??12)))};
@@ -648,14 +658,12 @@ function openDetail(list,i,fromImg,flyFrom){
   el.querySelector('.scrim').onclick=()=>closeTop(true);
   el.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>L.step(+b.dataset.nav));
   el.querySelectorAll('.row').forEach((row,k)=>{const t=list[k];L.hero.wire(row);
-    row.querySelectorAll('.seemore').forEach(b=>b.onclick=()=>{if(b.dataset.x==='cast'){row.querySelector('.cast').classList.add('open');row.querySelector('.castwrap').classList.remove('over')}else row.querySelectorAll('.tagz [hidden]').forEach(c=>c.hidden=false);b.remove()});
-    row.querySelector('[data-act=next]').onclick=()=>L.step(1);
-    row.querySelector('[data-act=where]').onclick=()=>{const w=row.querySelector('.where');if(!w)return;w.scrollIntoView({behavior:MOTION?'smooth':'auto',block:'center'});w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')};
+    row.querySelectorAll('.hs').forEach(h=>h.addEventListener('scroll',()=>hsEdge(h),{passive:true}));
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
-    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';if(open)sleeveTiles(box);mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open};
+    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';if(open)sleeveTiles(box);mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open;if(open)requestAnimationFrame(L.fit)};
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
-  L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit()});L.ro.observe(L.scroll);L.ro.observe(L.stage);
+  L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit();clearTimeout(L.rpt);L.rpt=setTimeout(()=>{const b=el.querySelector('.dbar');b.classList.add('rp');requestAnimationFrame(()=>b.classList.remove('rp'))},120)});L.ro.observe(L.scroll);L.ro.observe(L.stage);L.ro.observe(el.querySelector('.dbar'));
   L.setUI(i);
   requestAnimationFrame(()=>{L.scroll.scrollTop=L.heroY(i);L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
   if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll'),scrim=el.querySelector('.scrim');
@@ -724,9 +732,12 @@ function intro(){return new Promise(res=>{const ov=$('#intro'),B=document.body;l
     gsap.to(sign,{x:'+='+((b.left+b.width/2)-(a.left+a.width/2)),y:'+='+((b.top+b.height/2)-(a.top+a.height/2)),scale:k,duration:S('--intro-glide',900),ease:'power3.inOut',
       onComplete:()=>{B.classList.remove('sign-hold');gsap.to(sign,{opacity:0,duration:.25,onComplete:end})}})}
   gsap.set(chain,{y:up});
+  chain.onclick=()=>{if(!chain.classList.contains('wait'))return;chain.classList.remove('wait');tl&&tl.play()};
   tl=gsap.timeline()
     .fromTo(sign,{opacity:0,scale:.86,y:30},{opacity:1,scale:1,y:0,duration:S('--intro-sign-in',900),ease:'power3.out'},S('--intro-blank',450))
     .to(chain,{y:0,duration:ch*.45,ease:'power2.out'})
+    /* waits here for a pull on the chain (or Skip): no going past without it (Eli, Dec 17 call) */
+    .addPause('+=0',()=>{chain.classList.add('wait')})
     .to(chain,{y:28,duration:ch*.25,ease:'power2.in',onComplete:playClick})
     .to(chain,{y:0,duration:ch*.3,ease:'back.out(3)'})
     .add(()=>sign.classList.add('lit'))
@@ -744,12 +755,12 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--mlt-lean','More like this: how far the spines lean',0,3,.05,1,'Details page layout'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
     ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
     ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
     ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];
   const U=k=>(S.find(x=>x[0]===k)||[])[7]||'';
-  const C=[['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
+  const C=[['tune-no-spines','More like this as leaning spines (untick for covers)'],['tune-no-dwblur','Details panel blur'],['tune-no-dbg','Blurred hero background'],['tune-no-dim','Darken the page behind']];
   const theme={};S.forEach(([k,,,,,d])=>theme[k]=num(k,d));
   let saved={};try{saved=JSON.parse(localStorage.getItem('ar-tune')||'{}')||{}}catch(e){}
   const val=k=>saved[k]!=null?saved[k]:theme[k];

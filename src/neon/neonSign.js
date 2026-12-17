@@ -257,15 +257,39 @@ try {
   const home0 = D.getElementById('home');
   if (home0 && !home0.querySelector('svg.lockup-day')){
     const f = n => n.toFixed(4), out = [], back = [];
+    const P = (v, k, o) => f(v.x*k + o.x) + ' ' + f(-(v.y*k + o.y));
+    /* the rewind arrows stay drawn as tubes (glass with a highlight, frosted backer behind them) */
     const line = (ls, k, o, cls) => { for (const l of ls) for (const it of l.items){
       const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
-      const d = 'M' + pts.map(v => f(v.x*k + o.x) + ' ' + f(-(v.y*k + o.y))).join('L');
-      /* the backer: the same path drawn very wide, so it follows the letters like acrylic cut to the sign's shape */
+      const d = 'M' + pts.map(v => P(v, k, o)).join('L');
+      /* the backer: the same path drawn very wide, so it follows the tube like acrylic cut to the sign's shape */
       back.push(`<path d="${d}" style="stroke-width:calc(${f(TUBE_R*2*k)}px * var(--day-backer-w,5))"/>`);
       out.push(`<path class="${cls}" d="${d}" stroke-width="${f(TUBE_R*2*k)}"/>`, `<path class="${cls} hl" d="${d}" stroke-width="${f(TUBE_R*.7*k)}"/>`); } };
-    line(pinkL, lockK, lockP, 'p'); line(cyanL, 1, lockC, 'c');
-    /* lights on only: a light see-through fill behind the tubes (Eli, Dec 16: "in light mode lets fill the back in with a light
-       transparent fill"). One group, faded as a whole, so overlapping strokes don't stack darker. Knobs in theme.css */
+    /* the words go solid in daylight (Eli, Dec 17 call: the thin tubes were hard to read on a light page). Each letter is
+       traced as a run of open tube segments around its outline: a segment that nearly closes on itself is its own ring
+       (a counter like the hole in A or R), the rest are joined end to nearest end into one outline, then filled even-odd.
+       A stroke of the same colour along the outline rounds the corners like the bent glass. */
+    const solid = (ls, k, o, cls) => { for (const l of ls){
+      const rings = [], rest = [];
+      for (const it of l.items){
+        const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
+        (it.closed || pts[0].distanceTo(pts[pts.length-1]) < 0.1 ? rings : rest).push(pts);
+      }
+      if (rest.length){
+        let ch = rest.shift().slice();
+        while (rest.length){
+          const e = ch[ch.length-1]; let best = null;
+          rest.forEach((r, i) => { for (const rev of [0,1]){ const q = rev ? r[r.length-1] : r[0], dd = e.distanceTo(q); if (!best || dd < best[0]) best = [dd, i, rev]; } });
+          const r = rest.splice(best[1], 1)[0]; ch = ch.concat(best[2] ? r.slice().reverse() : r);
+        }
+        rings.push(ch);
+      }
+      const d = rings.map(r => 'M' + r.map(v => P(v, k, o)).join('L') + 'Z').join('');
+      out.push(`<path class="${cls} solid" d="${d}" fill-rule="evenodd" stroke-width="${f(TUBE_R*2*k)}"/>`);
+    } };
+    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, 1, lockC, 'c');
+    /* lights on only: a light see-through fill behind the arrow tubes (Eli, Dec 16: "in light mode lets fill the back in with a
+       light transparent fill"; since Dec 17 the letters are solid, so it backs the arrows only). Knobs in theme.css */
     home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
   }
 } catch (e){ console.warn('Day lockup unavailable, keeping the text logo', e); }
@@ -578,7 +602,7 @@ addEventListener('scroll', () => { if (home) fit(); }, {passive:true, capture:tr
 fit();
 
 /* ---------- input: the canvas lets every click through, so the chain listens on the window ---------- */
-const mouse = new THREE.Vector2(), par = new THREE.Vector2();
+const mouse = new THREE.Vector2();
 const ray = new THREE.Raycaster();
 const shown = () => !(home && lightsOn());
 const ndc = e => new THREE.Vector2((e.clientX - view.x)/view.w*2 - 1, -((e.clientY - view.y)/view.h*2 - 1));
@@ -762,8 +786,9 @@ function tick(){
     setMask(`radial-gradient(ellipse 70% 80% at 50% 50%, #000 ${r}%, transparent ${r + 38}%)`);
   } else { renderer.toneMappingExposure = 1; shadowLift = 1; fadeK = 1; }
   if (state === 'waiting'){
+    /* the sign waits on the chain: no auto-pull. The only ways past are pulling it or Skip (Eli, Dec 17 call: "I don't want
+       them going past it without interacting with the pull switch") */
     hint.classList.toggle('on', !dragging && el > 3.0);
-    if (!touched && el > 4.6) autoPull();
   }
   if (state === 'lighting' && now > litDone){
     state = 'on';
@@ -840,14 +865,12 @@ function tick(){
   }
 
   // centre stage for the title screen, or the top bar once home (no flight between them: it fades)
-  const d = home ? 1 : 0;
   sign.scale.setScalar(home ? corner.s : 0.82 + 0.18*push);
   sign.position.set(home ? corner.x : 0, home ? corner.y : 0, 0);
 
-  // camera with a little mouse parallax (still while dragging the chain)
-  const pk = reduce || dragging ? 0 : (1 - d*0.85);
-  par.lerp(mouse.clone().multiplyScalar(pk), 0.06);
-  camera.position.set(par.x*0.45, par.y*0.25, camDist + (1-push)*2.5);
+  // camera held still: the sign stays put under the mouse, on the title screen and in the top bar (Eli, Dec 17 call: no
+  // mouse shift or tilt). The tubes still undulate and glow on their own
+  camera.position.set(0, 0, camDist + (1-push)*2.5);
   camera.lookAt(0, 0, 0);
 
   // keep the "pull the chain" hint beside the handle
