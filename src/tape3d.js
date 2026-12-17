@@ -58,15 +58,38 @@ function coverFit(x, src, X, Y, W, H) {
   x.drawImage(src, X + (W - sw * s) / 2, Y + (H - sh * s) / 2, sw * s, sh * s); x.restore();
 }
 function fitFont(x, text, weight, max, width, family) { let fs = max; do { x.font = `${weight} ${fs}px ${family}`; fs -= 2; } while (x.measureText(text).width > width && fs > 10); }
-function paintSleeve(c, base, cover, t) {
+/* the spine's count, like a 90s tape's volume number: seasons, else episodes, else FILM */
+function spineCount(t) {
+  if (t.seasons > 1) return [String(t.seasons), 'SEASONS'];
+  if (t.format === 'movie') return ['FILM', 'FEATURE'];
+  if (t.episodes) return [String(t.episodes), t.episodes === 1 ? 'EP' : 'EPS'];
+  return ['TV', 'SERIES'];
+}
+/* spine (Eli, Dec 17): the show's palette, a strip of its banner art running down the spine (the cover, or the drawn
+   stand-in, when there's no banner), the title in League Spartan, and the count at the foot in the cyan VCR readout */
+function paintSpine(x, art, t, sx, sy, sw, sh) {
+  const pal = (t.art && t.art.palette) || [], g = x.createLinearGradient(0, sy, 0, sy + sh);
+  g.addColorStop(0, pal[1] || '#2a2633'); g.addColorStop(1, pal[2] || '#111014'); x.fillStyle = g; x.fillRect(sx, sy, sw, sh);
+  if (art) { x.save(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); coverFit(x, art, -sh / 2, -sw / 2, sh, sw); x.restore(); }
+  const sh2 = x.createLinearGradient(sx, 0, sx + sw, 0);   /* darken the art so the title reads, a little heavier at the edges */
+  sh2.addColorStop(0, 'rgba(8,7,10,.62)'); sh2.addColorStop(.5, 'rgba(8,7,10,.38)'); sh2.addColorStop(1, 'rgba(8,7,10,.62)'); x.fillStyle = sh2; x.fillRect(sx, sy, sw, sh);
+  x.fillStyle = '#e8442e'; x.fillRect(sx, sy + sh * .02, sw, sh * .012);
+  x.save(); x.translate(sx + sw / 2, sy + sh * .06); x.rotate(Math.PI / 2);
+  const title = t.title.toUpperCase(); fitFont(x, title, 700, sw * .5, sh * .68, '"League Spartan", Archivo, sans-serif');
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = sw * .06; x.fillText(title, 0, sw * .03); x.restore();
+  /* the count: a dark window at the foot with the number glowing cyan */
+  const [num, lab] = spineCount(t), m = sw * .1, by = sy + sh * .79, bh = sh * .18;
+  x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh);
+  x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+  fitFont(x, lab, 700, sw * .14, sw - 4 * m, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText(lab, sx + sw / 2, by + bh * .2);
+  fitFont(x, num, 400, sw * .62, sw - 3 * m, 'VT323, monospace'); x.fillStyle = '#12e8f0'; x.shadowColor = 'rgba(18,232,240,.75)'; x.shadowBlur = sw * .08;
+  x.fillText(num, sx + sw / 2, by + bh * .62); x.restore();
+}
+function paintSleeve(c, base, cover, t, spine = cover) {
   const x = c.getContext('2d'), S = c.width; x.drawImage(base, 0, 0, S, S);
   const [X, Y, W, H] = R(UV.sleeveFront, S); coverFit(x, cover, X, Y, W, H);
   const [sx, sy, sw, sh] = R(UV.sleeveSpine, S);
-  x.fillStyle = '#111014'; x.fillRect(sx, sy, sw, sh);
-  x.fillStyle = '#e8442e'; x.fillRect(sx, sy + sh * .02, sw, sh * .012);
-  x.save(); x.translate(sx + sw / 2, sy + sh * .06); x.rotate(Math.PI / 2);
-  const title = t.title.toUpperCase(); fitFont(x, title, 800, sw * .5, sh * .8, 'Archivo, sans-serif');
-  x.fillStyle = '#f2efe9'; x.textBaseline = 'middle'; x.fillText(title, 0, 0); x.restore();
+  paintSpine(x, spine, t, sx, sy, sw, sh);
 }
 function paintLabel(c, base, banner, t) {
   const x = c.getContext('2d'), S = c.width; x.drawImage(base, 0, 0, S, S);
@@ -495,13 +518,14 @@ export function tape3DStage(stage, opts) {
 
   function paint(t) {
     const A = opts.art(t);
-    paintSleeve(M.slvC, M.I.slv.color, A.cover, t); paintLabel(M.casC, M.I.cas.color, A.banner, t);
+    let cov = A.cover, ban = A.banner;   /* the sleeve's spine carries a strip of the banner, so either picture arriving repaints it */
+    paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); paintLabel(M.casC, M.I.cas.color, ban, t);
     M.slvT.needsUpdate = M.casT.needsUpdate = true; dirty = true;
     hit.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
     const swap = (url, fn) => url && (A.load ? A.load(url) : loadImg(url, true)).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
-    swap(A.coverUrl, im => { paintSleeve(M.slvC, M.I.slv.color, im, t); M.slvT.needsUpdate = true; });
-    swap(A.bannerUrl, im => { paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; });
+    swap(A.coverUrl, im => { cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; });
+    swap(A.bannerUrl, im => { ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; });
   }
   async function run() {
     while (want) {

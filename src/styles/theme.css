@@ -52,7 +52,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --neon-lit:#ff4fb8;            /* sign colour while it flickers on, in both rooms */
   /* tape grid hover: the sleeve turns slightly on Y and the cassette slides a sliver out of its open side */
   --hover-twist:-11deg;          /* negative turns the open (right) side toward you */
-  --hover-peek:12px;             /* how far the cassette comes out */
+  --hover-peek:20px;             /* how far the cassette comes out */
   --hover-ms:380ms;
   --sleeve-depth:12px;           /* sleeve thickness you see when it turns */
   /* selected tape takeover */
