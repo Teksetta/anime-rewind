@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "data": "node scripts/build-catalog.mjs",
     "data:test": "node scripts/test-map.mjs",
+    "logo-check": "node scripts/logo-check.mjs",
     "test:ui": "node scripts/smoke-test.mjs",
     "test:motion": "node scripts/test-motion.mjs",
     "test:3d": "node scripts/test-3d-stage.mjs",
