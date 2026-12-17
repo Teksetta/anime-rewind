@@ -70,6 +70,10 @@ const copy = JSON.parse(JSON.stringify(cat.titles.slice(0, 2)));
 await enrichWatch(copy, { key: 'test', fetchImpl: tmdbFetch, log: () => {} });
 ok(copy[0].watch[0].service === 'Netflix' && copy[0].watchSource === 'tmdb', 'TMDB result replaces AniList links');
 ok(copy[0].rating === undefined, 'no rating from TMDB stores none');
+const wl = mapProviders({ flatrate: [{ provider_name: 'Crunchyroll', logo_path: '/abc123.jpg' }, { provider_name: 'Netflix', logo_path: 'javascript:x' }] });
+ok(wl[0].logo === 'https://image.tmdb.org/t/p/w92/abc123.jpg' && !('logo' in wl[1]), 'provider logo from TMDB, left out when odd: ' + JSON.stringify(wl));
+const badL = JSON.parse(JSON.stringify(cat)); badL.titles[0].watch[0].logo = 'https://evil.example/x.png';
+ok(validateCatalog(badL).length === 1, 'contract rejects a provider logo from another host');
 // age ratings: one details call with watch providers and ratings appended
 const seenUrls = [];
 const tmdb2 = async url => { seenUrls.push(url); return { status: 200, ok: true, json: async () => url.includes('/search/')

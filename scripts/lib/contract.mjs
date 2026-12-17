@@ -31,6 +31,7 @@ export function validateCatalog(cat) {
     if (t.studios != null && (!Array.isArray(t.studios) || t.studios.some(st => !st || !st.name || (st.url != null && !/^https?:\/\//.test(st.url)) || (st.logo != null && !/^data\/studios\/[\w.-]+$/.test(st.logo))))) errs.push(`${at}: studios need a name, an http(s) link or none, and a local logo path or none`);
     if (t.seasons != null && (!Number.isInteger(t.seasons) || t.seasons < 1)) errs.push(`${at}: seasons must be a whole number from 1`);
     if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
+    else if (t.watch.some(w => w.logo != null && !/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w.-]+$/.test(w.logo))) errs.push(`${at}: watch logos must be TMDB image links`);
     if (t.notStreaming != null && (t.notStreaming !== true || t.watch?.length)) errs.push(`${at}: notStreaming is only true, and only when watch is empty`);
     if (t.rating != null && !['TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA', 'G', 'PG', 'PG-13', 'R', 'NC-17'].includes(t.rating)) errs.push(`${at}: rating "${t.rating}" is not a known US rating`);
     if (t.pop != null && !(Number.isFinite(t.pop) && t.pop >= 0)) errs.push(`${at}: pop must be a number from 0`);

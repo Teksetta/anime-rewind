@@ -3,6 +3,7 @@
 import { DATA_CONFIG, SERVICE_MAP } from './config.mjs';
 
 const BASE = 'https://api.themoviedb.org/3';
+export const LOGO_BASE = 'https://image.tmdb.org/t/p/w92';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function authed(url, key) {
@@ -41,7 +42,10 @@ export function mapProviders(regionBlock) {
     const hit = SERVICE_MAP[p.provider_name];
     if (!hit || seen.has(hit[0])) return;
     seen.add(hit[0]);
-    out.push({ service: hit[0], kind: kind === 'sub' ? hit[1] === 'free' ? 'free' : 'subscription' : kind });
+    const entry = { service: hit[0], kind: kind === 'sub' ? hit[1] === 'free' ? 'free' : 'subscription' : kind };
+    // The provider's logo from TMDB's image server, small size. Left out when TMDB has none.
+    if (typeof p.logo_path === 'string' && /^\/[\w.-]+\.(png|jpe?g|svg|webp)$/i.test(p.logo_path)) entry.logo = `${LOGO_BASE}${p.logo_path}`;
+    out.push(entry);
   });
   add(regionBlock.flatrate, 'sub');
   add(regionBlock.free, 'free');
