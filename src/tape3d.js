@@ -258,7 +258,8 @@ export function tape3DStage(stage, opts) {
     for (const m of [shSleeve, shTape]) {
       const a = m.material.opacity, t = m.material.map; if (!(a > .003) || !t) continue;
       const img = imgOf(t), C = px(_a, m, 0, 0).clone();
-      const X = px(_b, m, .5, 0).sub(px(_c, m, -.5, 0)), Y = px(_b, m, 0, .5).sub(px(_c, m, 0, -.5));
+      /* X must be its own copy: Y reuses the same scratch vectors, and sharing them flattened the shadow to a line */
+      const X = px(_b, m, .5, 0).sub(px(_c, m, -.5, 0)).clone(), Y = px(_b, m, 0, .5).sub(px(_c, m, 0, -.5));
       s2.globalAlpha = Math.min(1, a);
       s2.setTransform(X.x / img.width, X.y / img.width, Y.x / img.height, Y.y / img.height, C.x - X.x / 2 - Y.x / 2, C.y - X.y / 2 - Y.y / 2);
       s2.drawImage(img, 0, 0);
