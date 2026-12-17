@@ -580,12 +580,28 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .cred-i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .cred-i:hover,.cred-i:focus-visible,.cred.open .cred-i{opacity:1;color:var(--ink)}
 .cred-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.cred-t{position:absolute;z-index:30;left:50%;bottom:100%;width:max-content;max-width:260px;padding:8px 10px;margin-bottom:6px;border-radius:9px;background:rgba(14,14,18,.94);color:#f3f1ec;
-  font:400 12px/1.35 var(--font-ui,inherit);letter-spacing:0;text-transform:none;text-align:left;white-space:normal;box-shadow:0 8px 22px -8px #000a;
+.cred-t{position:absolute;z-index:30;left:50%;bottom:100%;width:max-content;max-width:260px;padding:8px 10px;margin-bottom:6px;border-radius:9px;background:rgba(14,14,18,.94);color:rgba(243,241,236,.86);
+  font:400 11px/1.4 var(--font-body);-webkit-font-smoothing:antialiased;letter-spacing:0;text-transform:none;text-align:left;white-space:normal;box-shadow:0 8px 22px -8px #000a;
   opacity:0;visibility:hidden;transform:translate(-50%,4px);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
 .cred-t::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px}   /* lets the pointer reach a link in it */
 .cred:hover .cred-t,.cred:focus-within .cred-t,.cred.open .cred-t{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
-.cred-t a{color:#7fe3ff}
+.cred-t a{color:#7fe3ff;font-weight:400}
 .studio .cred{margin-left:auto;align-self:flex-start}
 .studio .cred-t{left:auto;right:-4px;transform:translateY(4px)}
 .studio .cred:hover .cred-t,.studio .cred:focus-within .cred-t,.studio .cred.open .cred-t{transform:none}
+/* initials card: shows whenever a cast or voice actor photo is missing or fails (Eli, Dec 17 call) */
+.ini{background:linear-gradient(150deg,var(--ta),color-mix(in srgb,var(--tb) 70%,#000))}
+.ini em{position:absolute;inset:0;display:grid;place-items:center;font:700 26px/1 var(--font-label);font-style:normal;letter-spacing:.02em;color:#fff;opacity:.92;text-shadow:0 1px 3px #0005}
+.ini img{position:absolute;inset:0;z-index:1}
+/* More like this: a soft contact shadow where each tape meets the floor, not a drop shadow. Same language as the big
+   3D tape's floor shadow: blurred ellipse, nudged right because the key light sits up and to the left, and weaker with
+   the lights on by the same share (Eli, Dec 17 call: "I don't want it to fight") */
+.mlt .tapes{--mlt-sh-k:1}
+body.lights-on .mlt .tapes{--mlt-sh-k:var(--tape-shadow-day,.4)}
+body:not(.tune-no-spines) .mlt .tape{--cr:calc(var(--l) * -1)}
+body:not(.tune-no-spines) .mlt .tape:first-child{--cr:0deg}
+body:not(.tune-no-spines) .mlt .tape::after{content:"";position:absolute;z-index:-1;left:calc(var(--sw) * -.35);bottom:-7px;width:calc(var(--sw) * 1.9);height:14px;
+  transform-origin:calc(var(--sw) * .35) 7px;transform:rotate(var(--cr)) translateX(calc(var(--sw) * .12));pointer-events:none;
+  background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,.45) 55%,transparent);filter:blur(4px);
+  opacity:calc(var(--mlt-shadow,.6) * var(--mlt-sh-k,1));transition:width var(--tt),opacity .3s}
+body:not(.tune-no-spines) .mlt .tape:hover::after,body:not(.tune-no-spines) .mlt .tape:focus-visible::after{width:calc(var(--cw) * 1.15);left:calc(var(--cw) * -.05)}

@@ -65,6 +65,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --grid-shadow-day:0;            /* lights on: the gallery tapes' drop shadow (0 = none; Eli, Dec 17: "maybe we just bounce it") */
   --scroll-fade:250px;--scroll-fade-near:300px;--pile-variety:1;--pile-flips:.4;            /* tape viewer: the info dissolves over this distance as it scrolls off the top (0 = hard edge) */
   --mlt-wall-lean:8.5deg;                 /* More like this: degrees the spines lean left against the invisible wall (0 = upright) */                 /* hover reveal speed */
+  --mlt-shadow:.6;                        /* More like this: soft contact shadow under each tape (0 = none); lights on uses --tape-shadow-day of it */
   --peek-ms:150ms;               /* prev/next card: how fast it drops in */
   --peek-w:236px;                /* prev/next card width */
   --peek-hold:1100ms;            /* an arrow key shows the card this long */
