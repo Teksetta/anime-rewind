@@ -33,6 +33,14 @@ const incremental = !!(prev && prev.contract === CONTRACT && Array.isArray(prev.
 
 async function finish(catalog, state) {
   markStreaming(catalog.titles);
+  // One odd title shouldn't sink the whole week: leave out titles that fail the contract on their own,
+  // and only stop if a lot of them do (that means something is really wrong).
+  const bad = catalog.titles.filter(t => validateCatalog({ ...catalog, titles: [t] }).length);
+  if (bad.length && bad.length <= Math.max(10, catalog.titles.length * 0.05)) {
+    for (const t of bad) console.log(`  left out ${t.id} "${t.title}": ${validateCatalog({ ...catalog, titles: [t] }).join('; ')}`);
+    catalog.titles = catalog.titles.filter(t => !bad.includes(t));
+    if (state) for (const t of bad) delete state.checked?.[t.anilistId];
+  }
   const problems = validateCatalog(catalog);
   if (problems.length) {
     console.error(`Catalog failed the contract check (${problems.length} problems):\n- ` + problems.slice(0, 20).join('\n- '));

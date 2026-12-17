@@ -104,6 +104,7 @@ export function altTitlesOf(m, run = [m]) {
 
 export function shouldKeep(m) {
   if (m.isAdult) return false;
+  if (m.status === 'NOT_YET_RELEASED') return false; // no episodes or runtime yet; it comes in once it airs
   if ((m.genres || []).some(g => DATA_CONFIG.excludeGenres.includes(g))) return false;
   if ((m.tags || []).some(t => t.isAdult && (t.rank ?? 0) >= 60)) return false;
   if (!m.title || !(m.title.english || m.title.romaji)) return false;

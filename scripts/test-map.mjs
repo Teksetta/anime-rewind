@@ -49,6 +49,7 @@ ok(stripHtml('a &amp; b<br>c [Written by MAL Rewrite]') === 'a & b c', 'html str
 ok(trimSynopsis('One. Two. ' + 'x'.repeat(400)).length <= 321, 'synopsis trimmed');
 ok(paletteOf('#ffffff').length === 3 && paletteOf(null)[0] === '#e4a15d', 'palette with fallback');
 
+ok(!buildCatalog([{ ...fx.media[0], id: 9500, status: 'NOT_YET_RELEASED', episodes: null }]).titles.length, 'a show that has not aired yet is left out until it does');
 // network layer, with a fake fetch: pagination, rate limit retry
 let calls = 0;
 const fakeFetch = async (url, opts) => {
