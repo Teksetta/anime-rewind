@@ -45,11 +45,11 @@
     </div>
   </section>
   <section class="view" id="results">
-    <div class="rhead"><div><h1 id="rTitle">Your picks</h1><p id="rSub"></p></div><div class="sortby" id="sortBy" role="group" aria-label="Sort the tapes"><button type="button" data-sort="match" aria-pressed="true">Best match</button><button type="button" data-sort="az" aria-pressed="false">A to Z</button></div></div>
+    <div class="rhead"><div><h1 id="rTitle">Your picks</h1><p id="rSub"></p></div></div>
     <div class="rgrid">
       <details class="rail" id="rail" open>
         <summary>Filters and your answers <span>▾</span></summary>
-        <div class="rbody" id="railBody"></div>
+        <div class="rbody"><div class="rsort"><h3>Sort by</h3><div class="sortby" id="sortBy" role="group" aria-label="Sort the tapes"><button type="button" data-sort="match" aria-pressed="true">Best match</button><button type="button" data-sort="az" aria-pressed="false">A to Z</button></div></div><div id="railBody"></div></div>
       </details>
       <div><div class="tapes" id="grid"></div><button class="btn more-all" id="showAll" hidden></button></div>
     </div>

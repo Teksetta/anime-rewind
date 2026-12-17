@@ -61,10 +61,10 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --st-fade-a:1;                 /* how dark that fade is (0 = none, 1 = darkest) */
   --st-reveal:150cqw;            /* how tall the title can grow on hover */
   --st-ms:260ms;
-  --pile-shadow-day:.5;           /* lights on: the season stack's shadow, as a share of its lights-off strength */
+  --pile-shadow-day:.5;--tape-shadow-day:.5;           /* lights on: the season stack's shadow, as a share of its lights-off strength */
   --grid-shadow-day:0;            /* lights on: the gallery tapes' drop shadow (0 = none; Eli, Dec 17: "maybe we just bounce it") */
-  --scroll-fade:250px;            /* tape viewer: the info dissolves over this distance as it scrolls off the top (0 = hard edge) */
-  --mlt-lean:1;                   /* More like this: how far the spines lean (0 = upright, 1 = a few degrees) */                 /* hover reveal speed */
+  --scroll-fade:250px;--scroll-fade-near:300px;            /* tape viewer: the info dissolves over this distance as it scrolls off the top (0 = hard edge) */
+  --mlt-wall-lean:6deg;                 /* More like this: degrees the spines lean left against the invisible wall (0 = upright) */                 /* hover reveal speed */
   --peek-ms:150ms;               /* prev/next card: how fast it drops in */
   --peek-w:236px;                /* prev/next card width */
   --peek-hold:1100ms;            /* an arrow key shows the card this long */

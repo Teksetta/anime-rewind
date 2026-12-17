@@ -88,6 +88,9 @@ body.lights-on .lcd{background:#24221f}
 .rhead p{margin:0;color:var(--muted)}
 .rhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
 /* sort: the current order or A to Z (Eli, Dec 17 call); remembered */
+/* the sort sits at the top of the left rail with the filters (Eli, Dec 17 call: "a la Amazon") */
+.rsort{margin-bottom:18px}
+.rsort .sortby{display:flex}.rsort .sortby button{flex:1}
 .sortby{display:inline-flex;border:1px solid var(--line);border-radius:16px;background:var(--chip);padding:2px;flex:none}
 .sortby button{border:0;background:none;min-height:30px;padding:0 12px;border-radius:14px;font-family:var(--font-label);font-weight:700;font-size:13px;color:var(--muted)}
 .sortby button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
@@ -126,7 +129,7 @@ body:not(.lights-off) #grid .tape img{box-shadow:6px 8px 0 rgba(0,0,0,calc(.28 *
 body:not(.lights-off) #grid .tape:hover img,body:not(.lights-off) #grid .tape:focus-visible img{box-shadow:9px 10px 0 rgba(0,0,0,calc(.32 * var(--grid-shadow-day,0))),0 22px 34px rgba(0,0,0,calc(.3 * var(--grid-shadow-day,0)))}
 @media (prefers-reduced-motion:reduce){.tape .slv,.tape .peek{transition:none}}
 .tape .seen{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-family:var(--font-label);font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px}
-.tape .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}   /* two lines at most, always two lines tall so rows match (Eli, Dec 17) */
+.tape .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}   /* two lines at most; the year line hugs the title, however many lines it takes (Eli, Dec 17 call) */
 /* sleeve title (option 4, Eli Dec 17): the full title on a dark fade at the foot of the art, in one of the title fonts (config.js).
    app.js sizes it to fill a box a third of the sleeve tall; a title that still won't fit at --st-min ends in "…", and hover slides the rest up.
    Sizes are in cqw, hundredths of the tile's width. Knobs: --st-* in theme.css */
@@ -277,15 +280,26 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .fline .seenb{height:38px;padding:0 16px;font-size:14px;flex:none}
 .fline .seenb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .rbadge{display:inline-block;padding:1px 7px;border:1.5px solid currentColor;border-radius:4px;font-size:13px;letter-spacing:.04em}
-/* More like this (Eli, Dec 17 call): always shown, labelled, the tapes standing spine out on an invisible line, leaning a
-   little each, no shelf and no drop shadow (it read as top-down). Each tape is a real box: the spine faces you, the cover is
+/* More like this (Eli, Dec 17 call): always shown, labelled, the tapes standing spine out on an invisible line, no shelf and
+   no drop shadow (it read as top-down). The first tape stands upright against an invisible wall at the row's left edge and
+   the rest lean back left onto it, each resting on the one before (Eli, later on the call: "if there's a tape in the first
+   position, they all should be leaning against it"): one angle, --mlt-wall-lean (Tune, more = further left). The second
+   stands lean-height x sin(lean) past the first so its top corner rests on the first's side; each after that stands
+   1/cos(lean) of a spine width along so they lie against each other. Each tape is a real box: the spine faces you, the cover is
    its side; hover or focus turns the box a quarter turn in 3D to show the cover, and the slot opens to the cover's width
-   as it turns. Spine shape: a VHS spine, about 1 wide to 7.5 tall (0.134 of the height). Lean: --mlt-lean in theme.css */
+   as it turns. Spine shape: the 3D sleeve's own (--sp-r, set from the model), else 0.134 of the height. */
+/* the row lets the turning box swing past its left edge (Eli: the first one was cut off by an invisible mask): the
+   scroller reaches --mlt-bleed into the gutter and pads its contents back by the same, so the wall stays where it was */
+body:not(.tune-no-spines) .mlt .hs{--mlt-bleed:64px;margin-left:calc(var(--mlt-bleed) * -1)}
+body:not(.tune-no-spines) .mlt .hs .hsi{padding-left:var(--mlt-bleed)}
 body:not(.tune-no-spines) .mlt .tapes{display:flex;align-items:flex-end;gap:4px;padding:18px 0 12px;grid-template-columns:none}
 body:not(.tune-no-spines) .mlt .mltrow{padding-bottom:0}
-body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--sw:calc(var(--sp-h) * .134);--cw:calc(var(--sp-h) * 300 / 540);--l:calc(var(--lean) * var(--mlt-lean,1) * 1deg);--tt:.5s cubic-bezier(.3,.7,.2,1);
-  flex:none;position:relative;width:var(--sw);height:var(--sp-h);margin:0 calc(var(--sp-h) * sin(var(--l))) 0 0;padding:0;container-type:normal;
-  transform-origin:100% 100%;transform:rotate(var(--l));perspective:900px;transition:width var(--tt),transform var(--tt),margin var(--tt)}
+body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--sw:calc(var(--sp-h) * var(--sp-r,.134));--cw:calc(var(--sp-h) * 300 / 540);--l:calc(var(--mlt-wall-lean,6deg) * -1);
+  --lx:calc(var(--sp-h) * sin(var(--mlt-wall-lean,6deg)));--tt:.5s cubic-bezier(.3,.7,.2,1);
+  flex:none;position:relative;width:var(--sw);height:var(--sp-h);margin:0 calc(var(--sw) / cos(var(--l)) - var(--sw)) 0 0;padding:0;container-type:normal;
+  transform-origin:0 100%;transform:rotate(var(--l));perspective:900px;transition:width var(--tt),transform var(--tt),margin var(--tt)}
+body:not(.tune-no-spines) .mlt .tape:first-child{transform:none;margin-right:var(--lx)}
+body:not(.tune-no-spines) .mlt .spn img.sp3{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
 body:not(.tune-no-spines) .mlt .tape .box{position:absolute;top:0;left:50%;width:var(--sw);height:100%;margin-left:calc(var(--sw) / -2);transform-style:preserve-3d;
   transform:translateZ(calc(var(--cw) / -2)) rotateY(0deg);transition:transform var(--tt)}
 body:not(.tune-no-spines) .mlt .tape .spn,body:not(.tune-no-spines) .mlt .tape .slv{position:absolute;top:0;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
@@ -303,7 +317,8 @@ body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-rati
 .mlt .spn .sc em{font:700 calc(var(--lf) * 1cqw)/1 var(--font-label);font-style:normal;color:#9adfe2}
 .mlt .spn .sc i{font:400 calc(var(--nf) * 1cqw)/1 var(--font-lcd);font-style:normal;color:var(--vcr,#12e8f0);text-shadow:0 0 8cqw rgba(18,232,240,.75)}
 body:not(.tune-no-spines) .mlt .tape .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:var(--cw);transform:none;margin-right:4px}
+/* turned to its cover it stands upright, and leaves room for the next one's lean so that one rests on it, not over it */
+body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:var(--cw);transform:none;margin-right:calc(var(--lx) + 4px);z-index:2}
 body:not(.tune-no-spines) .mlt .tape:hover .box,body:not(.tune-no-spines) .mlt .tape:focus-visible .box{transform:translateZ(calc(var(--sw) / -2)) rotateY(-90deg)}
 @media (prefers-reduced-motion:reduce){body:not(.tune-no-spines) .mlt .tape,body:not(.tune-no-spines) .mlt .tape .box{transition:none}}
 body.tune-no-spines .mlt .box{display:contents}

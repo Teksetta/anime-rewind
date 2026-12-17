@@ -290,11 +290,13 @@ export function tape3DStage(stage, opts) {
       m.userData.w = 2 * (hw + pd); m.userData.d = 2 * (hd + pd);
     }
   }
+  /* lights on, the big tape's shadows are lighter (Eli, Dec 17: "still too bright... bring that down"): --tape-shadow-day */
+  const tapeDayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--tape-shadow-day') : ''); return isNaN(v) ? .5 : v; };
   function shadows() {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
     shapeShadows();
-    const up = lift(), fy = -M.SH / 2 - up - M.ST * .01, sh = LIGHT.shadow * shK * (1 - Math.min(.6, up / M.SH * 1.1));
+    const up = lift(), fy = -M.SH / 2 - up - M.ST * .01, sh = LIGHT.shadow * shK * tapeDayK() * (1 - Math.min(.6, up / M.SH * 1.1));
     const sx = M.sg ? M.sg.position.x : 0;
     /* right under the sleeve's bottom edge, nudged a hair away from the key light */
     shSleeve.position.set(sx + M.SW * .012, fy, -M.ST * .08); shSleeve.scale.set(shSleeve.userData.w, shSleeve.userData.d, 1);
@@ -728,6 +730,13 @@ export function wallKit(base = 'vhs/', sleeve) {
       A.fromBufferAttribute(P, idx[i]); B.fromBufferAttribute(P, idx[i + 1]); C.fromBufferAttribute(P, idx[i + 2]);
       N.add(ab.subVectors(B, A).cross(ac.subVectors(C, A))); }
     N.y = 0; if (N.lengthSq() > 1e-12) { const ang = Math.atan2(N.x, N.z); gs.rotateY(-ang); gb.rotateY(-ang); }
+    /* and which way the spine faces, from the triangles painted with the spine art (More like this shows the spine) */
+    const S2 = new THREE.Vector3(), [p0, q0, p1, q1] = UV.sleeveSpine, P2 = gs.attributes.position, U2 = gs.attributes.uv, id2 = gs.index ? gs.index.array : [...Array(P2.count).keys()];
+    for (let i = 0; i < id2.length; i += 3) { const k = id2[i]; const u = (U2.getX(k) % 1 + 1) % 1, v = (U2.getY(k) % 1 + 1) % 1;
+      if (u < p0 || u > p1 || v < q0 || v > q1) continue;
+      A.fromBufferAttribute(P2, id2[i]); B.fromBufferAttribute(P2, id2[i + 1]); C.fromBufferAttribute(P2, id2[i + 2]);
+      S2.add(ab.subVectors(B, A).cross(ac.subVectors(C, A))); }
+    S2.y = 0; if (S2.lengthSq() > 1e-12) S2.normalize(); else S2.set(1, 0, 0);
     gs.computeBoundingBox(); const bb = gs.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = 1 / (bb.max.y - bb.min.y);
     for (const g of [gs, gb]) { g.translate(-c.x, -c.y, -c.z); g.scale(s, s, s); g.computeBoundingSphere(); }
     /* the real cassette has ~15k triangles; dozens of them on the wall would cost frames for something that only shows
@@ -743,7 +752,7 @@ export function wallKit(base = 'vhs/', sleeve) {
       const tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding;
       const paint = im => { paintSleeve(cv, a.I.slv.color, im, t); tx.needsUpdate = true; }; paint(cover);
       return { mat: new THREE.MeshStandardMaterial({ map: tx, normalMap: a.T.slvN, roughnessMap: a.T.slvO, roughness: 1, metalness: 0, side: THREE.DoubleSide }), paint }; };
-    return { sleeveGeo: gs, caseGeo: block, casMat, caseFullGeo: gb, casFull, sleeveMat, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
+    return { sleeveGeo: gs, caseGeo: block, casMat, caseFullGeo: gb, casFull, sleeveMat, side: S2, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
   });
 }
 
@@ -751,20 +760,55 @@ export function wallKit(base = 'vhs/', sleeve) {
    One small WebGL canvas, never one per tile. Each show is drawn once, straight on, the same shape as the flat tile,
    and handed back as a picture URL; the tile keeps its CSS depth and hover. Any failure leaves the flat tile. */
 export function sleeveThumbs(base = 'vhs/', sleeve) {
-  let kit = null, r = null, scene, cam, mesh, busy = Promise.resolve();
+  let kit = null, r = null, scene, cam, mesh, lost = false, busy = Promise.resolve();
   const W = 360, ready = wallKit(base, sleeve).then(k => {
     kit = k; k.sleeveGeo.computeBoundingBox(); const b = k.sleeveGeo.boundingBox, w = b.max.x - b.min.x, h = b.max.y - b.min.y;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = Math.round(W * h / w);
     r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.outputEncoding = THREE.sRGBEncoding; r.setClearColor(0x000000, 0);
+    /* a browser keeps only a few WebGL contexts and may take this one back for a while; pictures asked for meanwhile fail and are asked again */
+    cv.addEventListener('webglcontextlost', () => { lost = true; }); cv.addEventListener('webglcontextrestored', () => { lost = false; });
     scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(b.min.x, b.max.x, b.max.y, b.min.y, .1, 10); cam.position.set(0, 0, 3);
     scene.add(new THREE.AmbientLight(0xffffff, .72)); const d = new THREE.DirectionalLight(0xffffff, .75); d.position.set(-2, 3, 5); scene.add(d);
     mesh = new THREE.Mesh(k.sleeveGeo); scene.add(mesh); scene.add(new THREE.Mesh(k.caseFullGeo, k.casFull));
   });
   /* one picture at a time through the one renderer */
   const shot = (t, cover) => { const p = busy.then(() => ready).then(() => new Promise((res, rej) => {
+    if (lost) { rej(new Error('the picture renderer is busy')); return; }
     const m = kit.sleeveMat(t, cover); mesh.material = m.mat; r.render(scene, cam);
     r.domElement.toBlob(bl => { m.mat.map.dispose(); m.mat.dispose(); bl ? res(URL.createObjectURL(bl)) : rej(new Error('no picture')); }, 'image/png');
   })); busy = p.catch(() => {}); return p; };
   return { ready, shot, dispose: () => { if (r) { r.dispose(); r.forceContextLoss && r.forceContextLoss(); } } };
+}
+
+/* ---------- More like this: pictures of a sleeve's spine, made the way the big tape and its season stack are ----------
+   Eli, Dec 17: the page-drawn spine's type and colours didn't match the stack beside it. This paints the spine with the
+   same paintSpine on the same sleeve, and lights it with the stage's tone mapping, room light, key light and Tune values,
+   one picture at a time through one small hidden renderer. Any failure keeps the page-drawn spine. */
+export function spineShots(base = 'vhs/', sleeve, cssv) {
+  let r, scene, cam, key, mesh, A, ratio = .134, busy = Promise.resolve();
+  const H = 500, ready = Promise.all([preloadTape3D(base, sleeve), wallKit(base, sleeve)]).then(([a, k]) => {
+    A = a; const g = k.sleeveGeo.clone(), sd = k.side; g.rotateY(-Math.atan2(sd.x, sd.z)); g.computeBoundingBox();
+    const b = g.boundingBox; ratio = (b.max.x - b.min.x) / (b.max.y - b.min.y);
+    const cv = document.createElement('canvas'); cv.width = Math.max(8, Math.round(H * ratio)); cv.height = H;
+    r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.setClearColor(0x000000, 0);
+    scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; pm.dispose();
+    key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(-.5, .7, .9); scene.add(key);
+    cam = new THREE.OrthographicCamera(b.min.x, b.max.x, b.max.y, b.min.y, .1, 10); cam.position.set(0, 0, 3);
+    if (!g.attributes.uv2 && g.attributes.uv) g.setAttribute('uv2', g.attributes.uv);
+    mesh = new THREE.Mesh(g); scene.add(mesh);
+    return ratio;
+  });
+  const fonts = () => (typeof document !== 'undefined' && document.fonts && document.fonts.load) ? Promise.all(['700 40px "League Spartan"', '40px VT323'].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
+  /* t: the show; art: its banner (or cover) picture or canvas, as the big tape's spine uses */
+  const shot = (t, art) => { const p = busy.then(() => ready).then(fonts).then(() => new Promise((res, rej) => {
+    readLight(cssv); r.toneMappingExposure = LIGHT.exposure; key.intensity = LIGHT.key;
+    const c = document.createElement('canvas'); c.width = c.height = 1024; paintSleeve(c, A.I.slv.color, art, t, art);
+    const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding;
+    const m = new THREE.MeshStandardMaterial({ map: tx, normalMap: A.T.slvN, aoMap: A.T.slvO, roughnessMap: A.T.slvO, metalnessMap: A.T.slvO, roughness: Math.max(.05, 1.15 - LIGHT.gloss), metalness: 1, envMapIntensity: .8 * LIGHT.fill });
+    mesh.material = m; r.render(scene, cam);
+    r.domElement.toBlob(bl => { tx.dispose(); m.dispose(); bl ? res(URL.createObjectURL(bl)) : rej(new Error('no picture')); }, 'image/png');
+  })); busy = p.catch(() => {}); return p; };
+  return { ready, shot, ratio: () => ratio, dispose: () => { if (r) { r.dispose(); r.forceContextLoss && r.forceContextLoss(); } } };
 }

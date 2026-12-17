@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit, sleeveThumbs, spineCount } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit, sleeveThumbs, spineCount, spineShots } from './tape3d.js';
 
 let glAny=null;  /* asked once: each probe opens a WebGL context, and browsers keep only a handful alive */
 function webglOK(){if(glAny===null){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glAny=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){glAny=false}}return glAny}
@@ -68,13 +68,23 @@ function motif(ctx,t,W,H){
   }
   ctx.restore();
 }
+/* the age rating as an old rental store sticker in the cover's top left corner, where a "VHS" mark used to sit (Eli, Dec 17
+   call: every tape is VHS, so it said nothing). A tape with no rating gets nothing there. */
+function ratingSticker(x,t,W,H){const r0=t&&(t.rating||t.certification),r=typeof r0==='string'&&/^[A-Za-z0-9+\- ]{1,8}$/.test(r0.trim())?r0.trim().toUpperCase():'';if(!r)return;
+  const h=H*.072,fs=h*.5;x.save();x.font=`800 ${fs}px "League Spartan", Archivo, sans-serif`;const w=Math.max(h*1.5,x.measureText(r).width+h*.55);
+  x.translate(W*.05+w/2,H*.025+h/2);x.rotate(-.07);
+  const box=()=>{x.beginPath();x.roundRect?x.roundRect(-w/2,-h/2,w,h,h*.18):x.rect(-w/2,-h/2,w,h)};
+  x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=h*.12;x.shadowOffsetY=h*.05;x.fillStyle='#ffd23f';box();x.fill();
+  x.shadowColor='transparent';x.lineWidth=Math.max(1,h*.05);x.strokeStyle='#e8442e';box();x.stroke();
+  x.fillStyle='#e8442e';x.font=`700 ${h*.2}px "League Spartan", Archivo, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('RATED',0,-h*.26);
+  x.fillStyle='#141210';x.font=`800 ${fs}px "League Spartan", Archivo, sans-serif`;x.fillText(r,0,h*.13);x.restore()}
 function drawCover(t,W=300,H=540,text=true){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const [a,b,c]=t.art.palette;const g=x.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,b);g.addColorStop(1,c);x.fillStyle=g;x.fillRect(0,0,W,H);
   motif(x,t,W,H);
   if(!text)return cv;
   x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillRect(0,H*.935,W,H*.065);
-  x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
+  x.fillStyle='#fff';x.textBaseline='middle';
   x.font='600 '+H*.026+'px Archivo, sans-serif';x.textAlign='right';x.fillText('HI-FI STEREO',W-12,H*.034);
   x.fillText((t.format==='movie'?'FEATURE':t.format==='ova'?'OVA':'SERIES')+' · '+t.year,W-12,H*.968);x.textAlign='left';
   let fs=W*.16,lines;do{x.font='800 '+fs+'px Archivo, sans-serif';lines=wrap(x,t.title.toUpperCase(),W*.86);fs-=2}while((lines.length>3||lines.some(l=>x.measureText(l).width>W*.86))&&fs>14);
@@ -82,6 +92,7 @@ function drawCover(t,W=300,H=540,text=true){
   x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,y-lh*.3,W,lines.length*lh+H*.09);
   x.fillStyle='#fff';x.textBaseline='top';lines.forEach((l,i)=>x.fillText(l,W*.07,y+i*lh));
   x.font='600 '+W*.05+'px system-ui, sans-serif';x.fillStyle=a;x.fillText((t.titleJa||'').slice(0,18),W*.07,y+lines.length*lh+4);
+  ratingSticker(x,t,W,H);
   return cv;
 }
 /* "What did you love growing up?" pictures: your own image if set in config.js, else the catalog cover, else a drawn placeholder */
@@ -122,7 +133,7 @@ function realImg(url){if(!url)return Promise.reject(new Error('no picture'));let
 function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)return;A.painting=true;
   realImg(t.art.cover).then(im=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
     x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
-    x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
+    ratingSticker(x,t,W,H);
     A.painted=true;ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)},
   ()=>{if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)})}  /* a blocked cover lets anything waiting on it go ahead with the stand-in art */
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
@@ -327,14 +338,21 @@ function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('na
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 /* gallery tiles: pictures of the same 3D sleeve as the big tape, drawn by one shared hidden renderer (sleeveThumbs).
-   A tile changes over once its cover art is in, so it never steps back to the stand-in art; the flat tile stays if WebGL fails. */
-const THUMB={};let thumbs=null;
+   A tile changes over once its cover art is in, so it never steps back to the stand-in art; the flat tile stays if WebGL fails.
+   Eli, Dec 17: some tiles came out 3D and others stayed flat. One failed picture used to switch the 3D tiles off for every
+   tile after it, and a tile whose picture failed never asked again. Now a failed picture tries again (the renderer may be
+   getting its context back), a tile that still fails is asked again on the next sweep, and only a run of failures in a row
+   gives up on 3D tiles. */
+const THUMB={};let thumbs=null,thumbFails=0,thumbSweep=0;
 function sleeveTiles(root){if(!root||CONFIG.galleryThumbs3d===false||!use3dTape())return;
   try{thumbs=thumbs||sleeveThumbs(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve)}catch(e){CONFIG.galleryThumbs3d=false;return}
   root.querySelectorAll('button.tape').forEach(b=>{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];const im=b.querySelector('.slv img');if(!t||!im)return;
-    im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');return}if(T)return;
+    im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');return}if(T&&!T.failed)return;
     const A=ART[t.id],me=THUMB[t.id]={url:null};
-    const go=()=>thumbs.shot(t,A.cover).then(u=>{if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')})}).catch(e=>{CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message)});
+    const go=(n=0)=>thumbs.shot(t,A.cover).then(u=>{thumbFails=0;if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')})})
+      .catch(e=>{if(n<3)return setTimeout(()=>go(n+1),500*(n+1));me.failed=true;
+        if(++thumbFails>=8){CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message);return}
+        clearTimeout(thumbSweep);thumbSweep=setTimeout(()=>{sleeveTiles($('#grid'));document.querySelectorAll('.mlt').forEach(sleeveTiles)},4000)});
     if(!t.art.cover||A.painted||!REAL)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}})}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
   $('#railBody').innerHTML=`<h3>Your answers</h3>
@@ -617,13 +635,21 @@ const rating=t=>{const r=t&&(t.rating||t.certification);return typeof r==='strin
    a strip of banner art, the red rule, the title in League Spartan, the count window in the cyan VCR readout), at a real
    VHS spine's shape, about 1 wide to 7.5 tall. Hover or focus turns the whole tape in 3D to show its cover. */
 function spineTape(x,k){const [num,lab]=spineCount(x);
-  return `<button class="tape" data-id="${x.id}" style="--lean:${spLean(x,k)};--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="box"><span class="spn" aria-hidden="true"><span class="sa"><img src="${ART[x.id].hero}" alt="" loading="lazy" onerror="this.remove()"></span><span class="sd"></span><span class="sr"></span><b>${esc(x.title)}</b><span class="sc" style="--lf:${Math.min(14,95/lab.length).toFixed(1)};--nf:${Math.min(62,140/num.length).toFixed(1)}"><em>${esc(lab)}</em><i>${esc(num)}</i></span></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span></span><span class="nm">${esc(x.title)}</span></button>`}
+  return `<button class="tape" data-id="${x.id}" style="--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="box"><span class="spn" aria-hidden="true"><span class="sa"><img src="${ART[x.id].hero}" alt="" loading="lazy" onerror="this.remove()"></span><span class="sd"></span><span class="sr"></span><b>${esc(x.title)}</b><span class="sc" style="--lf:${Math.min(14,95/lab.length).toFixed(1)};--nf:${Math.min(62,140/num.length).toFixed(1)}"><em>${esc(lab)}</em><i>${esc(num)}</i></span></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span></span><span class="nm">${esc(x.title)}</span></button>`}
 /* the spine title shrinks to fit its strip like the 3D spine's (down to 10px, then "…"); run once a row is on screen and again when the fonts land */
 function spFit(root){root.querySelectorAll('.mlt .spn b').forEach(b=>{const w=b.parentNode.clientWidth;if(!w)return;let fs=Math.round(w*.5);
   do{b.style.fontSize=fs+'px';fs--}while(b.scrollHeight>b.clientHeight+1&&fs>=10)})}
-/* "More like this" as a shelf of spines (Eli, Dec 17 call: "rotate it and look at the spine... leaning"): the first stands
-   against the end of the shelf, the rest each lean a little onto the next, by a set amount per show so it doesn't jump */
-function spLean(x,k){if(!k)return 0;let h=11;for(const ch of String(x.id))h=(h*31+ch.charCodeAt(0))>>>0;return [1.5,2.5,3.5,2][h%4]}
+/* More like this spines as pictures of the real sleeve's spine (Eli, Dec 17: the type and colours have to match the season
+   stack beside it): spineShots paints and lights them the way the big tape is lit. Until a picture is in, and wherever
+   WebGL fails, the page-drawn spine above stands in. --sp-r carries the sleeve's real spine shape to the CSS. */
+const SPINE={};let spines=null;
+function spineTiles(root){if(!root||CONFIG.spineShots3d===false||!use3dTape())return;
+  try{if(!spines){spines=spineShots(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve,cssv);spines.ready.then(r=>document.documentElement.style.setProperty('--sp-r',r.toFixed(4))).catch(()=>{})}}catch(e){CONFIG.spineShots3d=false;return}
+  const put=(id,u)=>document.querySelectorAll(`.mlt .tape[data-id="${id}"] .spn`).forEach(sp=>{let im=sp.querySelector('img.sp3');if(!im){im=document.createElement('img');im.className='sp3';im.alt='';sp.append(im)}im.src=u});
+  root.querySelectorAll('.mlt button.tape').forEach(b=>{const t=byId[b.dataset.id];if(!t)return;const S=SPINE[t.id];if(S){if(S.url)put(t.id,S.url);return}
+    const me=SPINE[t.id]={url:null},url=REAL&&(t.art.banner||t.art.cover);
+    (url?realImg(url).catch(()=>drawCover(t,900,420,false)):Promise.resolve(drawCover(t,900,420,false))).then(art=>spines.shot(t,art))
+      .then(u=>{me.url=u;put(t.id,u)}).catch(e=>{CONFIG.spineShots3d=false;console.warn('More like this keeps the drawn spines:',e.message)})})}
 /* prev/next arrows with a peek (Eli, Dec 17, picked "Card drops under the arrow"): hovering an arrow, tabbing to it or
    stepping with the arrow keys drops a small card under it with the tape you'd switch to: number, cover and title */
 /* a side-scroll row fades out on the side that has more to see */
@@ -677,15 +703,18 @@ function openDetail(list,i,fromImg,flyFrom){
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('.slv img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit();clearTimeout(L.rpt);L.rpt=setTimeout(()=>{const b=el.querySelector('.dbar');b.classList.add('rp');requestAnimationFrame(()=>b.classList.remove('rp'))},120)});L.ro.observe(L.scroll);L.ro.observe(L.stage);L.ro.observe(el.querySelector('.dbar'));
   /* More like this is always open now: draw each row's tapes (3D covers, spine titles) once it comes near the screen */
-  L.io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;L.io.unobserve(e.target);sleeveTiles(e.target);spFit(e.target);requestAnimationFrame(L.fit)}),{root:L.scroll,rootMargin:'600px 0px'}):null;
-  el.querySelectorAll('.mlt').forEach(m=>L.io?L.io.observe(m):(sleeveTiles(m),spFit(m)));
+  L.io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;L.io.unobserve(e.target);sleeveTiles(e.target);spineTiles(e.target);spFit(e.target);requestAnimationFrame(L.fit)}),{root:L.scroll,rootMargin:'600px 0px'}):null;
+  el.querySelectorAll('.mlt').forEach(m=>L.io?L.io.observe(m):(sleeveTiles(m),spineTiles(m),spFit(m)));
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>el.isConnected&&spFit(el));
-  /* the info dissolves as it scrolls off the top (Eli, Dec 17 call: "start to fade out that info section"), over the last
-     --scroll-fade px (Tune). A row resting with its trailer under the header doesn't fade; the fade grows in as you scroll past that point. */
+  /* the info dissolves as it scrolls off the top (Eli, Dec 17 call: "start to fade out that info section"), but only near
+     the end of a show (Eli, later on the call: "a hard crop when it goes through", the fade only "near the bottom"): while more
+     than --scroll-fade-near px of the show is left on screen the top edge is a hard crop; past that the fade band grows in,
+     up to --scroll-fade px (both in Tune). A row resting with its trailer under the header never fades. */
   L.fade=()=>{const F=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade'))||0,st=L.scroll.scrollTop,top=L.scroll.getBoundingClientRect().top;
     L.rows.forEach((r,k)=>{const b=r.getBoundingClientRect(),fy=top-b.top;
       if(!F||fy<=0||b.bottom<=top){if(r.classList.contains('fd')){r.classList.remove('fd');r.style.removeProperty('--fy');r.style.removeProperty('--fb')}return}
-      const rest=L.heroY(k)-(b.top-top+st),band=F*Math.max(0,Math.min(1,(fy-rest)/F));
+      const rest=L.heroY(k)-(b.top-top+st),near=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade-near'))||0,left=b.bottom-top,
+        band=F*Math.min(Math.max(0,Math.min(1,(fy-rest)/F)),near>0?Math.max(0,Math.min(1,1-left/near)):1);
       r.classList.add('fd');r.style.setProperty('--fy',fy.toFixed(1)+'px');r.style.setProperty('--fb',band.toFixed(1)+'px')})};
   L.scroll.addEventListener('scroll',()=>{if(!L.fq)L.fq=requestAnimationFrame(()=>{L.fq=0;L.fade()})},{passive:true});
   L.setUI(i);
@@ -780,7 +809,7 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--grid-shadow-day','Lights on: gallery tape shadow (0 = none)',0,1,.05,0,'Gallery hover'],['--mlt-lean','More like this: how far the spines lean',0,3,.05,1,'Details page layout'],['--pile-shadow-day','Lights on: season stack shadow strength',0,1.5,.05,.5,'Details page layout'],['--bg-max','Blurred hero behind the page: strongest opacity',0,.6,.01,.1,'Details page layout'],['--bg-blur','Blurred hero: blur (px)',0,120,1,50,'Details page layout','px'],['--bg-from','Blurred hero: fade starts (bottom left, %)',0,100,1,10,'Details page layout','%'],['--bg-to','Blurred hero: full strength by (top right, %)',0,100,1,90,'Details page layout','%'],['--scroll-fade','Info fades out over this distance as it scrolls off the top (px)',0,500,10,250,'Details page layout','px'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--grid-shadow-day','Lights on: gallery tape shadow (0 = none)',0,1,.05,0,'Gallery hover'],['--mlt-wall-lean','More like this: how far the spines lean on the wall (deg)',0,20,.5,6,'Details page layout','deg'],['--tape-shadow-day','Lights on: big tape shadow strength',0,1.5,.05,.5,'Details page layout'],['--pile-shadow-day','Lights on: season stack shadow strength',0,1.5,.05,.5,'Details page layout'],['--bg-max','Blurred hero behind the page: strongest opacity',0,.6,.01,.1,'Details page layout'],['--bg-blur','Blurred hero: blur (px)',0,120,1,50,'Details page layout','px'],['--bg-from','Blurred hero: fade starts (bottom left, %)',0,100,1,10,'Details page layout','%'],['--bg-to','Blurred hero: full strength by (top right, %)',0,100,1,90,'Details page layout','%'],['--scroll-fade','Info fades out over this distance as it scrolls off the top (px)',0,500,10,250,'Details page layout','px'],['--scroll-fade-near','Info: hard crop until only this much of the show is left, then fade (px)',0,1000,10,300,'Details page layout','px'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
     ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
     ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
     ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];
