@@ -65,25 +65,44 @@ export function spineCount(t) {
   if (t.episodes) return [String(t.episodes), t.episodes === 1 ? 'EP' : 'EPS'];
   return ['TV', 'SERIES'];
 }
+/* the count window's sticker, one design for every spine (the big tape, each season tape in the stack, and the More like
+   this spines, which are pictures of this same painted spine): the label in cyan League Spartan over a cream sticker with
+   a red tab and the number in Archivo (Eli, Dec 17 call: "the spines don't match the spine design in the tape stacking") */
+function stickerCount(x, sx, sw, by, bh, lab, num) {
+  const m = sw * .1, lx = sx + 2 * m, lw = sw - 4 * m, ly = by + bh * .36, lh = bh * .56;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  fitFont(x, lab, 700, sw * .14, lw, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText(lab, sx + sw / 2, by + bh * .2);
+  x.fillStyle = '#efe6d2'; x.fillRect(lx, ly, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(lx, ly, lw * .12, lh);
+  fitFont(x, num, 800, Math.round(lh * .7), lw * .78, 'Archivo, sans-serif'); x.fillStyle = '#1d1b18'; x.fillText(num, lx + lw * .56, ly + lh * .54);
+}
 /* spine (Eli, Dec 17): the show's palette, a strip of its banner art running down the spine (the cover, or the drawn
    stand-in, when there's no banner), the title in League Spartan, and the count at the foot in the cyan VCR readout */
-function paintSpine(x, art, t, sx, sy, sw, sh) {
-  const pal = (t.art && t.art.palette) || [], g = x.createLinearGradient(0, sy, 0, sy + sh);
+function paintSpine(x, art, t, sx, sy, sw, sh, v = {}) {
+  /* v: one season tape's own look in the pile (Eli, Dec 17 call: "create variety in the tapes"): the art strip panned,
+     zoomed or mirrored, the stripe's colour, a touch lighter or darker, and flip (the tape lies upside down, so the
+     count is painted at the head end turned round and reads the right way up at the same end as the others; the title
+     runs down from below it and reads upside down, like a tape put back the other way) */
+  const pal = (t.art && t.art.palette) || [], g = x.createLinearGradient(0, sy, 0, sy + sh), flip = !!v.flip;
   g.addColorStop(0, pal[1] || '#2a2633'); g.addColorStop(1, pal[2] || '#111014'); x.fillStyle = g; x.fillRect(sx, sy, sw, sh);
-  if (art) { x.save(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); coverFit(x, art, -sh / 2, -sw / 2, sh, sw); x.restore(); }
+  if (art) {
+    const z = v.zoom || 1, pan = v.pan || 0;
+    x.save(); x.beginPath(); x.rect(sx, sy, sw, sh); x.clip(); x.translate(sx + sw / 2, sy + sh / 2); x.rotate(Math.PI / 2); if (v.mirror) x.scale(1, -1);
+    coverFit(x, art, -sh * z / 2 + pan * sh * (z - 1) / 2, -sw * z / 2, sh * z, sw * z); x.restore();
+  }
   const sh2 = x.createLinearGradient(sx, 0, sx + sw, 0);   /* darken the art so the title reads, a little heavier at the edges */
   sh2.addColorStop(0, 'rgba(8,7,10,.62)'); sh2.addColorStop(.5, 'rgba(8,7,10,.38)'); sh2.addColorStop(1, 'rgba(8,7,10,.62)'); x.fillStyle = sh2; x.fillRect(sx, sy, sw, sh);
-  x.fillStyle = '#e8442e'; x.fillRect(sx, sy + sh * .02, sw, sh * .012);
-  x.save(); x.translate(sx + sw / 2, sy + sh * .06); x.rotate(Math.PI / 2);
+  if (v.shade) { x.fillStyle = v.shade > 0 ? `rgba(255,248,236,${(v.shade * .12).toFixed(3)})` : `rgba(8,7,10,${(-v.shade * .22).toFixed(3)})`; x.fillRect(sx, sy, sw, sh); }
+  x.fillStyle = v.stripe || '#e8442e'; x.fillRect(sx, flip ? sy + sh * .968 : sy + sh * .02, sw, sh * .012);
+  x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .27 : .06)); x.rotate(Math.PI / 2);
   const title = t.title.toUpperCase(); fitFont(x, title, 700, sw * .5, sh * .68, '"League Spartan", Archivo, sans-serif');
   x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = sw * .06; x.fillText(title, 0, sw * .03); x.restore();
-  /* the count: a dark window at the foot with the number glowing cyan */
-  const [num, lab] = spineCount(t), m = sw * .1, by = sy + sh * .79, bh = sh * .18;
+  /* the count: a dark window at the foot (the head, turned round, on a flipped tape) */
+  const m = sw * .1, bh = sh * .18, by = flip ? sy + sh * .03 : sy + sh * .79;
+  x.save(); if (flip) { x.translate(sx + sw / 2, by + bh / 2); x.rotate(Math.PI); x.translate(-(sx + sw / 2), -(by + bh / 2)); }
   x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh);
-  x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  fitFont(x, lab, 700, sw * .14, sw - 4 * m, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText(lab, sx + sw / 2, by + bh * .2);
-  fitFont(x, num, 400, sw * .62, sw - 3 * m, 'VT323, monospace'); x.fillStyle = '#12e8f0'; x.shadowColor = 'rgba(18,232,240,.75)'; x.shadowBlur = sw * .08;
-  x.fillText(num, sx + sw / 2, by + bh * .62); x.restore();
+  if (v.count) v.count(x, sx, sw, by, bh);
+  else { const [num, lab] = spineCount(t); stickerCount(x, sx, sw, by, bh, lab, num); }
+  x.restore();
 }
 function paintSleeve(c, base, cover, t, spine = cover) {
   const x = c.getContext('2d'), S = c.width; x.drawImage(base, 0, 0, S, S);
@@ -291,7 +310,7 @@ export function tape3DStage(stage, opts) {
     }
   }
   /* lights on, the big tape's shadows are lighter (Eli, Dec 17: "still too bright... bring that down"): --tape-shadow-day */
-  const tapeDayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--tape-shadow-day') : ''); return isNaN(v) ? .5 : v; };
+  const tapeDayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--tape-shadow-day') : ''); return isNaN(v) ? .4 : v; };
   function shadows() {
     ground.position.copy(rig.position); ground.rotation.copy(rig.rotation);
     if (!M) return;
@@ -316,7 +335,7 @@ export function tape3DStage(stage, opts) {
   const restAt = () => { const n = k => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? null : v; }; return { x: n('--cas-rest-x'), y: n('--cas-rest-y') }; };
   const pathFor = m => cassettePath(m, M, restAt());
   /* the tuning panel moved the cassette's rest spot: refit and, if it's out and still, put it there */
-  const onTune = () => { readLight(opts.cssv); if (P && P.lit) P.lit(); if (pile.shadow && M) { pileShadowShape(pile.shadow); pile.shadow.material.opacity = pileShadowAmt(pile.shadow.userData.k); if (P) P.dirty = true; } if (!M) return; M.lit(); fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
+  const onTune = () => { readLight(opts.cssv); if (pile.t && pile.tapes.length && pile.key !== pileKey()) { const t = pile.t; pileClear(false); pileBuild(t, 0, true); } if (P && P.lit) P.lit(); if (pile.shadow && M) { pileShadowShape(pile.shadow); pile.shadow.material.opacity = pileShadowAmt(pile.shadow.userData.k); if (P) P.dirty = true; } if (!M) return; M.lit(); fit(); if (sC) { sC = pathFor(mode); pose(pathAt(sC, Math.min(1, Math.max(0, su)))); } };
   addEventListener('ar-tune', onTune);
   let sMax = Infinity;   /* how far left the sleeve may drift before it would leave the canvas (set in fit) */
   function pose(p) {
@@ -427,7 +446,8 @@ export function tape3DStage(stage, opts) {
   const AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
   const slideIn = cubicBezier(.22, .61, .36, 1);   /* season tapes: quick start, long glide to a stop */
   const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width:760px)').matches;
-  let P = null; const pile = { id: null, tapes: [], shadow: null };
+  let P = null; const pile = { id: null, tapes: [], shadow: null, t: null, art: null, key: '' };
+  const pileKey = () => opts.cssv ? ['--pile-variety', '--pile-flips'].map(k => opts.cssv(k)).join() : '';   /* the Tune variety sliders rebuild the stack */
   function pileGL() {
     if (P !== null) return P;
     try {
@@ -463,31 +483,43 @@ export function tape3DStage(stage, opts) {
   /* a pile tape's sleeve: the big tape's sleeve (cover, spine art, title), with this tape's own season in the count window.
      Painted again whenever the big sleeve is (Eli, Dec 17: the real cover and banner load after the pile is built, and the
      pile kept the drawn stand-in) */
-  function pileSkin(c, j) {
-    const S = c.width, x = c.getContext('2d');
+  /* each season tape gets its own look, seeded by the show and the season so a stack looks the same every visit (Eli,
+     Dec 17 call: "create variety in the tapes... not 100% different... somewhat different"): a light tint of one of the
+     show's colours over the sleeve, a little lighter or darker, the spine's art strip from the cover or the banner at its
+     own pan, zoom or mirror, now and then a cream or cyan stripe, and some lie upside down. How far it goes: --pile-variety
+     (0 = all alike), how many flip: --pile-flips (Tune) */
+  function pileSkin(c, j, s = {}) {
+    const S = c.width, x = c.getContext('2d'), V = s.v || 0, A = pile.art, t = A && A.t;
     x.drawImage(M.slvC, 0, 0, S, S);
-    /* this tape's own season, in the big tape's count window at the foot of the spine (Eli, Dec 17: written level as if
-       the tape stood on its end, the same end and the same way round on every tape in the pile): SEASON over a cream
-       sticker with the number */
-    const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), m = sw * .1, by = sy + sh * .79, bh = sh * .18;
-    const lx = sx + 2 * m, lw = sw - 4 * m, ly = by + bh * .36, lh = bh * .56, num = String(j + 2);
-    x.save(); x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh);
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    fitFont(x, 'SEASON', 700, sw * .14, lw, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText('SEASON', sx + sw / 2, by + bh * .2);
-    x.fillStyle = '#efe6d2'; x.fillRect(lx, ly, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(lx, ly, lw * .12, lh);
-    fitFont(x, num, 800, Math.round(lh * .7), lw * .78, 'Archivo, sans-serif'); x.fillStyle = '#1d1b18'; x.fillText(num, lx + lw * .56, ly + lh * .54); x.restore();
+    const pal = (t && t.art && t.art.palette) || [];
+    if (V > 0 && pal.length) {
+      x.save(); x.globalCompositeOperation = 'color'; x.globalAlpha = Math.min(.4, .16 * V); x.fillStyle = pal[Math.floor((s.tint || 0) * pal.length) % pal.length]; x.fillRect(0, 0, S, S); x.restore();
+      const sd = (s.shade || 0) * Math.min(1, V); if (sd) { x.save(); x.fillStyle = sd > 0 ? `rgba(255,248,236,${(sd * .1).toFixed(3)})` : `rgba(8,7,10,${(-sd * .18).toFixed(3)})`; x.fillRect(0, 0, S, S); x.restore(); }
+    }
+    /* this tape's own season in the count window: SEASON over a cream sticker with the number. On a flipped tape it's
+       painted turned round at the head end, so it still sits at the same end, the same way up, as the rest (Eli, Dec 17) */
+    const num = String(j + 2), count = (x2, sx, sw, by, bh) => stickerCount(x2, sx, sw, by, bh, 'SEASON', num);
+    const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), k = Math.min(1, V);
+    if (t && (V > 0 || s.flip)) {
+      const art = s.alt > .5 ? (A.cov || A.ban) : (A.ban || A.cov), stripes = ['#e8442e', '#e8442e', '#efe6d2', '#9adfe2'];
+      paintSpine(x, art, t, sx, sy, sw, sh, { flip: !!s.flip, count, pan: (s.pan || 0) * k, zoom: 1 + .5 * k * Math.abs(s.pan || 0), mirror: V > .3 && s.mirror,
+        stripe: V >= .5 ? stripes[Math.floor((s.stripe || 0) * stripes.length) % stripes.length] : '#e8442e', shade: (s.shade || 0) * k * .8 });
+      return;
+    }
+    const m = sw * .1, by = sy + sh * .79, bh = sh * .18;   /* no variety and the right way up: the big tape's spine with this tape's count */
+    x.save(); x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh); count(x, sx, sw, by, bh); x.restore();
   }
   function pileRepaint() {
     if (!P || !pile.tapes.length) return;
-    pile.tapes.forEach(T => { pileSkin(T.c, T.j); T.tx.needsUpdate = true; }); P.dirty = true;
+    pile.tapes.forEach(T => { pileSkin(T.c, T.j, T.s); T.tx.needsUpdate = true; }); P.dirty = true;
   }
-  function pileTape(j) {
-    const c = document.createElement('canvas'); c.width = c.height = 1024; pileSkin(c, j);
+  function pileTape(j, s) {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; pileSkin(c, j, s);
     const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
     const mat = M.mats[0].clone(); mat.map = tx;
     const root = M.gltf.scene.clone(true), model = new THREE.Group(); model.add(root); model.rotation.z = Math.PI / 2; model.position.copy(M.off);
     root.traverse(o => { if (!o.isMesh) return; if (o.name === 'Sleeve') o.material = mat; else if (o.name === 'CaseBody') o.material = M.mats[1]; else if (o.name === 'Glass' && M.mats[2]) o.material = M.mats[2]; });
-    const g = new THREE.Group(); g.add(model); return { g, mat, tx, c, j, end: null };
+    const g = new THREE.Group(); g.add(model); return { g, mat, tx, c, j, s, end: null };
   }
   /* the pile's shadow: the same crisp contact shadow as the big tape's, the footprint of a tape lying flat (a touch
      larger for the stack's shuffle), and as dark as the sleeve's once every tape has landed */
@@ -502,11 +534,11 @@ export function tape3DStage(stage, opts) {
     m.scale.set(2 * (hw + pad), 2 * (hd + pad), 1);
   }
   /* lights on, the pile's shadow is lighter (Eli, Dec 17 call: "a little overwhelming" in light mode): --pile-shadow-day in Tune */
-  const dayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--pile-shadow-day') : ''); return isNaN(v) ? .5 : v; };
+  const dayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--pile-shadow-day') : ''); return isNaN(v) ? .4 : v; };
   const pileShadowAmt = k => Math.min(1, .55 * LIGHT.shadow * (1 - Math.min(.6, lift() / M.SH * 1.1))) * k * dayK();   /* the same darkness as the big tape's shadow (Eli: one value) */
   function pileBuild(t, delay, instant) {
     if (pile.id === t.id && pile.tapes.length) return;
-    pileClear(false); pile.id = t.id;
+    pileClear(false); pile.id = t.id; pile.t = t; pile.key = pileKey();
     const shape = opts.pileShape ? opts.pileShape(t) : [];
     if (!shape.length || !M || narrow() || !pileGL()) return;
     pileFit(); const o = P.spot, stag = opts.ms('--pile-stagger', 170), dur = opts.ms('--pile-drop', 760);
@@ -516,9 +548,12 @@ export function tape3DStage(stage, opts) {
     pileShadowShape(pile.shadow); pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.userData.k = 1; pile.shadow.material.opacity = pileShadowAmt(1);
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
-      const T = pileTape(j);
-      T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW,
-        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0)).multiply(LAY) };  /* never turned over: every count sits at the same end, the same way up (Eli, Dec 17) */
+      const T = pileTape(j, s);
+      /* some lie upside down (turned end over end, spine still to the camera: Eli, Dec 17 call, "bring them back"); their
+         count is painted turned round at the other end, so every count still sits at the same end the same way up */
+      const q = new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0));
+      if (s.flip) q.multiply(new THREE.Quaternion().setFromAxisAngle(AZ, Math.PI));
+      T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW, q: q.multiply(LAY) };
       y += M.ST * 1.01;
       pile.tapes.push(T); P.scene.add(T.g); P.lit();
       /* slides in flat from off the left edge at its own height (no drop onto the others) and eases to a stop in its
@@ -548,13 +583,14 @@ export function tape3DStage(stage, opts) {
   function paint(t) {
     const A = opts.art(t);
     let cov = A.cover, ban = A.banner;   /* the sleeve's spine carries a strip of the banner, so either picture arriving repaints it */
+    const PA = pile.art = { t, cov, ban };   /* the season tapes' spines draw from the same two pictures */
     paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); paintLabel(M.casC, M.I.cas.color, ban, t);
     M.slvT.needsUpdate = M.casT.needsUpdate = true; dirty = true;
     hit.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
     const swap = (url, fn) => url && (A.load ? A.load(url) : loadImg(url, true)).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
-    swap(A.coverUrl, im => { cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
-    swap(A.bannerUrl, im => { ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
+    swap(A.coverUrl, im => { cov = PA.cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
+    swap(A.bannerUrl, im => { ban = PA.ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
   }
   async function run() {
     while (want) {
@@ -705,7 +741,7 @@ export function tape3DStage(stage, opts) {
     _light: () => ({ exp: r.toneMappingExposure, key: key.intensity, gloss: M && M.mats[0].roughness, pileExp: P ? P.r.toneMappingExposure : null }),
     _shadows: () => (shadows(), { shift, sleeve: shSleeve.material.opacity, tape: shTape.material.opacity, ext, extl, pad: shPad(), sx: shSleeve.position.x, sy: shSleeve.position.y, floor: M ? -M.SH / 2 : 0, lift: lift(), sgx: M && M.sg ? M.sg.position.x : 0 }),
     _pile: () => P ? { n: pile.tapes.length, shadow: pile.shadow ? pile.shadow.material.opacity : 0, sleeveShadow: shSleeve.material.opacity, nx: P.nx, spot: P.spot, left: P.c.style.left, width: P.c.style.width, SH: M.SH, ST: M.ST, camZ: cam.position.z, camX: cam.position.x, tf: Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect: cam.aspect,
-      tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray() })) } : P,
+      tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray(), flip: !!(T.s && T.s.flip) })) } : P,
     spin() {},
     resize() { fit(); }
   };

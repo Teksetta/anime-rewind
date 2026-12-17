@@ -216,6 +216,12 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .pin .tip{font-size:13px;color:var(--muted);text-align:center}
 .rows{padding:12px clamp(16px,3vw,36px) 40vh}
 .row{padding:0 0 calc(var(--row-space,160px) / 2)}
+/* the row's scroll-fade mask stops at the row's own edges, and it was cutting off the More like this spines past the
+   left edge (Eli, Dec 17 call: "the left hand side of the div is masking out"): the row reaches --mlt-bleed into the
+   gutter, its padding keeps the contents where they were, and clicks in that strip pass through to the stage */
+.rows{--mlt-bleed:64px}
+.row{margin-left:calc(var(--mlt-bleed) * -1);padding-left:var(--mlt-bleed);pointer-events:none}
+.row>*{pointer-events:auto}
 /* breathing room between one show's buttons and the next show: the divider sits halfway */
 .row+.row{padding-top:calc(var(--row-space,160px) / 2)}
 @media (max-width:760px){.row{padding-bottom:calc(min(var(--row-space,160px),104px) / 2)}.row+.row{padding-top:calc(min(var(--row-space,160px),104px) / 2)}}
@@ -290,12 +296,12 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
    as it turns. Spine shape: the 3D sleeve's own (--sp-r, set from the model), else 0.134 of the height. */
 /* the row lets the turning box swing past its left edge (Eli: the first one was cut off by an invisible mask): the
    scroller reaches --mlt-bleed into the gutter and pads its contents back by the same, so the wall stays where it was */
-body:not(.tune-no-spines) .mlt .hs{--mlt-bleed:64px;margin-left:calc(var(--mlt-bleed) * -1)}
-body:not(.tune-no-spines) .mlt .hs .hsi{padding-left:var(--mlt-bleed)}
+body:not(.tune-no-spines) .mlt .hs{margin-left:calc(var(--mlt-bleed,64px) * -1)}
+body:not(.tune-no-spines) .mlt .hs .hsi{padding-left:var(--mlt-bleed,64px)}
 body:not(.tune-no-spines) .mlt .tapes{display:flex;align-items:flex-end;gap:4px;padding:18px 0 12px;grid-template-columns:none}
 body:not(.tune-no-spines) .mlt .mltrow{padding-bottom:0}
-body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--sw:calc(var(--sp-h) * var(--sp-r,.134));--cw:calc(var(--sp-h) * 300 / 540);--l:calc(var(--mlt-wall-lean,6deg) * -1);
-  --lx:calc(var(--sp-h) * sin(var(--mlt-wall-lean,6deg)));--tt:.5s cubic-bezier(.3,.7,.2,1);
+body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--sw:calc(var(--sp-h) * var(--sp-r,.134));--cw:calc(var(--sp-h) * 300 / 540);--l:calc(var(--mlt-wall-lean,8.5deg) * -1);
+  --lx:calc(var(--sp-h) * sin(var(--mlt-wall-lean,8.5deg)));--tt:.5s cubic-bezier(.3,.7,.2,1);
   flex:none;position:relative;width:var(--sw);height:var(--sp-h);margin:0 calc(var(--sw) / cos(var(--l)) - var(--sw)) 0 0;padding:0;container-type:normal;
   transform-origin:0 100%;transform:rotate(var(--l));perspective:900px;transition:width var(--tt),transform var(--tt),margin var(--tt)}
 body:not(.tune-no-spines) .mlt .tape:first-child{transform:none;margin-right:var(--lx)}
@@ -315,7 +321,7 @@ body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-rati
 .mlt .spn b{position:absolute;left:0;right:0;top:6%;height:68%;display:flex;align-items:center;writing-mode:vertical-rl;font:700 50cqw/1 var(--font-label);text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6cqw rgba(0,0,0,.7)}
 .mlt .spn .sc{position:absolute;left:10%;right:10%;top:79%;height:18%;background:#08070a;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;line-height:1;text-align:center}
 .mlt .spn .sc em{font:700 calc(var(--lf) * 1cqw)/1 var(--font-label);font-style:normal;color:#9adfe2}
-.mlt .spn .sc i{font:400 calc(var(--nf) * 1cqw)/1 var(--font-lcd);font-style:normal;color:var(--vcr,#12e8f0);text-shadow:0 0 8cqw rgba(18,232,240,.75)}
+.mlt .spn .sc i{display:grid;place-items:center;width:75%;height:56%;box-sizing:border-box;padding-left:9%;background:linear-gradient(90deg,#e8442e 12%,#efe6d2 0);font:800 calc(var(--nf) * .45cqw)/1 Archivo,sans-serif;font-style:normal;color:#1d1b18}   /* the same cream sticker as the season stack's spines (tape3d.js stickerCount) */
 body:not(.tune-no-spines) .mlt .tape .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* turned to its cover it stands upright, and leaves room for the next one's lean so that one rests on it, not over it */
 body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:var(--cw);transform:none;margin-right:calc(var(--lx) + 4px);z-index:2}
