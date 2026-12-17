@@ -356,7 +356,7 @@ const WARM=new Set();function warm(t){if(!t||!REAL||WARM.has(t.id))return;WARM.a
   const u=t.art.banner||t.art.cover;if(u){const im=new Image();im.decoding='async';im.src=u;if(im.decode)im.decode().catch(()=>{})}
   if(t.art.cover)realImg(t.art.cover).catch(()=>{})}
 const GRID_STEP=48;let gridShown=0,gridIO=null;
-const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`;
+const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span><span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}${seen.includes(t.id)?'<span class="seen">Seen</span>':''}</span></button>`;
 function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,from+GRID_STEP);if(!g||to<=from)return;
   const old=g.querySelector('.gmore');if(old)old.remove();
   g.insertAdjacentHTML('beforeend',LIST.slice(from,to).map((t,k)=>tileHTML(t,from+k)).join('')+(to<LIST.length?'<span class="gmore" aria-hidden="true"></span>':''));gridShown=to;
@@ -845,13 +845,14 @@ function openDetail(list,i,fromImg,flyFrom){
   L.fade=()=>{const F=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade'))||0,st=L.scroll.scrollTop,top=L.scroll.getBoundingClientRect().top;
     L.rows.forEach((r,k)=>{const b=r.getBoundingClientRect(),fy=top-b.top;
       const FI=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade-in'))||0,bot=top+L.scroll.clientHeight,
-        inB=FI>0&&b.bottom>bot&&b.top<bot;   /* fade in from the bottom edge as content scrolls into view (Eli, Dec 17 call) */
-      if(inB){r.style.setProperty('--by',(bot-b.top).toFixed(1)+'px');r.style.setProperty('--bb',FI.toFixed(1)+'px')}else{r.style.removeProperty('--by');r.style.removeProperty('--bb')}
+        inB=FI>0&&b.bottom>bot&&b.top<bot,moving=L.scrolling&&L.scroll.scrollTop+L.scroll.clientHeight<L.scroll.scrollHeight-2;   /* fade in from the bottom edge as content scrolls into view (Eli, Dec 17 call) */
+      if(inB){r.style.setProperty('--by',(bot-b.top).toFixed(1)+'px');r.style.setProperty('--bb',(moving?FI:0).toFixed(1)+'px')}else{r.style.removeProperty('--by');r.style.removeProperty('--bb')}
       if(!F||fy<=0||b.bottom<=top){r.style.removeProperty('--fy');r.style.removeProperty('--fb');r.classList.toggle('fd',inB);return}
       const rest=L.heroY(k)-(b.top-top+st),near=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade-near'))||0,left=b.bottom-top,
         band=F*Math.min(Math.max(0,Math.min(1,(fy-rest)/F)),near>0?Math.max(0,Math.min(1,1-left/near)):1);
       r.classList.add('fd');r.style.setProperty('--fy',fy.toFixed(1)+'px');r.style.setProperty('--fb',band.toFixed(1)+'px')})};
-  L.scroll.addEventListener('scroll',()=>{if(!L.fq)L.fq=requestAnimationFrame(()=>{L.fq=0;L.fade()})},{passive:true});
+  /* the bottom fade-in shows only while scrolling, then eases away (Eli, Dec 17: the bottom shouldn't always look faded) */
+  L.scroll.addEventListener('scroll',()=>{L.scrolling=true;clearTimeout(L.sq);L.sq=setTimeout(()=>{L.scrolling=false;L.fade()},220);if(!L.fq)L.fq=requestAnimationFrame(()=>{L.fq=0;L.fade()})},{passive:true});
   L.setUI(i);
   /* the "click the tape" hint shows once, on the first visit, then never again (Eli, Dec 17 call) */
   {const tip=el.querySelector('.tip');if(store.get('tipSeen'))tip.remove();else{store.set('tipSeen',true);
