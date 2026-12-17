@@ -15,6 +15,14 @@
   "wikidata": "Q877325",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "3": {
+  "name": "GONZO",
+  "site": "http://gonzo.co.jp/",
+  "logo": "data/studios/3.png",
+  "logoFile": "Gonzo studio logo.png",
+  "wikidata": "Q1137522",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "4": {
   "name": "bones",
   "site": "http://www.bones.co.jp/",
@@ -39,6 +47,14 @@
   "wikidata": "Q1065717",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "8": {
+  "name": "Artland",
+  "site": "http://www.artland.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q2296711",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "10": {
   "name": "Production I.G",
   "site": "http://www.production-ig.co.jp/",
@@ -61,7 +77,7 @@
   "logo": null,
   "logoFile": null,
   "wikidata": null,
-  "checkedAt": "1970-01-01T00:00:00.000Z"
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "18": {
   "name": "Toei Animation",
@@ -79,6 +95,22 @@
   "wikidata": "Q182950",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "22": {
+  "name": "Nippon Animation",
+  "site": "http://www.nippon-animation.co.jp/",
+  "logo": "data/studios/22.png",
+  "logoFile": "Nippon Animation Logo.png",
+  "wikidata": "Q1051884",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "27": {
+  "name": "Xebec",
+  "site": "http://www.xebec-inc.co.jp/",
+  "logo": "data/studios/27.png",
+  "logoFile": "XEBEC (Logo).svg",
+  "wikidata": "Q960422",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "28": {
   "name": "OLM",
   "site": "https://www.olm.co.jp/",
@@ -86,6 +118,62 @@
   "logoFile": "OLM logo.svg",
   "wikidata": "Q947930",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "30": {
+  "name": "Ajiado",
+  "site": "http://ajiado.co.jp/",
+  "logo": "data/studios/30.png",
+  "logoFile": "Ajiado Logo.png",
+  "wikidata": "Q2295388",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "32": {
+  "name": "Manglobe",
+  "site": "http://www.manglobe.net/",
+  "logo": "data/studios/32.png",
+  "logoFile": "Manglobe Logo.png",
+  "wikidata": "Q645476",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "35": {
+  "name": "Seven Arcs",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "36": {
+  "name": "Studio Gallop",
+  "site": "https://www.anime-gallop.co.jp/",
+  "logo": "data/studios/36.png",
+  "logoFile": "Studio Gallop.png",
+  "wikidata": "Q2296673",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "37": {
+  "name": "Studio DEEN",
+  "site": "https://www.deen.co.jp/",
+  "logo": "data/studios/37.png",
+  "logoFile": "Studio Deen logo.svg",
+  "wikidata": "Q507806",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "38": {
+  "name": "ARMS",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "39": {
+  "name": "Daume",
+  "site": "http://daume.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q511660",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "41": {
   "name": "Satelight",
@@ -109,7 +197,55 @@
   "logo": null,
   "logoFile": null,
   "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "47": {
+  "name": "Studio Khara",
+  "site": "https://www.khara.co.jp/",
+  "logo": "data/studios/47.png",
+  "logoFile": "Khara Logo.png",
+  "wikidata": "Q1203676",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "48": {
+  "name": "AIC",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
   "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "51": {
+  "name": "diomedéa",
+  "site": "http://www.diomedea.co.jp/",
+  "logo": "data/studios/51.png",
+  "logoFile": "Diomedéa studio logo.png",
+  "wikidata": "Q2295795",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "60": {
+  "name": "Actas",
+  "site": "https://actas-inc.co.jp/",
+  "logo": "data/studios/60.png",
+  "logoFile": "Actas Logo Since 2019.svg",
+  "wikidata": "Q11282972",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "65": {
+  "name": "Tokyo Movie Shinsha",
+  "site": "https://www.tms-e.co.jp/",
+  "logo": "data/studios/65.png",
+  "logoFile": "TMSEntertainmentLogo.png",
+  "wikidata": "Q1054807",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "70": {
+  "name": "Nomad",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "73": {
   "name": "TMS Entertainment",
@@ -118,6 +254,38 @@
   "logoFile": "TMSEntertainmentLogo.png",
   "wikidata": "Q1054807",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "75": {
+  "name": "Imagin",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "81": {
+  "name": "Radix",
+  "site": "http://www.radixzero.co.jp/",
+  "logo": "data/studios/81.png",
+  "logoFile": "Radix Ace Entertainment Logo.png",
+  "wikidata": "Q3543920",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "84": {
+  "name": "Studio Rikka",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "91": {
+  "name": "feel.",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
  },
  "94": {
   "name": "Telecom Animation Film",
@@ -134,6 +302,22 @@
   "logoFile": "Doga Kobo Logo.svg",
   "wikidata": "Q3033729",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "96": {
+  "name": "Yumeta Company",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "101": {
+  "name": "Studio Hibari",
+  "site": "http://www.st-hibari.co.jp/",
+  "logo": "data/studios/101.png",
+  "logoFile": "Studio Hibari Logo.png",
+  "wikidata": "Q2555911",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "103": {
   "name": "Tatsunoko Production",
@@ -153,11 +337,27 @@
  },
  "112": {
   "name": "Brain's Base",
-  "site": null,
-  "logo": null,
-  "logoFile": null,
-  "wikidata": null,
-  "checkedAt": "1970-01-01T00:00:00.000Z"
+  "site": "http://www.brainsbase.co.jp/",
+  "logo": "data/studios/112.png",
+  "logoFile": "Brain's Base logo 2.svg",
+  "wikidata": "Q2528458",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "118": {
+  "name": "SynergySP",
+  "site": "http://www.synergy-sp.com/",
+  "logo": "data/studios/118.png",
+  "logoFile": "SynergySP logo.svg",
+  "wikidata": "Q2558164",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "126": {
+  "name": "Studio Comet",
+  "site": "http://www.st-comet.com/",
+  "logo": "data/studios/126.png",
+  "logoFile": "Studio Comet Logo.png",
+  "wikidata": "Q1173719",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "132": {
   "name": "P.A.WORKS",
@@ -175,6 +375,22 @@
   "wikidata": "Q10846470",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "179": {
+  "name": "A.C.G.T.",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "196": {
+  "name": "Ashi Productions",
+  "site": "http://ashipro.jp/",
+  "logo": "data/studios/196.jpg",
+  "logoFile": "Ashi Productions logo.jpg",
+  "wikidata": "Q557471",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "200": {
   "name": "Tezuka Productions",
   "site": "https://tezuka.co.jp/en/",
@@ -182,6 +398,38 @@
   "logoFile": "Tezuka Productions logo.png",
   "wikidata": "Q2090847",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "207": {
+  "name": "Magic Bus",
+  "site": "https://www.magicbusinc.com/",
+  "logo": "data/studios/207.png",
+  "logoFile": "Magic Bus studio logo.png",
+  "wikidata": "Q1403298",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "218": {
+  "name": "ZEXCS",
+  "site": "http://www.zexcs.co.jp/",
+  "logo": "data/studios/218.png",
+  "logoFile": "Zexcs Logo.png",
+  "wikidata": "Q197069",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "229": {
+  "name": "The Answer Studio",
+  "site": "http://www.answerstudio.co.jp/",
+  "logo": "data/studios/229.png",
+  "logoFile": "The Answer Studio Logo.png",
+  "wikidata": "Q17192511",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "247": {
+  "name": "Shin-Ei Animation",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
  },
  "287": {
   "name": "david production",
@@ -215,6 +463,14 @@
   "wikidata": "Q421414",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "309": {
+  "name": "GoHands",
+  "site": null,
+  "logo": "data/studios/309.png",
+  "logoFile": "GoHands Logo.svg",
+  "wikidata": "Q4597604",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "314": {
   "name": "WHITE FOX",
   "site": "http://www.w-fox.co.jp/",
@@ -223,6 +479,86 @@
   "wikidata": "Q749550",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "318": {
+  "name": "WAO World",
+  "site": "https://waoworld.com/",
+  "logo": "data/studios/318.png",
+  "logoFile": "Wao World Logo.png",
+  "wikidata": "Q11351288",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "333": {
+  "name": "TYO Animations",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "346": {
+  "name": "Hoods Entertainment",
+  "site": "http://www.hoods.co.jp/",
+  "logo": "data/studios/346.png",
+  "logoFile": "Hoods Entertainment Logo.png",
+  "wikidata": "Q10850942",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "354": {
+  "name": "Encourage Films",
+  "site": "http://www.encouragefilms.com/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q20043381",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "363": {
+  "name": "Topcraft",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "397": {
+  "name": "Bridge",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "406": {
+  "name": "Asahi Production",
+  "site": "http://asahi-pro.co.jp/",
+  "logo": "data/studios/406.png",
+  "logoFile": "Asahi Production logo.svg",
+  "wikidata": "Q4803364",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "418": {
+  "name": "Studio Gokumi",
+  "site": "http://www.gokumi.co.jp/",
+  "logo": "data/studios/418.png",
+  "logoFile": "Studio Gokimi logo.png",
+  "wikidata": "Q5954322",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "436": {
+  "name": "AIC Build",
+  "site": "http://www.anime-int.com/",
+  "logo": "data/studios/436.png",
+  "logoFile": "AIC logo.png",
+  "wikidata": "Q548166",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "443": {
+  "name": "Studio PuYUKAI",
+  "site": "http://puyukai.com/",
+  "logo": "data/studios/443.png",
+  "logoFile": "Studio Puyukai Logo.png",
+  "wikidata": "Q64005390",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "456": {
   "name": "Lerche",
   "site": "http://www.lerche.jp/",
@@ -230,6 +566,38 @@
   "logoFile": "Studio Lerche Logo.svg",
   "wikidata": "Q17050703",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "478": {
+  "name": "Studio Blanc",
+  "site": "http://www.s-blanc.net/",
+  "logo": "data/studios/478.png",
+  "logoFile": "Studio Blanc logo.png",
+  "wikidata": "Q28691453",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "541": {
+  "name": "Seven",
+  "site": "http://www.anist-seven.com//",
+  "logo": "data/studios/541.png",
+  "logoFile": "Seven Animation Studio logo.png",
+  "wikidata": "Q11314406",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "553": {
+  "name": "Marvy Jack",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "555": {
+  "name": "Studio Chizu",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
  },
  "561": {
   "name": "A-1 Pictures",
@@ -246,6 +614,14 @@
   "logoFile": "MAPPA Logo.svg",
   "wikidata": "Q11231001",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "755": {
+  "name": "Jumondou",
+  "site": "http://jumondou.com/",
+  "logo": "data/studios/755.png",
+  "logoFile": "Jumondou logo.png",
+  "wikidata": "Q28684132",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "803": {
   "name": "TRIGGER",
@@ -269,7 +645,7 @@
   "logo": null,
   "logoFile": null,
   "wikidata": null,
-  "checkedAt": "2026-12-16T22:40:46.757Z"
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "858": {
   "name": "WIT STUDIO",
@@ -279,13 +655,125 @@
   "wikidata": "Q14508383",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
- "4418": {
-  "name": "8-bit",
-  "site": null,
+ "894": {
+  "name": "Graphinica",
+  "site": "http://www.graphinica.com/",
+  "logo": "data/studios/894.png",
+  "logoFile": "Graphinica Logo.png",
+  "wikidata": "Q17215504",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "911": {
+  "name": "Passione",
+  "site": "https://passione-anime.com/",
   "logo": null,
   "logoFile": null,
-  "wikidata": null,
-  "checkedAt": "1970-01-01T00:00:00.000Z"
+  "wikidata": "Q18338847",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "951": {
+  "name": "NAZ",
+  "site": "http://www.animaand.co/",
+  "logo": "data/studios/951.png",
+  "logoFile": "Anima&Company Logo.png",
+  "wikidata": "Q18667403",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "957": {
+  "name": "CONNECT",
+  "site": "http://connect.jp.net/",
+  "logo": "data/studios/957.png",
+  "logoFile": "Connect Animación.png",
+  "wikidata": "Q59533424",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "4399": {
+  "name": "project No.9",
+  "site": "https://project-no9.co.jp/",
+  "logo": "data/studios/4399.png",
+  "logoFile": "Project No.9 Logo.png",
+  "wikidata": "Q22126974",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "4418": {
+  "name": "8-bit",
+  "site": "https://8bit-studio.co.jp/",
+  "logo": "data/studios/4418.png",
+  "logoFile": "8bit studio logo new.png",
+  "wikidata": "Q11289604",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "4419": {
+  "name": "Studio Colorido",
+  "site": "http://colorido.co.jp/",
+  "logo": "data/studios/4419.png",
+  "logoFile": "Studio Colorido logo.png",
+  "wikidata": "Q59186288",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6052": {
+  "name": "C2C",
+  "site": "http://www.c2c2009.com/",
+  "logo": "data/studios/6052.png",
+  "logoFile": "C2C logo.png",
+  "wikidata": "Q17513068",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6067": {
+  "name": "POLYGON PICTURES",
+  "site": "http://www.ppi.co.jp/",
+  "logo": "data/studios/6067.png",
+  "logoFile": "Polygon Pictures Logo.png",
+  "wikidata": "Q3543894",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6068": {
+  "name": "TROYCA",
+  "site": "https://troyca.co.jp/",
+  "logo": "data/studios/6068.png",
+  "logoFile": "Troyca triangle stacked logo (2021).svg",
+  "wikidata": "Q19604595",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6069": {
+  "name": "Studio 3Hz",
+  "site": "http://www.3hz.co.jp/",
+  "logo": "data/studios/6069.png",
+  "logoFile": "3Hz Inc. logo.png",
+  "wikidata": "Q18337125",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6071": {
+  "name": "Shuka",
+  "site": "http://www.shuka.co.jp/",
+  "logo": "data/studios/6071.png",
+  "logoFile": "Shuka Logo.png",
+  "wikidata": "Q20244949",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6073": {
+  "name": "Millepensee",
+  "site": "http://millepensee.com/",
+  "logo": "data/studios/6073.png",
+  "logoFile": "Millepensee Logo.png",
+  "wikidata": "Q23718670",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6074": {
+  "name": "C-Station",
+  "site": "http://cstation.jp/",
+  "logo": "data/studios/6074.png",
+  "logoFile": "C-Station Logo.png",
+  "wikidata": "Q16828691",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6075": {
+  "name": "Lay-duce",
+  "site": "http://lay-duce.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q20982998",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "6077": {
   "name": "Orange",
@@ -293,7 +781,79 @@
   "logo": null,
   "logoFile": null,
   "wikidata": null,
-  "checkedAt": "2026-12-16T22:40:46.755Z"
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6101": {
+  "name": "Signal.MD",
+  "site": "http://www.signal-md.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q28687148",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6103": {
+  "name": "PINE JAM",
+  "site": "http://pinejam.jp/",
+  "logo": "data/studios/6103.png",
+  "logoFile": "Pine Jam logo.png",
+  "wikidata": "Q30926347",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6108": {
+  "name": "AXsiZ",
+  "site": "http://www.axsiz.co.jp/",
+  "logo": "data/studios/6108.png",
+  "logoFile": "AXsiZ logo.png",
+  "wikidata": "Q43305302",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6109": {
+  "name": "Studio Signpost",
+  "site": "http://www.st-signpost.co.jp/",
+  "logo": "data/studios/6109.png",
+  "logoFile": "Studio Signpost logo.svg",
+  "wikidata": "Q11276891",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6116": {
+  "name": "Bandai Namco Pictures",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6117": {
+  "name": "Zero-G",
+  "site": "https://zerog2.jp/",
+  "logo": "data/studios/6117.png",
+  "logoFile": "ZERO-G logo.svg",
+  "wikidata": "Q28086592",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6122": {
+  "name": "Gaina",
+  "site": "https://bentenfilm.com/",
+  "logo": "data/studios/6122.png",
+  "logoFile": "Benten Film Logo.png",
+  "wikidata": "Q53308996",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6125": {
+  "name": "EMT Squared",
+  "site": "http://emt2.co.jp/",
+  "logo": "data/studios/6125.gif",
+  "logoFile": "EMT Squared logo.gif",
+  "wikidata": "Q27017029",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6126": {
+  "name": "Felix Film",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
  },
  "6127": {
   "name": "EGG FIRM",
@@ -302,6 +862,54 @@
   "logoFile": "Egg Firm Logo.png",
   "wikidata": "Q27016985",
   "checkedAt": "2026-12-16T21:19:39.765Z"
+ },
+ "6130": {
+  "name": "G.CMay Animation & Film",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6137": {
+  "name": "Studio M2",
+  "site": "https://studio-m2.net/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q113676690",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6138": {
+  "name": "BLADE",
+  "site": "http://tap-blade.com/",
+  "logo": "data/studios/6138.png",
+  "logoFile": "Blade Studio Logo.png",
+  "wikidata": "Q30936020",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6140": {
+  "name": "Haoliners Animation",
+  "site": "http://www.haoliners.net/en/index.html",
+  "logo": "data/studios/6140.jpg",
+  "logoFile": "Haoliners Animation League.jpg",
+  "wikidata": "Q25431530",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6142": {
+  "name": "Geno Studio",
+  "site": "http://genostudio.co.jp/",
+  "logo": "data/studios/6142.png",
+  "logoFile": "Geno Studio Logo.png",
+  "wikidata": "Q42216812",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6143": {
+  "name": "TYPHOON GRAPHICS",
+  "site": "https://typhoon-g.com/",
+  "logo": "data/studios/6143.png",
+  "logoFile": "Typhoon Graphics Logo.png",
+  "wikidata": "Q60715451",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "6145": {
   "name": "Science SARU",
@@ -319,13 +927,309 @@
   "wikidata": null,
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
- "6222": {
-  "name": "CloverWorks",
+ "6149": {
+  "name": "Platinum Vision",
+  "site": "http://www.platinumvision.co.jp/",
+  "logo": "data/studios/6149.png",
+  "logoFile": "Platinum Vision.png",
+  "wikidata": "Q67933716",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6180": {
+  "name": "Bibury Animation Studios",
+  "site": "https://bibury-st.com/",
+  "logo": "data/studios/6180.png",
+  "logoFile": "Bibury Animation Studios.png",
+  "wikidata": "Q65946206",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6182": {
+  "name": "CygamesPictures",
   "site": null,
   "logo": null,
   "logoFile": null,
   "wikidata": null,
   "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6216": {
+  "name": "GEEKTOYS",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6217": {
+  "name": "REVOROOT",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6222": {
+  "name": "CloverWorks",
+  "site": "http://www.cloverworks.co.jp/",
+  "logo": "data/studios/6222.png",
+  "logoFile": "CloverWorks Logo.svg",
+  "wikidata": "Q52700115",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6239": {
+  "name": "Arvo Animation",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6288": {
+  "name": "Maho Film",
+  "site": "https://mahofilm.com/",
+  "logo": "data/studios/6288.png",
+  "logoFile": "Maho Film logo.svg",
+  "wikidata": "Q65071046",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6289": {
+  "name": "Drive",
+  "site": "http://drive-music.jp/",
+  "logo": "data/studios/6289.png",
+  "logoFile": "Drive Studio Logo 2.svg",
+  "wikidata": "Q22131511",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6292": {
+  "name": "ENGI",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6311": {
+  "name": "Children's Playground Entertainment",
+  "site": "http://www.cspg.co/ja",
+  "logo": "data/studios/6311.jpg",
+  "logoFile": "Children's Playground Entertainment Logo.jpg",
+  "wikidata": "Q109596599",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6312": {
+  "name": "Studio KAI",
+  "site": "https://st-kai.jp/",
+  "logo": "data/studios/6312.png",
+  "logoFile": "Studio Kai Logo (2024).png",
+  "wikidata": "Q104636940",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6314": {
+  "name": "Okuruto Noboru",
+  "site": "https://okurutonoboru.co.jp/",
+  "logo": "data/studios/6314.png",
+  "logoFile": "Okuruto Noboru logo.png",
+  "wikidata": "Q93589992",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6318": {
+  "name": "Pb Animation",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6323": {
+  "name": "Paper Plane Animation Studio",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6360": {
+  "name": "HORNETS",
+  "site": "https://www.anime-hornets.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q106523287",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6371": {
+  "name": "Yostar Pictures",
+  "site": "http://www.yostar-pictures.co.jp/",
+  "logo": "data/studios/6371.png",
+  "logoFile": "Yostar Pictures logo.png",
+  "wikidata": "Q105481294",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6391": {
+  "name": "Studio LAN",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6400": {
+  "name": "CLAP",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6414": {
+  "name": "Team Yamahitsuji",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6416": {
+  "name": "WolfsBane",
+  "site": "http://wolfsbane.co.jp/",
+  "logo": "data/studios/6416.png",
+  "logoFile": "Wolfsbane Logo.png",
+  "wikidata": "Q96249759",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6443": {
+  "name": "Makaria",
+  "site": "https://www.makaria.biz/",
+  "logo": "data/studios/6443.jpg",
+  "logoFile": "Makaria Logo.jpg",
+  "wikidata": "Q65242563",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6485": {
+  "name": "B.CMAY PICTURES",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6496": {
+  "name": "domerica",
+  "site": "https://www.domerica.net/",
+  "logo": "data/studios/6496.png",
+  "logoFile": "Domerica Logo.png",
+  "wikidata": "Q107411976",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6601": {
+  "name": "Akatsuki",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q130457958",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6634": {
+  "name": "East Fish Studio",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6638": {
+  "name": "studio MOTHER",
+  "site": "https://studio-mother.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q107412124",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6639": {
+  "name": "exsa",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6711": {
+  "name": "P.I.C.S.",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6738": {
+  "name": "Studio Palette",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "6751": {
+  "name": "OZ",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "6960": {
+  "name": "Atelier Pontdarc",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "7066": {
+  "name": "Hayabusa Film",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7107": {
+  "name": "Staple Entertainment",
+  "site": "http://www.staple-e.co.jp/",
+  "logo": "data/studios/7107.png",
+  "logoFile": "Staple Entertainment Logo.svg",
+  "wikidata": "Q122398886",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7225": {
+  "name": "Liber",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7294": {
+  "name": "CLOUDHEARTS",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7331": {
+  "name": "Tsumugi Akita Anime Lab",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7348": {
+  "name": "BUG FILMS",
+  "site": "https://www.bugfilms.jp/",
+  "logo": "data/studios/7348.png",
+  "logoFile": "BUG FILMS Logo.png",
+  "wikidata": "Q117018057",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  },
  "7368": {
   "name": "TOHO animation STUDIO",
@@ -335,12 +1239,84 @@
   "wikidata": "Q116789713",
   "checkedAt": "2026-12-16T21:19:39.765Z"
  },
+ "7369": {
+  "name": "Fugaku",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "1970-01-01T00:00:00.000Z"
+ },
+ "7385": {
+  "name": "100studio",
+  "site": "https://100studio.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q116680575",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7394": {
+  "name": "T.P.O",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7408": {
+  "name": "Studio Add",
+  "site": "http://st-add.com/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q122000552",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7494": {
+  "name": "KONAMI animation",
+  "site": "https://animation.konami.net/",
+  "logo": "data/studios/7494.png",
+  "logoFile": "Konami Animation Logo.svg",
+  "wikidata": "Q138013866",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
  "7585": {
   "name": "bones film",
   "site": null,
   "logo": null,
   "logoFile": null,
   "wikidata": null,
-  "checkedAt": "1970-01-01T00:00:00.000Z"
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7597": {
+  "name": "Wonderland",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7799": {
+  "name": "Electric Circus",
+  "site": "https://www.e-circus.co.jp/",
+  "logo": null,
+  "logoFile": null,
+  "wikidata": "Q138859178",
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7810": {
+  "name": "Aisle",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
+ },
+ "7865": {
+  "name": "BAKKKA",
+  "site": null,
+  "logo": null,
+  "logoFile": null,
+  "wikidata": null,
+  "checkedAt": "2026-12-17T17:31:50.547Z"
  }
 }
