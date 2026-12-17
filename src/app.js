@@ -113,14 +113,23 @@ const ART={};
    first failed picture flips REAL off: every picture already on the page swaps to the generated stand-in art and new ones
    use it straight away, so nothing shows up blank (Eli, Dec 16: "None of the artwork is coming through"). */
 let REAL=true;const REALSRC=new Map();
-function buildArt(){CAT.forEach(t=>{const c=drawCover(t);let u=null,h=null;const gu=()=>(u||=c.toDataURL('image/jpeg',.86)),gh=()=>(h||=drawCover(t,800,400,false).toDataURL('image/jpeg',.82));
-  ART[t.id]={cover:c,tex:[],gu,gh,
+/* the drawn stand-in cover is only drawn when something first asks for it (Dec 17: with ~690 shows, drawing every one at
+   start-up froze the page) */
+function buildArt(){CAT.forEach(t=>{let c=null,u=null,h=null;const cv=()=>(c||=drawCover(t)),gu=()=>(u||=cv().toDataURL('image/jpeg',.86)),gh=()=>(h||=drawCover(t,800,400,false).toDataURL('image/jpeg',.82));
+  ART[t.id]={get cover(){return cv()},tex:[],gu,gh,
+  drop(){if(this.tex.some(x=>x&&x.isTexture))return;c=null;u=null;h=null;this.tex=[];this.painted=this.painting=false},   /* let a far-off tile's canvases go (rebuilt on the way back) */
   get url(){return REAL&&t.art.cover||gu()},
   get hero(){return REAL&&(t.art.banner||t.art.cover)||gh()}};
   if(t.art.cover)REALSRC.set(t.art.cover,[t.id,'gu']);if(t.art.banner)REALSRC.set(t.art.banner,[t.id,'gh'])})}
 function realOff(){if(!REAL)return;REAL=false;document.querySelectorAll('img').forEach(im=>{const k=REALSRC.get(im.getAttribute('src'));if(k)im.src=ART[k[0]][k[1]]()});
   CAT.forEach(t=>{const A=ART[t.id];if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)})}
-addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement))return;const k=REALSRC.get(im.getAttribute('src'));if(k)realOff()},true);
+/* a picture that fails swaps to its own stand-in; only when the image host looks blocked (three failures before any real
+   picture has loaded) does everything switch to stand-ins (Dec 17: with ~690 shows one missing banner used to swap every
+   picture on the page at once and froze it) */
+let realOK=false,realBad=0;
+addEventListener('load',e=>{const im=e.target;if(im instanceof HTMLImageElement&&REALSRC.has(im.getAttribute('src')))realOK=true},true);
+addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement))return;const k=REALSRC.get(im.getAttribute('src'));if(!k)return;
+  if(!realOK&&++realBad>=3)return realOff();im.src=ART[k[0]][k[1]]()},true);
 /* real cover images: shown as plain <img> right away; painted onto a 3D case only when that case is first drawn,
    and only if the image host allows it (CORS). Until then the generated art stands in. */
 /* one CORS copy of each real picture, shared by the shelf tiles and the big tape, so a picture loads once and the big tape
@@ -129,7 +138,7 @@ addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageEleme
 const REALIMG=new Map();
 function realImg(url){if(!url)return Promise.reject(new Error('no picture'));let p=REALIMG.get(url);if(p)return p;
   const one=u=>new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>res(im);im.onerror=()=>rej(new Error('could not load '+u));im.src=u});
-  p=one(url).catch(()=>one(url+(url.includes('?')?'&':'?')+'cors=1'));REALIMG.set(url,p);return p}
+  const cu=url+(url.includes('?')?'&':'?')+'cors=1';p=one(cu).catch(()=>one(url));REALIMG.set(url,p);return p}   /* the query-string copy first: it's only ever asked for with CORS, so the cache never hands back the plain one (Dec 17: ~60 blocked-picture errors in Eli's console) */
 function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)return;A.painting=true;
   realImg(t.art.cover).then(im=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
     x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
@@ -332,9 +341,17 @@ function stFonts(){if(stFontsAsked||typeof document==='undefined'||!document.fon
       const{fs,cl,cut}=stFit(stCase(t.title),f);tt.dataset.fs=fs;tt.dataset.cl=cl;cut?tt.dataset.cut='':delete tt.dataset.cut;tt.style.setProperty('--fs',fs);tt.style.setProperty('--cl',cl)})})}
 function sortUI(){const b=$('#sortBy');if(!b)return;b.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sort===sortBy));
   b.querySelector('[data-sort=match]').textContent=Object.keys(A).length>1||query?'Best match':'Suggested'}
+/* the gallery adds tapes 48 at a time as you scroll near the end (Dec 17: the catalog grew to ~690 shows, and building
+   every tile, picture and 3D sleeve at once froze the page) */
+const GRID_STEP=48;let gridShown=0,gridIO=null;
+const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`;
+function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,from+GRID_STEP);if(!g||to<=from)return;
+  const old=g.querySelector('.gmore');if(old)old.remove();
+  g.insertAdjacentHTML('beforeend',LIST.slice(from,to).map((t,k)=>tileHTML(t,from+k)).join('')+(to<LIST.length?'<span class="gmore" aria-hidden="true"></span>':''));gridShown=to;
+  [...g.querySelectorAll('.tape')].slice(from).forEach(b=>{b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b);sleeveTiles(b)});
+  const m=g.querySelector('.gmore');if(m&&typeof IntersectionObserver!=='undefined'){gridIO=gridIO||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))gridMore()},{rootMargin:'900px 0px'});gridIO.disconnect();gridIO.observe(m)}}
 function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
-  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
-  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));stFonts();
+  gridShown=0;if(gridIO)gridIO.disconnect();$('#grid').innerHTML=LIST.length?'':`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;gridMore();stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 /* gallery tiles: pictures of the same 3D sleeve as the big tape, drawn by one shared hidden renderer (sleeveThumbs).
@@ -344,16 +361,33 @@ function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('na
    getting its context back), a tile that still fails is asked again on the next sweep, and only a run of failures in a row
    gives up on 3D tiles. */
 const THUMB={};let thumbs=null,thumbFails=0,thumbSweep=0;
+/* only tiles on or near the screen get their 3D picture (Dec 17: with ~690 shows, asking for all of them at once froze the page) */
+let tileIO=null;
+/* memory stays flat however far you scroll (Eli, Dec 17: "won't we run into the same problem?"): a tile more than about
+   2,500px off screen gives back its 3D picture and its painted cover and shows the plain cover again; it gets its 3D
+   picture again when it comes back near. At most TILE_MAX tiles hold a 3D picture at once. */
+const TILE_MAX=120,LIVE=new Map();let farIO=null;
+const tileId=b=>{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];return t&&t.id};
+function tileRelease(b){const id=tileId(b);if(!id)return;if(farIO)farIO.unobserve(b);LIVE.delete(id);
+  if(document.querySelector(`.layer .tape[data-id="${id}"]`))return;   /* still on an open details page */
+  const T=THUMB[id];if(T&&T.url)URL.revokeObjectURL(T.url);delete THUMB[id];
+  document.querySelectorAll(`.tape .slv img[data-tid="${id}"]`).forEach(x=>{x.src=ART[id].url;x.classList.remove('r3d')});ART[id].drop();if(tileIO)tileIO.observe(b)}
+function tileLive(b){const id=tileId(b);if(!id||!b.closest('#grid'))return;LIVE.delete(id);LIVE.set(id,b);
+  if(typeof IntersectionObserver!=='undefined'){farIO=farIO||new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting&&$('#results').classList.contains('on')&&!stack.length)tileRelease(e.target)}),{rootMargin:'2500px 0px'});farIO.observe(b)}
+  for(const [k,el] of LIVE){if(LIVE.size<=TILE_MAX)break;if(el===b)continue;const r=el.getBoundingClientRect();if(r.height&&r.bottom>-1200&&r.top<innerHeight+1200)continue;tileRelease(el)}}
 function sleeveTiles(root){if(!root||CONFIG.galleryThumbs3d===false||!use3dTape())return;
   try{thumbs=thumbs||sleeveThumbs(CONFIG.vhsBase||'vhs/',CONFIG.vhsSleeve)}catch(e){CONFIG.galleryThumbs3d=false;return}
-  root.querySelectorAll('button.tape').forEach(b=>{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];const im=b.querySelector('.slv img');if(!t||!im)return;
-    im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');return}if(T&&!T.failed)return;
+  const bs=root.matches&&root.matches('button.tape')?[root]:[...root.querySelectorAll('button.tape')];
+  if(typeof IntersectionObserver!=='undefined'){tileIO=tileIO||new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;tileIO.unobserve(e.target);tile3d(e.target)}),{rootMargin:'600px 0px'});bs.forEach(b=>tileIO.observe(b))}
+  else bs.forEach(tile3d)}
+function tile3d(b){if(CONFIG.galleryThumbs3d===false)return;{const t=b.dataset.id?byId[b.dataset.id]:LIST[+b.dataset.i];const im=b.querySelector('.slv img');if(!t||!im)return;
+    im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');tileLive(b);return}if(T&&!T.failed)return;
     const A=ART[t.id],me=THUMB[t.id]={url:null};
-    const go=(n=0)=>thumbs.shot(t,A.cover).then(u=>{thumbFails=0;if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')})})
-      .catch(e=>{if(n<3)return setTimeout(()=>go(n+1),500*(n+1));me.failed=true;
+    const go=(n=0)=>thumbs.shot(t,A.cover).then(u=>{thumbFails=0;if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')});tileLive(b)})
+      .catch(e=>{if(n<2)return setTimeout(()=>go(n+1),600*(n+1));me.failed=true;
         if(++thumbFails>=8){CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message);return}
         clearTimeout(thumbSweep);thumbSweep=setTimeout(()=>{sleeveTiles($('#grid'));document.querySelectorAll('.mlt').forEach(sleeveTiles)},4000)});
-    if(!t.art.cover||A.painted||!REAL)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}})}
+    if(!t.art.cover||A.painted||!REAL)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}}}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
   $('#railBody').innerHTML=`<h3>Your answers</h3>
   <select id="fMood" aria-label="Mood"><option value="any">Any mood</option>${opt(MOODS,a.mood)}</select>
@@ -622,7 +656,7 @@ function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list
 const charArt=c=>safeUrl(c&&(c.image||c.img));
 function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
   return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
-   <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
+   <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt="" loading="lazy"><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
     <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="pause" aria-label="Pause trailer"><svg viewBox="0 0 24 24"><path class="pa" d="M9 6v12M15 6v12"/><path class="pl" d="M8 5.5l11 6.5-11 6.5z" fill="#fff"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
    <div class="fline"><dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}${rating(t)?`<div class="rt"><dt>Rated</dt><dd><span class="rbadge">${esc(rating(t))}</span></dd></div>`:''}</dl><button class="btn seenb" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button></div>
@@ -640,7 +674,7 @@ const rating=t=>{const r=t&&(t.rating||t.certification);return typeof r==='strin
    a strip of banner art, the red rule, the title in League Spartan, the count window in the cyan VCR readout), at a real
    VHS spine's shape, about 1 wide to 7.5 tall. Hover or focus turns the whole tape in 3D to show its cover. */
 function spineTape(x,k){const [num,lab]=spineCount(x);
-  return `<button class="tape" data-id="${x.id}" style="--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="box"><span class="spn" aria-hidden="true"><span class="sa"><img src="${ART[x.id].hero}" alt="" loading="lazy" onerror="this.remove()"></span><span class="sd"></span><span class="sr"></span><b>${esc(x.title)}</b><span class="sc" style="--lf:${Math.min(14,95/lab.length).toFixed(1)};--nf:${Math.min(62,140/num.length).toFixed(1)}"><em>${esc(lab)}</em><i>${esc(num)}</i></span></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span></span><span class="nm">${esc(x.title)}</span></button>`}
+  return `<button class="tape" data-id="${x.id}" style="--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="box"><span class="spn" aria-hidden="true"><span class="sa"><img src="${ART[x.id].hero}" alt="" loading="lazy" onerror="this.remove()"></span><span class="sd"></span><span class="sr"></span><b>${esc(x.title)}</b><span class="sc" style="--lf:${Math.min(14,95/lab.length).toFixed(1)};--nf:${Math.min(62,140/num.length).toFixed(1)}"><em>${esc(lab)}</em><i>${esc(num)}</i></span></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}" loading="lazy">${stHtml(x)}</span></span><span class="nm">${esc(x.title)}</span></button>`}
 /* the spine title shrinks to fit its strip like the 3D spine's (down to 10px, then "…"); run once a row is on screen and again when the fonts land */
 function spFit(root){root.querySelectorAll('.mlt .spn b').forEach(b=>{const w=b.parentNode.clientWidth;if(!w)return;let fs=Math.round(w*.5);
   do{b.style.fontSize=fs+'px';fs--}while(b.scrollHeight>b.clientHeight+1&&fs>=10)})}
@@ -661,6 +695,9 @@ function spineTiles(root){if(!root||CONFIG.spineShots3d===false||!use3dTape())re
 function hsEdge(h){const m=h.scrollWidth-h.clientWidth;h.classList.toggle('more-l',h.scrollLeft>2);h.classList.toggle('more-r',m>2&&h.scrollLeft<m-2)}
 const navPk=(d,lab,path)=>`<span class="navpk" data-pk="${d}"><button class="icon-btn" data-nav="${d}" aria-label="${lab}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></button><span class="pkcard" aria-hidden="true"><img alt=""><span class="pkt"><b></b><span></span></span></span></span>`;
 function openDetail(list,i,fromImg,flyFrom){
+  /* the details page holds the clicked tape and the 48 around it, not the whole gallery (Dec 17: ~690 rows froze it);
+     the counter still counts across the whole list */
+  let off=0;const total=list.length;if(total>49){off=Math.max(0,Math.min(i-24,total-49));list=list.slice(off,off+49);i-=off}
   const F=flyFrom&&flyOK()?flyForward(flyFrom,list[i]):null;  /* measure the shelf tape before the shelf moves back */
   const el=document.createElement('div');el.className='layer';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Tape details');
   el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
@@ -671,7 +708,7 @@ function openDetail(list,i,fromImg,flyFrom){
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
   L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
   L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
-  L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title;L.peekFill(k)};
+  L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1+off).padStart(2,'0')} / ${String(total).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title;L.peekFill(k)};
   const pad2=n=>String(n).padStart(2,'0');
   L.peekFill=k=>el.querySelectorAll('.navpk').forEach(p=>{const d=+p.dataset.pk,j=k+d,t=list[j],b=p.querySelector('button'),nm=d<0?'Previous':'Next';
     p.classList.toggle('none',!t);if(!t){b.setAttribute('aria-label',nm+' tape');return}
