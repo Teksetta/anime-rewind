@@ -502,11 +502,10 @@ function landingFx(rect){const list=[].concat(CONFIG.landingFx||[]).filter(Boole
    tapes in all (counting the big one); the label carries the real number. The 3D stage draws the pile with real tapes;
    the flat stand-in below is only for browsers without 3D. ---------- */
 function pileShape(t){const n=Math.max(1,t.seasons|0),R=rng(hash(t.id)),k=Math.min(n,CONFIG.pileMax||5)-1,messy=n>=4,out=[];
-  /* stable per show (seeded by its id): left/right (tape lengths), front/back (sleeve widths), a turn, and once there are
-     two or more extra tapes, one of them lying upside down */
-  const flip=k>=2?Math.floor(R()*k):-1;
+  /* stable per show (seeded by its id): left/right (tape lengths), front/back (sleeve widths) and a turn. None lies upside
+     down, so every season count sits at the same end, the same way up (Eli, Dec 17) */
   for(let j=0;j<k;j++){const side=j%2?1:-1;
-    out.push({dx:side*(messy?.03:.015)+(R()-.5)*(messy?.2:.08),dz:(R()-.5)*(messy?.3:.14),yaw:side*(messy?2:1)+(R()-.5)*(messy?22:9),flip:j===flip})}
+    out.push({dx:side*(messy?.03:.015)+(R()-.5)*(messy?.2:.08),dz:(R()-.5)*(messy?.3:.14),yaw:side*(messy?2:1)+(R()-.5)*(messy?22:9)})}
   return out}
 function pileCtl(box,label,owns){let id=null;
   return{show(t,o={}){if(!box||t.id===id)return;id=t.id;const n=Math.max(1,t.seasons|0);

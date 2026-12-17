@@ -29,7 +29,7 @@ const st = w.document.getElementById('st'); let rest = null, gateOpen;
 const gate = new Promise(r => gateOpen = r);
 const ms = (n, d) => d, cssv = n => w.document.documentElement.style.getPropertyValue(n).trim();
 const t = { id: 'x', title: 'Cowboy Bebop', art: {}, seasons: 4 };
-const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: j === 2 ? .1 : 0, flip: j === 1 }));
+const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: j === 2 ? .1 : 0 }));
 const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, onFail: () => errs.push('FELL BACK to flat') });
 const done = S.show(t, 1, { gate, onRest: i => rest = i });
 const sleep = m => new Promise(r => setTimeout(r, m));
@@ -66,7 +66,7 @@ check(Math.abs(L0.exp - 1.11) < 1e-6 && Math.abs(L0.key - .47) < 1e-6, `the 3D t
 const pl = S._pile();
 check(pl && pl.n === 3, 'a 4-season show gets a pile of 3 more tapes' + (pl ? ` (got ${pl.n})` : ''));
 if (pl && pl.n) {
-  check(pl.tapes.every((T, j) => T.spine[2] > .95 && (j === 1 ? T.along[0] < -.95 : T.along[0] > .95)), 'each lies flat with its spine to the camera; one is upside down, the rest read left to right');
+  check(pl.tapes.every(T => T.spine[2] > .95 && T.along[0] > .95), 'each lies flat with its spine to the camera and none is upside down, so every season count sits at the same end the same way up');
   const ys = pl.tapes.map(T => T.end[1]); check(ys.every((y, i) => !i || Math.abs(y - ys[i - 1] - pl.ST * 1.01) < 1e-6) && Math.abs(ys[0] - pl.spot.y - pl.ST / 2) < 1e-6, 'they stack bottom up on the big tape\'s floor, one tape thick each');
   const ndc = (pl.spot.x - pl.camX) / ((pl.camZ - pl.spot.z) * pl.tf * pl.aspect);
   check(Math.abs(ndc - pl.nx) < 1e-6 && Math.abs(pl.nx + 1.5) < 1e-6, 'the pile is centred on the screen\'s left edge, so half of it is off screen');

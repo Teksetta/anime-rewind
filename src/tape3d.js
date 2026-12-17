@@ -458,14 +458,19 @@ export function tape3DStage(stage, opts) {
     const z = -M.SW * .5 - M.ST * 1.4, tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     return { x: cam.position.x + P.nx * (cam.position.z - z) * tf * cam.aspect, y: -M.SH / 2, z };
   }
-  function pileTape(j, flip) {
+  function pileTape(j) {
     const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     x.drawImage(M.slvC, 0, 0, S, S);
-    /* a season sticker at the end of the spine that stays on screen (the other end when the tape lies upside down) */
-    const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), lw = sh * .1, lh = sw * .64;
-    x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .085 : .915)); x.rotate(Math.PI / 2);
-    x.fillStyle = '#efe6d2'; x.fillRect(-lw / 2, -lh / 2, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(-lw / 2, -lh / 2, lw * .12, lh);
-    x.fillStyle = '#1d1b18'; x.font = `800 ${Math.round(lh * .6)}px Archivo, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(j + 2), lw * .06, lh * .04); x.restore();
+    /* this tape's own season, in the big tape's count window at the foot of the spine (Eli, Dec 17: written level as if
+       the tape stood on its end, the same end and the same way round on every tape in the pile): SEASON over a cream
+       sticker with the number */
+    const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), m = sw * .1, by = sy + sh * .79, bh = sh * .18;
+    const lx = sx + 2 * m, lw = sw - 4 * m, ly = by + bh * .36, lh = bh * .56, num = String(j + 2);
+    x.save(); x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    fitFont(x, 'SEASON', 700, sw * .14, lw, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText('SEASON', sx + sw / 2, by + bh * .2);
+    x.fillStyle = '#efe6d2'; x.fillRect(lx, ly, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(lx, ly, lw * .12, lh);
+    fitFont(x, num, 800, Math.round(lh * .7), lw * .78, 'Archivo, sans-serif'); x.fillStyle = '#1d1b18'; x.fillText(num, lx + lw * .56, ly + lh * .54); x.restore();
     const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
     const mat = M.mats[0].clone(); mat.map = tx;
     const root = M.gltf.scene.clone(true), model = new THREE.Group(); model.add(root); model.rotation.z = Math.PI / 2; model.position.copy(M.off);
@@ -495,10 +500,9 @@ export function tape3DStage(stage, opts) {
     pileShadowShape(pile.shadow); pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.userData.k = 0; pile.shadow.material.opacity = 0;
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
-      const T = pileTape(j, !!s.flip);
+      const T = pileTape(j);
       T.end = { x: o.x + (s.dx || 0) * M.SH, y: y + M.ST / 2, z: o.z + (s.dz || 0) * M.SW,
-        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0))
-          .multiply(new THREE.Quaternion().setFromAxisAngle(AZ, s.flip ? Math.PI : 0)).multiply(LAY) };  /* flip: turned over, spine still to the camera, title upside down */
+        q: new THREE.Quaternion().setFromAxisAngle(AY, THREE.MathUtils.degToRad(s.yaw || 0)).multiply(LAY) };  /* never turned over: every count sits at the same end, the same way up (Eli, Dec 17) */
       y += M.ST * 1.01;
       pile.tapes.push(T); P.scene.add(T.g); P.lit();
       /* slides in flat from off the left edge at its own height (no drop onto the others) and eases to a stop in its
