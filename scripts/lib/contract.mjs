@@ -1,3 +1,5 @@
+import { serviceUrl } from './map.mjs';
+import { watchPageOf } from './tmdb.mjs';
 // Checks a catalog against the catalog@0.1 contract. Returns a list of problems; empty means it passes.
 const ENUMS = {
   format: ['movie', 'series', 'ova'],
@@ -32,6 +34,9 @@ export function validateCatalog(cat) {
     if (t.seasons != null && (!Number.isInteger(t.seasons) || t.seasons < 1)) errs.push(`${at}: seasons must be a whole number from 1`);
     if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
     else if (t.watch.some(w => w.logo != null && !/^https:\/\/image\.tmdb\.org\/t\/p\/\w+\/[\w.-]+$/.test(w.logo))) errs.push(`${at}: watch logos must be TMDB image links`);
+    if (Array.isArray(t.watch) && t.watch.some(w => w.url != null && !serviceUrl(w.service, w.url))) errs.push(`${at}: watch links must be https links on that service's own site`);
+    if (t.watchLink != null && !watchPageOf(t.watchLink)) errs.push(`${at}: watchLink must be TMDB's where-to-watch page`);
+    if (Array.isArray(t.cast) && t.cast.some(c => c.vaImg != null && !/^https:\/\//.test(c.vaImg))) errs.push(`${at}: voice actor photos must be https links or none`);
     if (t.notStreaming != null && (t.notStreaming !== true || t.watch?.length)) errs.push(`${at}: notStreaming is only true, and only when watch is empty`);
     if (t.rating != null && !['TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA', 'G', 'PG', 'PG-13', 'R', 'NC-17'].includes(t.rating)) errs.push(`${at}: rating "${t.rating}" is not a known US rating`);
     if (t.pop != null && !(Number.isFinite(t.pop) && t.pop >= 0)) errs.push(`${at}: pop must be a number from 0`);

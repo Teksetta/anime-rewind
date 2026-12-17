@@ -1,5 +1,5 @@
 // Turns one AniList media record into one catalog@0.1 record. Pure functions, no network.
-import { DATA_CONFIG, GENRE_MAP, MOOD_RULES, SERVICE_MAP, MOTIFS } from './config.mjs';
+import { DATA_CONFIG, GENRE_MAP, MOOD_RULES, SERVICE_MAP, SERVICE_HOSTS, MOTIFS } from './config.mjs';
 
 export const CONTRACT = 'anime-picker/catalog@0.1';
 
@@ -66,17 +66,36 @@ export function caseOf(format, id) {
   return id % 3 === 0 ? 'bottom' : 'side';
 }
 
+// A link straight to the show on that service, or null: https only, and only on the service's own host.
+export function serviceUrl(service, url) {
+  if (typeof url !== 'string' || url.length > 300) return null;
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+  const host = u.hostname.toLowerCase();
+  const ok = (SERVICE_HOSTS[service] || []).some(h => host === h || host.endsWith('.' + h));
+  return ok ? u.toString() : null;
+}
+
+// AniList's streaming links, one per service. A link with no language or an English one wins over another language.
+// AniList image links, minus its grey "no picture" stand-in.
+export function realImage(url) {
+  return typeof url === 'string' && /^https:\/\//.test(url) && !/\/default\.(jpg|png)$/i.test(url) ? url : null;
+}
+
 export function watchFromLinks(links = []) {
-  const seen = new Set();
-  const out = [];
-  for (const l of links) {
-    if (l.type && l.type !== 'STREAMING') continue;
+  const best = new Map();
+  for (const l of links || []) {
+    if (!l || (l.type && l.type !== 'STREAMING') || l.isDisabled) continue;
     const hit = SERVICE_MAP[l.site];
-    if (!hit || seen.has(hit[0])) continue;
-    seen.add(hit[0]);
-    out.push({ service: hit[0], kind: hit[1] });
+    if (!hit) continue;
+    const url = serviceUrl(hit[0], l.url);
+    const rank = !url ? 2 : (!l.language || /^english$/i.test(l.language)) ? 0 : 1;
+    const had = best.get(hit[0]);
+    if (had && had.rank <= rank) continue;
+    best.set(hit[0], { rank, entry: url ? { service: hit[0], kind: hit[1], url } : { service: hit[0], kind: hit[1] } });
   }
-  return out;
+  return [...best.values()].map(v => v.entry);
 }
 
 export function trailerOf(t) {
@@ -197,8 +216,10 @@ export function toRecord(m, ctx) {
       character: e.node?.name?.full,
       va: e.voiceActors?.[0]?.name?.full || null,
       main: e.role === 'MAIN',
-      img: e.node?.image?.large || null, // AniList character portrait (not a cutout; has its own background)
+      img: realImage(e.node?.image?.large), // AniList character portrait (not a cutout; has its own background)
+      vaImg: realImage(e.voiceActors?.[0]?.image?.large), // the Japanese voice actor's photo, for the card behind the character
     }))
+    .map(c => { if (!c.vaImg) delete c.vaImg; return c; })
     .filter(c => c.character).slice(0, DATA_CONFIG.castMax);
   const rec = {
     id: `al${m.id}`,

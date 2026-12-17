@@ -77,4 +77,14 @@ export const SERVICE_MAP = {
   Tubi: ['Tubi', 'free'], 'Tubi TV': ['Tubi', 'free'],
 };
 
+// Where each service's own show pages live. A link from AniList is kept only when it is https and on one of these hosts.
+export const SERVICE_HOSTS = {
+  Crunchyroll: ['crunchyroll.com'],
+  Netflix: ['netflix.com'],
+  Hulu: ['hulu.com'],
+  Max: ['max.com', 'hbomax.com'],
+  'Prime Video': ['amazon.com', 'primevideo.com'],
+  Tubi: ['tubitv.com'],
+};
+
 export const MOTIFS = ['bars', 'sun', 'moon', 'rings', 'shards', 'bolt', 'wave', 'grid', 'petals', 'leaf'];

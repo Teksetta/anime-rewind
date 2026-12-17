@@ -18,9 +18,9 @@ export const MEDIA_FIELDS = `
       nextAiringEpisode { episode }
       relations { edges { relationType node { id type format } } }
       characters(sort: [ROLE, RELEVANCE], perPage: ${DATA_CONFIG.castMax}) {
-        edges { role node { name { full } image { large } } voiceActors(language: JAPANESE, sort: [RELEVANCE]) { name { full } } }
+        edges { role node { name { full } image { large } } voiceActors(language: JAPANESE, sort: [RELEVANCE]) { name { full } image { large } } }
       }
-      externalLinks { site type }
+      externalLinks { site type url language isDisabled }
       studios(isMain: true) { edges { isMain node { id name isAnimationStudio siteUrl } } }
 `;
 

@@ -104,8 +104,11 @@ export function mergeCatalog(prev, batch, { watchDone = null, maxTitles = DATA_C
   for (const r of batch.records) {
     const was = old.get(r.anilistId);
     if (was && watchDone && !watchDone.has(r.id)) {
-      r.watch = was.watch;
+      // This week's AniList links still reach the services last week's list names.
+      const urls = new Map((r.watch || []).filter(w => w.url).map(w => [w.service, w.url]));
+      r.watch = (was.watch || []).map(w => urls.has(w.service) ? { ...w, url: urls.get(w.service) } : w);
       if (was.watchSource) r.watchSource = was.watchSource; else delete r.watchSource;
+      if (was.watchLink) r.watchLink = was.watchLink;
       if (was.rating) r.rating = was.rating;
     }
     byId.set(r.anilistId, r);

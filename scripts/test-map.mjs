@@ -8,9 +8,9 @@ import { enrichStudios, pickEntity } from './lib/studios.mjs';
 import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mapProviders, enrichWatch, ratingOf } from './lib/tmdb.mjs';
+import { mapProviders, enrichWatch, ratingOf, watchPageOf } from './lib/tmdb.mjs';
 import { pullBatch, mergeCatalog, nextState, emptyState } from './lib/incremental.mjs';
-import { markStreaming, rankReach } from './lib/map.mjs';
+import { markStreaming, rankReach, watchFromLinks, serviceUrl, realImage, buildCatalog as build2 } from './lib/map.mjs';
 import { DATA_CONFIG } from './lib/config.mjs';
 
 const fx = JSON.parse(await readFile(new URL('./fixtures/anilist-sample.json', import.meta.url), 'utf8'));
@@ -179,6 +179,41 @@ ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a no
   ok(quiet.stats.gone.length === 0 && quiet.remove.size === 0, 'many missing at once looks like an outage, so nothing is dropped');
   const bad3 = JSON.parse(JSON.stringify(cat3)); bad3.titles[0].notStreaming = true;
   ok(validateCatalog(bad3).length === 1, 'contract rejects notStreaming on a show that has places to watch');
+}
+
+// Links straight to the show on each service, and voice actor photos
+{
+  const links = watchFromLinks([
+    { site: 'Crunchyroll', type: 'STREAMING', url: 'https://www.crunchyroll.com/es/series/GX1/show', language: 'Spanish' },
+    { site: 'Crunchyroll', type: 'STREAMING', url: 'https://www.crunchyroll.com/series/GX1/show', language: 'English' },
+    { site: 'Netflix', type: 'STREAMING', url: 'https://evil.example/netflix', language: null },
+    { site: 'Hulu', type: 'STREAMING', url: 'https://www.hulu.com/series/x', isDisabled: true },
+    { site: 'Official Site', type: 'INFO', url: 'https://show.example' },
+  ]);
+  ok(links.length === 2 && links[0].url === 'https://www.crunchyroll.com/series/GX1/show', 'English Crunchyroll link wins over Spanish: ' + JSON.stringify(links));
+  ok(links[1].service === 'Netflix' && !('url' in links[1]), 'a link off the service\'s own site is dropped, the service stays');
+  ok(serviceUrl('Prime Video', 'https://www.amazon.com/dp/B0') && !serviceUrl('Prime Video', 'http://www.amazon.com/dp/B0') && !serviceUrl('Netflix', 'https://netflix.com.evil.example/x') && !serviceUrl('Netflix', 'https://user@www.netflix.com/title/1'), 'service links: https, own host, no tricks');
+  ok(realImage('https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg') === null && realImage('https://s4.anilist.co/file/anilistcdn/staff/large/n95185-x.jpg'), 'AniList\'s grey stand-in picture counts as no picture');
+  const m = JSON.parse(JSON.stringify(fx.media.find(x => x.id === 9001)));
+  m.characters = { edges: [
+    { role: 'MAIN', node: { name: { full: 'Aki' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/b1-a.jpg' } }, voiceActors: [{ name: { full: 'Kana Hanazawa' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/n1-b.jpg' } }] },
+    { role: 'SUPPORTING', node: { name: { full: 'Bo' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/default.jpg' } }, voiceActors: [{ name: { full: 'Someone' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg' } }] },
+  ] };
+  const c = build2([m], { generatedAt: '2026-12-17T00:00:00Z' });
+  const cast = c.titles[0].cast;
+  ok(cast[0].vaImg === 'https://s4.anilist.co/file/anilistcdn/staff/large/n1-b.jpg' && cast[0].va === 'Kana Hanazawa', 'voice actor photo kept');
+  ok(!('vaImg' in cast[1]) && cast[1].img === null, 'no photo means no field');
+  ok(validateCatalog(c).length === 0, 'catalog with voice actor photos passes: ' + validateCatalog(c).join('; '));
+  // TMDB keeps AniList's links for the services it lists, and adds its own watch page
+  const t3 = [{ ...JSON.parse(JSON.stringify(c.titles[0])), watch: [{ service: 'Crunchyroll', kind: 'subscription', url: 'https://www.crunchyroll.com/series/GX1/show' }] }];
+  const tmdb3 = async url => ({ status: 200, ok: true, json: async () => url.includes('/search/') ? { results: [{ id: 9, original_language: 'ja' }] }
+    : { 'watch/providers': { results: { US: { link: 'https://www.themoviedb.org/tv/9-club/watch?locale=US', flatrate: [{ provider_name: 'Crunchyroll' }, { provider_name: 'Hulu' }] } } }, content_ratings: { results: [] } } });
+  await enrichWatch(t3, { key: 'test', fetchImpl: tmdb3, log: () => {}, delayMs: 0 });
+  ok(t3[0].watch[0].url === 'https://www.crunchyroll.com/series/GX1/show' && !('url' in t3[0].watch[1]), 'TMDB list keeps the Crunchyroll link, Hulu has none');
+  ok(t3[0].watchLink === 'https://www.themoviedb.org/tv/9-club/watch?locale=US', 'TMDB watch page stored for the rest');
+  ok(watchPageOf('https://www.themoviedb.org.evil.example/tv/9/watch') === null && watchPageOf('https://www.themoviedb.org/tv/9-club/reviews') === null, 'only TMDB watch pages pass');
+  const bad = JSON.parse(JSON.stringify({ ...c, titles: t3 })); bad.titles[0].watch[1].url = 'https://evil.example/hulu';
+  ok(validateCatalog(bad).length === 1, 'contract rejects a watch link off the service\'s site');
 }
 
 console.log(`All ${n} data checks passed. ${cat.titles.length} of ${fx.media.length} fixture records kept.`);

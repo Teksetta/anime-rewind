@@ -35,6 +35,15 @@ export function ratingOf(type, detail, region = 'US') {
   return null;
 }
 
+// TMDB's own where-to-watch page for a show, or null. Only https www.themoviedb.org links pass.
+export function watchPageOf(url) {
+  if (typeof url !== 'string' || url.length > 300) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname === 'www.themoviedb.org' && !u.username && !u.port && /^\/(tv|movie)\/\d+[\w-]*\/watch$/.test(u.pathname) ? u.toString() : null;
+  } catch { return null; }
+}
+
 export function mapProviders(regionBlock) {
   if (!regionBlock) return [];
   const out = [], seen = new Set();
@@ -72,8 +81,17 @@ export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fe
         const extra = type === 'tv' ? 'content_ratings' : 'release_dates';
         const detail = await get(`${BASE}/${type}/${best.id}?append_to_response=watch/providers,${extra}`, key, fetchImpl);
         const prov = detail['watch/providers'] || await get(`${BASE}/${type}/${best.id}/watch/providers`, key, fetchImpl);
-        const watch = mapProviders(prov.results?.[region]);
-        if (watch.length) { t.watch = watch; t.watchSource = 'tmdb'; hits++; }
+        const block = prov.results?.[region];
+        const watch = mapProviders(block);
+        if (watch.length) {
+          // Keep AniList's link straight to the show on each service TMDB also lists.
+          const urls = new Map((t.watch || []).filter(w => w.url).map(w => [w.service, w.url]));
+          for (const w of watch) if (urls.has(w.service)) w.url = urls.get(w.service);
+          t.watch = watch; t.watchSource = 'tmdb'; hits++;
+        }
+        // TMDB's where-to-watch page for this show and region, for services with no link of their own.
+        const page = watchPageOf(block?.link);
+        if (page) t.watchLink = page; else delete t.watchLink;
         const rating = ratingOf(type, detail, DATA_CONFIG.ratingRegion);
         if (rating) t.rating = rating; else delete t.rating;
         if (type === 'tv' && DATA_CONFIG.seasonSource === 'tmdb') {
