@@ -518,8 +518,9 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 .studio{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:var(--chip);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
 .studio:has(a.sn:hover),.studio:has(a.sn:focus-visible){transform:translateY(-2px);box-shadow:0 8px 18px -8px #0009}
 .studio a.sn{color:inherit;text-decoration:none}
-.studio .plate{position:relative;flex:none;width:92px;height:56px;border-radius:9px;display:grid;place-items:center;padding:8px;background:var(--label-paper);box-shadow:inset 0 0 0 1px #0000000f;overflow:hidden}
-.studio .plate img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.studio .plate{position:relative;flex:none;width:auto;min-width:56px;max-width:180px;height:56px;border-radius:9px;display:grid;place-items:center;padding:8px;background:var(--label-paper);box-shadow:inset 0 0 0 1px #0000000f;overflow:hidden}
+/* logos keep their own shape: same height cap as before (40px inside the plate), width follows the logo (Eli, Dec 17) */
+.studio .plate img{width:auto;height:auto;max-width:164px;max-height:40px;object-fit:contain;display:block}
 .studio .sn{display:flex;flex-direction:column;gap:2px;min-width:0}
 .studio .sn b{overflow:hidden;text-overflow:ellipsis}
 .studio .sn span{font-size:13px;color:var(--muted)}
@@ -567,11 +568,14 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .deck{position:relative;width:64px;height:80px;margin-bottom:8px}
 .deck>.av{margin-bottom:0;position:relative;z-index:1}
 .vab{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--chip);box-shadow:0 4px 12px rgba(0,0,0,.28);
-  transform-origin:50% 100%;transform:translateX(var(--va-peek,9px)) rotate(var(--va-fan,7deg));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  transform-origin:50% 100%;transform:translateX(var(--va-peek,22px)) rotate(var(--va-fan,7deg));opacity:var(--va-dim,.5);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
 .vab img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
-.person.hasva{outline:none}
-.person.hasva:hover .vab,.person.hasva:focus-visible .vab{transform:translateX(70px) rotate(0)}
-.person.hasva:focus-visible{box-shadow:0 0 0 2px var(--accent,#3fd0ff)}
+.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(70px) rotate(0);opacity:1}
+/* read more on AniList: the pictures and names are the links; a quiet cue on hover, nothing new on screen */
+.person a{color:inherit;text-decoration:none;display:block}
+.person a.av,.person a.vab{cursor:pointer}
+.person a.pn:hover b,.person a.pn:hover span,.person:has(a.av:hover) a.pn b,.person:has(a.vab:hover) a.pn span{color:var(--accent)}
+.person a.av:focus-visible,.person a.vab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.vab{transition:none}}
 
 /* credits behind one small info icon, everywhere (Eli, Dec 17 call) */
