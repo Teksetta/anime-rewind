@@ -574,19 +574,28 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    <div class="acts"><button class="btn pri" data-act="next">Next tape</button><button class="btn" data-act="more" aria-expanded="false">More like this</button><button class="btn" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button><button class="btn" data-act="where">Where to watch</button></div>
    <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}"></span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
   </section>`}
+/* prev/next arrows with a peek (Eli, Dec 17, picked "Card drops under the arrow"): hovering an arrow, tabbing to it or
+   stepping with the arrow keys drops a small card under it with the tape you'd switch to: number, cover and title */
+const navPk=(d,lab,path)=>`<span class="navpk" data-pk="${d}"><button class="icon-btn" data-nav="${d}" aria-label="${lab}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></button><span class="pkcard" aria-hidden="true"><img alt=""><span class="pkt"><b></b><span></span></span></span></span>`;
 function openDetail(list,i,fromImg,flyFrom){
   const F=flyFrom&&flyOK()?flyForward(flyFrom,list[i]):null;  /* measure the shelf tape before the shelf moves back */
   const el=document.createElement('div');el.className='layer';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Tape details');
   el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
-   <button class="icon-btn" data-nav="-1" aria-label="Previous tape"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-   <button class="icon-btn" data-nav="1" aria-label="Next tape"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+   ${navPk(-1,'Previous tape','M15 6l-6 6 6 6')}${navPk(1,'Next tape','M9 6l6 6-6 6')}
    <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
    <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map(rowHTML).join('')}</div></div></div></div>`;
   $('#layers').append(el);
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
   L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
   L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
-  L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title};
+  L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1).padStart(2,'0')} / ${String(list.length).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title;L.peekFill(k)};
+  const pad2=n=>String(n).padStart(2,'0');
+  L.peekFill=k=>el.querySelectorAll('.navpk').forEach(p=>{const d=+p.dataset.pk,j=k+d,t=list[j],b=p.querySelector('button'),nm=d<0?'Previous':'Next';
+    p.classList.toggle('none',!t);if(!t){b.setAttribute('aria-label',nm+' tape');return}
+    const im=p.querySelector('img');if(im.dataset.id!==t.id){im.dataset.id=t.id;im.src=ART[t.id].url}
+    p.querySelector('.pkt b').textContent=`${d<0?'PREV':'NEXT'} · ${pad2(j+1)} / ${pad2(list.length)}`;p.querySelector('.pkt span').textContent=t.title;b.setAttribute('aria-label',`${nm} tape: ${t.title}`)});
+  /* an arrow key shows the same peek for a moment */
+  L.peek=d=>{const p=el.querySelector(`.navpk[data-pk="${d}"]`);if(!p)return;el.querySelectorAll('.navpk.kb').forEach(x=>x!==p&&x.classList.remove('kb'));p.classList.add('kb');clearTimeout(L.pkt);L.pkt=setTimeout(()=>p.classList.remove('kb'),ms('--peek-hold',1100))};
   L.pile=pileCtl(el.querySelector('.pile'),el.querySelector('.pseasons'),()=>L.stg.pile3d());
   /* background texture: crossfade between two copies of the hero image */
   L.bg=t=>{const im=el.querySelectorAll('.dbg img'),on=el.querySelector('.dbg img.on');if(on&&on.dataset.id===t.id)return;const nx=on===im[0]?im[1]:im[0];nx.dataset.id=t.id;nx.src=ART[t.id].hero;if(on)on.classList.remove('on');nx.classList.add('on')};
@@ -664,7 +673,7 @@ $('#wBrowse').onclick=()=>{A={};wall.freeze();showResults(true)};
 $('#forget').onclick=()=>{store.clear();seen=[];F={services:[],audio:'any',hideSeen:false};startQuiz()};
 function showWelcome(){const n=store.get('name');$('#wq').textContent=n?`Welcome back, ${n}.`:'Welcome back.';show('welcome');wall.thaw();if(MOTION)gsap.from('#welcome .card',{y:20,opacity:0,duration:.4})}
 addEventListener('keydown',e=>{if(e.target.matches&&e.target.matches('input,select,textarea'))return;
-  if(stack.length){const L=stack[stack.length-1];if(e.key==='Escape')closeTop(false);else if(e.key==='ArrowRight'||e.key==='ArrowDown'&&e.altKey){e.preventDefault();L.step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();L.step(-1)}return}
+  if(stack.length){const L=stack[stack.length-1];if(e.key==='Escape')closeTop(false);else if(e.key==='ArrowRight'||e.key==='ArrowDown'&&e.altKey){e.preventDefault();L.step(1);L.peek(1)}else if(e.key==='ArrowLeft'){e.preventDefault();L.step(-1);L.peek(-1)}return}
   const vis=$('.view.on');if(!vis)return;const n=+e.key;
   if(n>=1&&n<=9){const b=vis.querySelectorAll('.opt')[n-1];if(b){e.preventDefault();b.click()}}
   if(e.key==='Enter'&&vis.id==='quiz'&&$('#qNext')&&!$('#qNext').disabled&&!e.target.closest('button')){e.preventDefault();next()}});

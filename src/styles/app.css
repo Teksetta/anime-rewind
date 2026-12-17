@@ -128,8 +128,24 @@ body.lights-on .lcd{background:#24221f}
 /* the panel's tint and blur fade in through --dw-a and --dw-blur (not opacity on the panel itself), so the blur behind it
    comes up smoothly instead of switching on when the fade ends */
 .dwrap{position:absolute;inset:max(12px,2vh) max(12px,3vw);background:color-mix(in srgb,var(--solid) calc(var(--dw-a,1) * 90%),transparent);backdrop-filter:blur(var(--dw-blur,6px));-webkit-backdrop-filter:blur(var(--dw-blur,6px));isolation:isolate;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 40px 120px rgba(0,0,0,.5)}
-.dbar{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
+.dbar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
 .dbar .ct{font:24px var(--font-lcd);color:var(--vcr);margin-right:auto;white-space:nowrap}
+/* prev/next peek (Eli, Dec 17: "Card drops under the arrow"): hover, keyboard focus or an arrow key drops a small card under
+   the arrow with the tape it would switch to. It lines up with the arrow's right edge and sits below the bar, so it never
+   covers Close. The bar sits above the scroller so the card shows over the top of the tape area. Knobs: --peek-* in theme.css */
+.navpk{position:relative;display:inline-flex}
+.pkcard{position:absolute;top:calc(100% + 8px);right:0;width:var(--peek-w);box-sizing:border-box;padding:8px;border-radius:14px;border:1px solid var(--line);background:var(--solid);color:var(--ink);display:flex;align-items:center;gap:10px;box-shadow:0 14px 34px rgba(0,0,0,.4);opacity:0;visibility:hidden;transform:translateY(-6px) scaleY(.9);transform-origin:top right;pointer-events:none;transition:opacity var(--peek-ms),transform var(--peek-ms) cubic-bezier(.2,.8,.2,1),visibility 0s linear var(--peek-ms)}
+.pkcard img{flex:none;width:36px;height:54px;object-fit:cover;border-radius:2px;box-shadow:0 2px 6px rgba(0,0,0,.4);transform:translateX(-10px);transition:transform calc(var(--peek-ms) + 30ms) cubic-bezier(.2,.8,.2,1)}
+.pkt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.pkt b{font:400 16px/15px var(--font-lcd);color:var(--vcr)}
+body.lights-on .pkt b{color:var(--peek-tag-light)}
+.pkt span{font:700 15px/19px var(--font-label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navpk.kb .pkcard,.navpk:has(button:focus-visible) .pkcard{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.navpk.kb .pkcard img,.navpk:has(button:focus-visible) .pkcard img{transform:none;transition-delay:40ms}
+@media (hover:hover){.navpk:hover .pkcard{opacity:1;visibility:visible;transform:none;transition-delay:0s}.navpk:hover .pkcard img{transform:none;transition-delay:40ms}}
+.navpk.none .pkcard{display:none}
+@media (max-width:760px){.pkcard{display:none}}
+@media (prefers-reduced-motion:reduce){.pkcard,.pkcard img{transition:none}}
 .dscroll{z-index:1;position:relative;flex:1;overflow:auto;overscroll-behavior:contain}
 .dgrid{display:grid;grid-template-columns:var(--detail-cols);max-width:var(--detail-max);margin:0 auto}
 .pin{position:sticky;top:0;height:calc(100svh - max(24px,4vh) - 66px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px clamp(10px,1.6vw,24px)}

@@ -458,8 +458,11 @@ export function tape3DStage(stage, opts) {
     const z = -M.SW * .5 - M.ST * 1.4, tf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     return { x: cam.position.x + P.nx * (cam.position.z - z) * tf * cam.aspect, y: -M.SH / 2, z };
   }
-  function pileTape(j) {
-    const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  /* a pile tape's sleeve: the big tape's sleeve (cover, spine art, title), with this tape's own season in the count window.
+     Painted again whenever the big sleeve is (Eli, Dec 17: the real cover and banner load after the pile is built, and the
+     pile kept the drawn stand-in) */
+  function pileSkin(c, j) {
+    const S = c.width, x = c.getContext('2d');
     x.drawImage(M.slvC, 0, 0, S, S);
     /* this tape's own season, in the big tape's count window at the foot of the spine (Eli, Dec 17: written level as if
        the tape stood on its end, the same end and the same way round on every tape in the pile): SEASON over a cream
@@ -471,11 +474,18 @@ export function tape3DStage(stage, opts) {
     fitFont(x, 'SEASON', 700, sw * .14, lw, '"League Spartan", Archivo, sans-serif'); x.fillStyle = '#9adfe2'; x.fillText('SEASON', sx + sw / 2, by + bh * .2);
     x.fillStyle = '#efe6d2'; x.fillRect(lx, ly, lw, lh); x.fillStyle = '#e8442e'; x.fillRect(lx, ly, lw * .12, lh);
     fitFont(x, num, 800, Math.round(lh * .7), lw * .78, 'Archivo, sans-serif'); x.fillStyle = '#1d1b18'; x.fillText(num, lx + lw * .56, ly + lh * .54); x.restore();
+  }
+  function pileRepaint() {
+    if (!P || !pile.tapes.length) return;
+    pile.tapes.forEach(T => { pileSkin(T.c, T.j); T.tx.needsUpdate = true; }); P.dirty = true;
+  }
+  function pileTape(j) {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; pileSkin(c, j);
     const tx = new THREE.CanvasTexture(c); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding; tx.anisotropy = P.r.capabilities.getMaxAnisotropy();
     const mat = M.mats[0].clone(); mat.map = tx;
     const root = M.gltf.scene.clone(true), model = new THREE.Group(); model.add(root); model.rotation.z = Math.PI / 2; model.position.copy(M.off);
     root.traverse(o => { if (!o.isMesh) return; if (o.name === 'Sleeve') o.material = mat; else if (o.name === 'CaseBody') o.material = M.mats[1]; else if (o.name === 'Glass' && M.mats[2]) o.material = M.mats[2]; });
-    const g = new THREE.Group(); g.add(model); return { g, mat, tx, end: null };
+    const g = new THREE.Group(); g.add(model); return { g, mat, tx, c, j, end: null };
   }
   /* the pile's shadow: the same crisp contact shadow as the big tape's, the footprint of a tape lying flat (a touch
      larger for the stack's shuffle), and as dark as the sleeve's once every tape has landed */
@@ -536,8 +546,8 @@ export function tape3DStage(stage, opts) {
     hit.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
     const swap = (url, fn) => url && (A.load ? A.load(url) : loadImg(url, true)).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
-    swap(A.coverUrl, im => { cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; });
-    swap(A.bannerUrl, im => { ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; });
+    swap(A.coverUrl, im => { cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
+    swap(A.bannerUrl, im => { ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
   }
   async function run() {
     while (want) {

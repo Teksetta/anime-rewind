@@ -76,11 +76,21 @@ check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set'
   check(!/missing|no logo/i.test(d.querySelector('.layer .studios').textContent), 'no "missing logo" wording'); }
 { const t0 = d.querySelector('.layer .row h2').textContent; const pile = d.querySelectorAll('.layer .pile .ptape').length, lab = d.querySelector('.layer .pseasons');
   check(pile <= 4 && (lab.hidden ? pile === 0 : pile >= 1), `season pile matches the label for ${t0}: ${pile} extra tapes, label "${lab.hidden ? '' : lab.textContent}"`); }
+{ const nx = d.querySelector('.layer .navpk[data-pk="1"]'), pv = d.querySelector('.layer .navpk[data-pk="-1"]'), t1 = d.querySelectorAll('.layer .row h2')[1];
+  const name = nx && nx.querySelector('.pkt span').textContent;
+  check(!!nx && !!t1 && name === t1.textContent && nx.querySelector('button').getAttribute('aria-label') === 'Next tape: ' + name && /^NEXT · 02 \/ /.test(nx.querySelector('.pkt b').textContent) && !!nx.querySelector('.pkcard img').getAttribute('src'),
+    `the next arrow's card names the next tape (${name})`);
+  check(!!pv && pv.classList.contains('none') && pv.querySelector('button').getAttribute('aria-label') === 'Previous tape', 'on the first tape the previous arrow has no card'); }
 d.querySelector('.layer [data-nav="1"]').click(); await sleep(1500);
 check(d.querySelectorAll('.layer .stage .case').length === 1, 'switching tapes leaves exactly one tape on stage');
+{ const pv = d.querySelector('.layer .navpk[data-pk="-1"]'), t0 = d.querySelectorAll('.layer .row h2')[0].textContent;
+  check(!pv.classList.contains('none') && pv.querySelector('.pkt span').textContent === t0, `after a step the previous arrow's card names the tape before (${t0})`); }
 d.querySelector('.layer .stage .case').click(); await sleep(300);
 check(!realCat || !$('#fAudio'), 'audio filter hidden when the data has no sub/dub');
 check(!realCat || /AniList|JustWatch/.test(row.textContent) || !row.querySelector('.where'), 'where-to-watch names its source');
+d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(100);
+check(!!d.querySelector('.layer .navpk[data-pk="1"].kb') && !d.querySelector('.layer .navpk[data-pk="-1"].kb'), 'the right arrow key shows the next card for a moment');
+await sleep(1500); check(!d.querySelector('.layer .navpk.kb'), 'and it goes away again');
 d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(1200);
 check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
 
