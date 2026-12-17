@@ -98,16 +98,26 @@ function grewImg(k,g){const own=(CONFIG.grewImages||{})[k];if(own)return own;
   return grewArt(g)}
 
 const ART={};
-function buildArt(){CAT.forEach(t=>{const c=drawCover(t);let u=null,h=null;ART[t.id]={cover:c,tex:[],
-  get url(){return t.art.cover||(u||=c.toDataURL('image/jpeg',.86))},
-  get hero(){return t.art.banner||t.art.cover||(h||=drawCover(t,800,400,false).toDataURL('image/jpeg',.82))}}})}
+/* real art comes from AniList's image server. Where that server can't be reached (the claude.ai preview blocks it), the
+   first failed picture flips REAL off: every picture already on the page swaps to the generated stand-in art and new ones
+   use it straight away, so nothing shows up blank (Eli, Dec 16: "None of the artwork is coming through"). */
+let REAL=true;const REALSRC=new Map();
+function buildArt(){CAT.forEach(t=>{const c=drawCover(t);let u=null,h=null;const gu=()=>(u||=c.toDataURL('image/jpeg',.86)),gh=()=>(h||=drawCover(t,800,400,false).toDataURL('image/jpeg',.82));
+  ART[t.id]={cover:c,tex:[],gu,gh,
+  get url(){return REAL&&t.art.cover||gu()},
+  get hero(){return REAL&&(t.art.banner||t.art.cover)||gh()}};
+  if(t.art.cover)REALSRC.set(t.art.cover,[t.id,'gu']);if(t.art.banner)REALSRC.set(t.art.banner,[t.id,'gh'])})}
+function realOff(){if(!REAL)return;REAL=false;document.querySelectorAll('img').forEach(im=>{const k=REALSRC.get(im.getAttribute('src'));if(k)im.src=ART[k[0]][k[1]]()});
+  CAT.forEach(t=>{const A=ART[t.id];if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)})}
+addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement))return;const k=REALSRC.get(im.getAttribute('src'));if(k)realOff()},true);
 /* real cover images: shown as plain <img> right away; painted onto a 3D case only when that case is first drawn,
    and only if the image host allows it (CORS). Until then the generated art stands in. */
-function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting)return;A.painting=true;const im=new Image();im.crossOrigin='anonymous';im.decoding='async';
+function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)return;A.painting=true;const im=new Image();im.crossOrigin='anonymous';im.decoding='async';
   im.onload=()=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
     x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
     x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
     A.painted=true;ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
+  im.onerror=()=>{if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)};  /* a blocked cover lets anything waiting on it go ahead with the stand-in art */
   im.src=t.art.cover}
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
 const trailerYT=t=>{const v=t.trailerVideo;if(v&&v.site==='youtube'&&/^[\w-]{11}$/.test(v.id||''))return v.id;return ytId(t.trailer)};
@@ -284,7 +294,7 @@ function sleeveTiles(root){if(!root||CONFIG.galleryThumbs3d===false||!use3dTape(
     im.dataset.tid=t.id;const T=THUMB[t.id];if(T&&T.url){im.src=T.url;im.classList.add('r3d');return}if(T)return;
     const A=ART[t.id],me=THUMB[t.id]={url:null};
     const go=()=>thumbs.shot(t,A.cover).then(u=>{if(me.url)URL.revokeObjectURL(me.url);me.url=u;document.querySelectorAll(`.tape .slv img[data-tid="${t.id}"]`).forEach(x=>{x.src=u;x.classList.add('r3d')})}).catch(e=>{CONFIG.galleryThumbs3d=false;console.warn('Gallery keeps the flat tapes:',e.message)});
-    if(!t.art.cover||A.painted)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}})}
+    if(!t.art.cover||A.painted||!REAL)go();else{let done=false;A.tex.push({set needsUpdate(v){if(v&&!done){done=true;go()}}});paintReal(t)}})}
 function renderRail(){const a=A,opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
   $('#railBody').innerHTML=`<h3>Your answers</h3>
   <select id="fMood" aria-label="Mood"><option value="any">Any mood</option>${opt(MOODS,a.mood)}</select>
@@ -508,7 +518,8 @@ function heroCtl(onSpin){let row=null,timer=0;
   const yt=(f,a=[])=>{const w=ifr();if(w&&w.contentWindow)w.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a}),'*')};
   function play(h,id){const old=h.querySelector('iframe');if(old)old.remove();const f=document.createElement('iframe');
     f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&modestbranding=1&playsinline=1&rel=0&iv_load_policy=3&enablejsapi=1`;
-    f.title='Trailer';f.allow='autoplay; encrypted-media; picture-in-picture';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
+    f.title='Trailer';f.allow='autoplay; encrypted-media; picture-in-picture';f.referrerPolicy='strict-origin-when-cross-origin';  /* YouTube refuses embeds that arrive with no referrer (error 153) */
+    f.tabIndex=-1;f.setAttribute('aria-hidden','true');
     f.onload=()=>{if(row&&row.contains(f)){h.classList.add('playing');onSpin(true)}};
     h.querySelector('.still').after(f)}
   function stop(){clearTimeout(timer);if(!row)return;const h=row.querySelector('.hero');h.classList.remove('kb','playing','loud');const f=h.querySelector('iframe');if(f)f.remove();
