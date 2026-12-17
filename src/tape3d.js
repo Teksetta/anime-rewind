@@ -499,7 +499,7 @@ export function tape3DStage(stage, opts) {
     M.slvT.needsUpdate = M.casT.needsUpdate = true; dirty = true;
     hit.setAttribute('aria-label', `${t.title}: slide the tape in or out`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
-    const swap = (url, fn) => url && loadImg(url, true).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
+    const swap = (url, fn) => url && (A.load ? A.load(url) : loadImg(url, true)).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
     swap(A.coverUrl, im => { paintSleeve(M.slvC, M.I.slv.color, im, t); M.slvT.needsUpdate = true; });
     swap(A.bannerUrl, im => { paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; });
   }
@@ -682,14 +682,17 @@ export function wallKit(base = 'vhs/', sleeve) {
     /* the real cassette has ~15k triangles; dozens of them on the wall would cost frames for something that only shows
        through the sleeve's open end, so the wall uses a plain black block of the same size there */
     gb.computeBoundingBox(); const cbx = gb.boundingBox, cs = cbx.getSize(new THREE.Vector3()), cc = cbx.getCenter(new THREE.Vector3());
-    gb.dispose(); const block = new THREE.BoxGeometry(cs.x * .97, cs.y * .97, cs.z * .97); block.translate(cc.x, cc.y, cc.z);
+    const block = new THREE.BoxGeometry(cs.x * .97, cs.y * .97, cs.z * .97); block.translate(cc.x, cc.y, cc.z);
+    /* the gallery tiles are drawn one at a time, so they can afford the real cassette: it fills the sleeve's open slot
+       with the actual tape instead of the page showing through (Eli, Dec 17) */
+    const casFull = new THREE.MeshStandardMaterial({ map: tex(a.I.cas.color, true), normalMap: a.T.casN, roughnessMap: a.T.casO, roughness: 1, metalness: 0 });
     const casMat = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: .55, metalness: 0 });
     const SZ = 512;
     const sleeveMat = (t, cover) => { const cv = document.createElement('canvas'); cv.width = cv.height = SZ;
       const tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.encoding = THREE.sRGBEncoding;
       const paint = im => { paintSleeve(cv, a.I.slv.color, im, t); tx.needsUpdate = true; }; paint(cover);
       return { mat: new THREE.MeshStandardMaterial({ map: tx, normalMap: a.T.slvN, roughnessMap: a.T.slvO, roughness: 1, metalness: 0, side: THREE.DoubleSide }), paint }; };
-    return { sleeveGeo: gs, caseGeo: block, casMat, sleeveMat, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
+    return { sleeveGeo: gs, caseGeo: block, casMat, caseFullGeo: gb, casFull, sleeveMat, front: N.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(N.x, N.z)).normalize() };
   });
 }
 
@@ -705,7 +708,7 @@ export function sleeveThumbs(base = 'vhs/', sleeve) {
     r.outputEncoding = THREE.sRGBEncoding; r.setClearColor(0x000000, 0);
     scene = new THREE.Scene(); cam = new THREE.OrthographicCamera(b.min.x, b.max.x, b.max.y, b.min.y, .1, 10); cam.position.set(0, 0, 3);
     scene.add(new THREE.AmbientLight(0xffffff, .72)); const d = new THREE.DirectionalLight(0xffffff, .75); d.position.set(-2, 3, 5); scene.add(d);
-    mesh = new THREE.Mesh(k.sleeveGeo); scene.add(mesh);
+    mesh = new THREE.Mesh(k.sleeveGeo); scene.add(mesh); scene.add(new THREE.Mesh(k.caseFullGeo, k.casFull));
   });
   /* one picture at a time through the one renderer */
   const shot = (t, cover) => { const p = busy.then(() => ready).then(() => new Promise((res, rej) => {

@@ -112,13 +112,19 @@ function realOff(){if(!REAL)return;REAL=false;document.querySelectorAll('img').f
 addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement))return;const k=REALSRC.get(im.getAttribute('src'));if(k)realOff()},true);
 /* real cover images: shown as plain <img> right away; painted onto a 3D case only when that case is first drawn,
    and only if the image host allows it (CORS). Until then the generated art stands in. */
-function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)return;A.painting=true;const im=new Image();im.crossOrigin='anonymous';im.decoding='async';
-  im.onload=()=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
+/* one CORS copy of each real picture, shared by the shelf tiles and the big tape, so a picture loads once and the big tape
+   has it the moment a tape is picked. If the CORS load fails (a browser can hand back a cached copy of the plain <img> load,
+   which a canvas can't use), it tries once more with a query string that skips that cached copy. */
+const REALIMG=new Map();
+function realImg(url){if(!url)return Promise.reject(new Error('no picture'));let p=REALIMG.get(url);if(p)return p;
+  const one=u=>new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>res(im);im.onerror=()=>rej(new Error('could not load '+u));im.src=u});
+  p=one(url).catch(()=>one(url+(url.includes('?')?'&':'?')+'cors=1'));REALIMG.set(url,p);return p}
+function paintReal(t){const A=ART[t.id];if(!t.art.cover||A.painting||!REAL)return;A.painting=true;
+  realImg(t.art.cover).then(im=>{const c=ART[t.id].cover,x=c.getContext('2d'),W=c.width,H=c.height,s=Math.max(W/im.width,H/im.height);
     x.drawImage(im,(W-im.width*s)/2,(H-im.height*s)/2,im.width*s,im.height*s);
     x.fillStyle='#0b0b0d';x.fillRect(0,0,W,H*.065);x.fillStyle='#fff';x.font='800 '+H*.04+'px Archivo, sans-serif';x.textBaseline='middle';x.fillText('VHS',12,H*.034);
-    A.painted=true;ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)};
-  im.onerror=()=>{if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)};  /* a blocked cover lets anything waiting on it go ahead with the stand-in art */
-  im.src=t.art.cover}
+    A.painted=true;ART[t.id].tex.forEach(tx=>tx.needsUpdate=true)},
+  ()=>{if(!A.painted)A.tex.forEach(tx=>tx.needsUpdate=true)})}  /* a blocked cover lets anything waiting on it go ahead with the stand-in art */
 function texFor(t,aniso){const tex=new THREE.CanvasTexture(ART[t.id].cover);ART[t.id].tex.push(tex);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=aniso;paintReal(t);return tex}
 const trailerYT=t=>{const v=t.trailerVideo;if(v&&v.site==='youtube'&&/^[\w-]{11}$/.test(v.id||''))return v.id;return ytId(t.trailer)};
 const ytId=u=>{const m=String(u||'').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null};
@@ -364,7 +370,7 @@ function tapeStage(stage){
 
 /* the 3D tape (public/vhs): used when the browser has WebGL and config.vhs3d is on; the flat sleeve above stands in otherwise */
 const HI={};
-const art3d=t=>HI[t.id]||(HI[t.id]={cover:drawCover(t,780,1404),banner:drawCover(t,900,420,false),coverUrl:t.art.cover||null,bannerUrl:t.art.banner||t.art.cover||null});
+const art3d=t=>HI[t.id]||(HI[t.id]={cover:drawCover(t,780,1404),banner:drawCover(t,900,420,false),coverUrl:REAL&&t.art.cover||null,bannerUrl:REAL&&(t.art.banner||t.art.cover)||null,load:realImg});
 const use3dTape=()=>CONFIG.vhs3d!==false&&realGL();
 function tapeStageAuto(stage){
   if(!use3dTape())return tapeStage(stage);
@@ -522,15 +528,20 @@ function heroCtl(onSpin){let row=null,timer=0;
     f.tabIndex=-1;f.setAttribute('aria-hidden','true');
     f.onload=()=>{if(row&&row.contains(f)){h.classList.add('playing');onSpin(true)}};
     h.querySelector('.still').after(f)}
-  function stop(){clearTimeout(timer);if(!row)return;const h=row.querySelector('.hero');h.classList.remove('kb','playing','loud');const f=h.querySelector('iframe');if(f)f.remove();
+  function stop(){clearTimeout(timer);if(!row)return;const h=row.querySelector('.hero');h.classList.remove('kb','playing','loud','paused');h.querySelector('[data-h=pause]').setAttribute('aria-label','Pause trailer');const f=h.querySelector('iframe');if(f)f.remove();
     h.querySelector('.ctl').hidden=true;const m=h.querySelector('[data-h=mute]');m.setAttribute('aria-label','Unmute trailer');onSpin(false);row=null}
   function start(r){if(r===row)return;stop();row=r;const h=r.querySelector('.hero'),id=h.dataset.yt;
     if(!id){if(MOTION)h.classList.add('kb');return}
     h.querySelector('.ctl').hidden=false;
     if(MOTION)timer=setTimeout(()=>play(h,id),ms('--hero-still',3000))}
+  /* pause and play: the button, or a click anywhere on the playing trailer (Eli, Dec 17) */
+  function hold(h,id,paused){const b=h.querySelector('[data-h=pause]');h.classList.toggle('paused',paused);b.setAttribute('aria-label',paused?'Play trailer':'Pause trailer');
+    if(paused){clearTimeout(timer);if(ifr())yt('pauseVideo');onSpin(false)}else if(!ifr())play(h,id);else{yt('playVideo');onSpin(true)}}
   function wire(r){const h=r.querySelector('.hero'),id=h.dataset.yt;if(!id)return;
-    h.querySelector('[data-h=mute]').onclick=e=>{if(r!==row)return;const loud=!h.classList.contains('loud');h.classList.toggle('loud',loud);e.currentTarget.setAttribute('aria-label',loud?'Mute trailer':'Unmute trailer');if(!ifr())play(h,id);yt(loud?'unMute':'mute')};
-    h.querySelector('[data-h=replay]').onclick=()=>{if(r!==row)return;clearTimeout(timer);if(!ifr())play(h,id);else{yt('seekTo',[0,true]);yt('playVideo')}}}
+    h.querySelector('[data-h=pause]').onclick=()=>{if(r!==row)return;hold(h,id,!h.classList.contains('paused'))};
+    h.addEventListener('click',e=>{if(r!==row||e.target.closest('.ctl')||!ifr())return;hold(h,id,!h.classList.contains('paused'))});
+    h.querySelector('[data-h=mute]').onclick=e=>{if(r!==row)return;if(h.classList.contains('paused'))hold(h,id,false);const loud=!h.classList.contains('loud');h.classList.toggle('loud',loud);e.currentTarget.setAttribute('aria-label',loud?'Mute trailer':'Unmute trailer');if(!ifr())play(h,id);yt(loud?'unMute':'mute')};
+    h.querySelector('[data-h=replay]').onclick=()=>{if(r!==row)return;clearTimeout(timer);if(h.classList.contains('paused')){h.classList.remove('paused');h.querySelector('[data-h=pause]').setAttribute('aria-label','Pause trailer');onSpin(!!ifr())}if(!ifr())play(h,id);else{yt('seekTo',[0,true]);yt('playVideo')}}}
   return{start,stop,wire}}
 
 /* ---------- detail strip + layer stack ---------- */
@@ -553,7 +564,7 @@ const charArt=c=>safeUrl(c&&(c.image||c.img));
 function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
   return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">
    <div class="hero" data-yt="${trailerYT(t)||''}" style="--a:${pal[1]};--b:${pal[2]}"><img class="still" src="${ART[t.id].hero}" alt=""><span class="fmt">${t.format==='movie'?'Feature film':t.format==='ova'?'OVA':'TV series'}</span>
-    <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
+    <div class="ctl" hidden><button data-h="mute" aria-label="Unmute trailer"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path class="mx" d="M16 9l5 6M21 9l-5 6"/></svg></button><button data-h="pause" aria-label="Pause trailer"><svg viewBox="0 0 24 24"><path class="pa" d="M9 6v12M15 6v12"/><path class="pl" d="M8 5.5l11 6.5-11 6.5z" fill="#fff"/></svg></button><button data-h="replay" aria-label="Replay trailer"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/></svg></button></div></div>
    <h2>${esc(t.title)}</h2>${t.titleJa?`<p class="ja" lang="ja">${esc(t.titleJa)}</p>`:''}
    <dl class="facts"><div><dt>Year</dt><dd>${t.year}</dd></div><div><dt>${t.format==='movie'?'Runtime':'Episodes'}</dt><dd>${fmtLen(t)}</dd></div>${t.seasons>1?`<div><dt>Seasons</dt><dd>${t.seasons}</dd></div>`:''}${t.audio&&t.audio.length?`<div><dt>Audio</dt><dd>${t.audio.map(a=>a==='sub'?'Subbed':'Dubbed').join(', ')}</dd></div>`:''}</dl>
    <p class="syn">${esc(t.synopsis)}</p>
