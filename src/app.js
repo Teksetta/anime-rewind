@@ -698,19 +698,19 @@ const inits=n=>esc(String(n||'').split(/[\s\-]+/).filter(Boolean).map(w=>w[0]).j
 /* each card links out to read more on AniList (Eli, Dec 17: IMDb has no open data): the catalog's own link when it has
    one, otherwise the page id read from AniList's picture name (character .../b<id>-..., staff .../n<id>-...) */
 const aniPage=(u,kind)=>{const m=/^https:\/\/s4\.anilist\.co\/file\/anilistcdn\/(character|staff)\/[a-z]+\/[bn](\d+)-/.exec(u||'');return m&&m[1]===kind?`https://anilist.co/${kind}/${m[2]}`:null};
-/* the English dub's actor, when the catalog has one (data thread fields: vaEn, vaEnImg, vaEnUrl; dubMore = how many other
-   dubs exist). Until those land every card shows the Japanese actor only, the way it did before. */
-const vaEnArt=c=>safeUrl(c&&c.vaEnImg);
-const castCard=pal=>c=>{const va=vaArt(c),hasVA=!!(c.va&&c.va.trim()),hasEN=!!(c.vaEn&&String(c.vaEn).trim()),ch=charArt(c),en=hasEN&&vaEnArt(c),
-    chUrl=safeUrl(c.url)||aniPage(ch,'character'),vaUrl=safeUrl(c.vaUrl)||aniPage(va,'staff'),enUrl=hasEN&&(safeUrl(c.vaEnUrl)||aniPage(en,'staff')),
-    more=Math.max(0,Math.floor(+c.dubMore||0)),
+/* the English dub's actor, when the catalog has one (data thread fields: dub, dubImg, dubUrl; vaMore = how many other
+   voice actors AniList lists, for the +N chip). Until those land every card shows the Japanese actor only, the way it did before. */
+const vaEnArt=c=>safeUrl(c&&(c.dubImg||c.vaEnImg));
+const castCard=pal=>c=>{const va=vaArt(c),hasVA=!!(c.va&&c.va.trim()),enName=(c.dub||c.vaEn||'').toString().trim(),hasEN=!!enName,ch=charArt(c),en=hasEN&&vaEnArt(c),
+    chUrl=safeUrl(c.url)||aniPage(ch,'character'),vaUrl=safeUrl(c.vaUrl)||aniPage(va,'staff'),enUrl=hasEN&&(safeUrl(c.dubUrl||c.vaEnUrl)||aniPage(en,'staff')),
+    more=Math.max(0,Math.floor(+(c.vaMore??c.dubMore)||0)),
     out=(u,cls,lab,body,st)=>u?`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${lab}, read more on AniList, opens in a new tab"${st}>${body}</a>`:`<span class="${cls}"${st} aria-hidden="true">${body}</span>`,
     chip=n=>n?`<span class="dubn" title="${n} more dub${n>1?'s':''}">+${n}</span>`:'',
     card=(cls,name,lang,photo,u,lab,st,last)=>out(u,cls,lab,`<em>${inits(name)}</em>${photo?`<img src="${esc(photo)}" alt="" loading="lazy" onerror="this.remove()">`:''}<i class="vl">${lang} · ${esc(name)}</i>${last?chip(more):''}`,st);
   /* a hand of cards on hover (Eli, Dec 17): Japanese tips left, the English dub tips right, the character stays in front.
      At rest only the Japanese card peeks out, dimmed. The box never changes size; the fan spills over the neighbors. */
   const back=hasVA?card('vab ini',c.va,'JP',va,vaUrl,`${esc(c.va)}, Japanese voice of ${esc(c.character)}`,` style="--ta:${pal[2]||pal[1]};--tb:${pal[1]}"`,!hasEN):'';
-  const dub=hasEN?card('vab ven ini',c.vaEn,'EN',en,enUrl,`${esc(c.vaEn)}, English voice of ${esc(c.character)}`,` style="--ta:${pal[1]};--tb:${pal[2]||pal[1]}"`,true):'';
+  const dub=hasEN?card('vab ven ini',enName,'EN',en,enUrl,`${esc(enName)}, English voice of ${esc(c.character)}`,` style="--ta:${pal[1]};--tb:${pal[2]||pal[1]}"`,true):'';
   const front=out(chUrl,'av ini',esc(c.character),`<em>${inits(c.character)}</em>${ch?`<img src="${esc(ch)}" alt="" loading="lazy" onerror="this.remove()">`:''}`,` style="--ta:${pal[1]};--tb:${pal[2]||pal[1]}"`);
   const nm=(u,tag,txt,cls)=>u?`<a class="pn${cls?' '+cls:''}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" tabindex="-1"><${tag}>${txt}</${tag}></a>`:`<${tag}${cls?` class="${cls}"`:''}>${txt}</${tag}>`;
   return `<div class="person${hasVA?' hasva':''}${hasEN?' hasen':''}"><div class="deck">${dub}${back}${front}</div>${nm(chUrl,'b',esc(c.character))}${nm(vaUrl,'span',esc(c.va||''),'val')}</div>`};
