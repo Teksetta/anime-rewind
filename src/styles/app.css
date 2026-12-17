@@ -723,10 +723,6 @@ button.chip:active{transform:scale(.97)}
 .person{transition:opacity .25s ease .15s,z-index 0s linear .5s}
 .person.hasva:hover,.person.hasva:focus-within{transition:opacity .25s ease,z-index 0s}
 .castwrap:has(.person.hasva:hover) .person:not(:hover){transition-delay:0s,.5s}
-/* bottom fade-in eases away once scrolling stops, and never shows at the end of the panel */
-@property --bb{syntax:"<length>";inherits:false;initial-value:0px}
-.row.fd{transition:--bb .45s ease}
-@media (prefers-reduced-motion:reduce){.row.fd{transition:none}}
 /* Seen moved off the sleeve, where it covered the age rating (Eli, Dec 17): a small rental sticker at the end of the line
    under the tape, so it never sits on the art, the rating or the sleeve title */
 .tape .seen{position:static;display:inline-flex;align-items:center;vertical-align:1px;margin-left:8px;min-height:18px;padding:1px 9px 0 7px;
@@ -737,3 +733,6 @@ button.chip:active{transform:scale(.97)}
    keys) keep the tube cyan in both modes, since teal on black can't be read. */
 .dbar .ct,.pkt b,body.lights-on .pkt b{color:var(--readout);text-shadow:var(--readout-glow)}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--readout);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
+/* nowhere to go = the key is off (Eli, Dec 17): prev on the first tape, next on the last, Back on the first question */
+.icon-btn:disabled,.btn:disabled{opacity:.35;cursor:default;box-shadow:none;transform:none}
+.icon-btn:disabled:hover{background:var(--solid)}
