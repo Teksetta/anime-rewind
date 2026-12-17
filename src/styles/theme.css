@@ -129,3 +129,20 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --label-red:#e8442e;
   --tape-plastic:#121115;
 }
+
+/* ---------- Video store UI kit (Eli, Dec 17: "modern with a sense of skeuomorphic retro") ----------
+   Change the kit here. Keys = the buttons, stickers = genre and tag chips, readout = the cyan VCR numbers,
+   tab = the red label band on section headers. The rules that use these live at the end of app.css. */
+:root{
+  --r-key:5px;          /* key corner */
+  --key-edge:2px;       /* how far a key sinks when pressed */
+  --key-h:44px;
+  --r-stk:3px;          /* sticker corner */
+  --cut:7px;            /* sticker die-cut corner (grows on hover) */
+  --cut-hover:11px;
+  --tab:var(--label-red);
+  --tab-w:14px;--tab-h:6px;
+  --readout-size:24px;
+}
+body.lights-off{--led:#12e8f0;--readout:#12e8f0;--readout-glow:0 0 10px rgba(18,232,240,.35);--stk-bg:#2b2738;--stk-ink:#d6d0e2;--key-edge-c:color-mix(in srgb,var(--accent) 55%,#000);--key2:#2b2738;--key2-edge:#141219}
+body.lights-on{--led:#0aa6ad;--readout:#087479;--readout-glow:none;--stk-bg:#f6f3ee;--stk-ink:#3b362f;--key-edge-c:color-mix(in srgb,var(--accent) 60%,#000);--key2:#f6f3ee;--key2-edge:#c9c0b2}

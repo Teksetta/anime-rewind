@@ -589,20 +589,25 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .vab{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--chip);box-shadow:0 4px 12px rgba(0,0,0,.28);
   transform-origin:50% 100%;transform:translateX(var(--va-peek,22px)) rotate(var(--va-fan,7deg));opacity:var(--va-dim,.5);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
 .vab img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
-/* hover: a hand of cards centered in the box (Eli, Dec 17). The deck slides to the middle, Japanese tips left, the English
-   dub tips right, the character stays on top. Neighbors dim a touch; nothing reflows. Tune: --va-hand-x, --va-hand-tilt, --cast-dim */
-.deck{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+/* hover: the actor cards shuffle out to the right of the character (Eli, Dec 17). Neighbors dim a touch; nothing reflows.
+   Tune: --va-hand-x, --va-hand-tilt, --cast-dim */
+.deck{isolation:isolate}
 .vab{overflow:visible}
 .vab img{border-radius:inherit;position:relative;z-index:1}
 .vab.ven{transform:none;opacity:0}
 .vab .vl{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 4px 3px;border-radius:0 0 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font:600 9px/1.2 var(--font-body);font-style:normal;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:0;transition:opacity .25s ease}
-.vab .dubn{position:absolute;top:-6px;right:-8px;z-index:3;padding:2px 5px;border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0006;font:700 10px/1 var(--font-body);font-style:normal;opacity:0;transition:opacity .25s ease}
+.deck>.dubn{position:absolute;z-index:4;text-decoration:none;pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1);padding:2px 5px;border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0006;font:700 10px/1 var(--font-body);font-style:normal;opacity:0;transition:opacity .25s ease}
 .person{position:relative;transition:opacity .25s ease}
 .person.hasva:hover,.person.hasva:focus-within{z-index:3}
-.person.hasva:hover .deck,.person.hasva:focus-within .deck{transform:translateX(33px)}
-.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(calc(var(--va-hand-x,44px)*-1)) rotate(calc(var(--va-hand-tilt,9deg)*-1));opacity:1}
-.person.hasva:hover .vab.ven,.person.hasva:focus-within .vab.ven{transform:translateX(var(--va-hand-x,44px)) rotate(var(--va-hand-tilt,9deg));opacity:1}
-.person.hasva:hover .vab .vl,.person.hasva:focus-within .vab .vl,.person.hasva:hover .vab .dubn,.person.hasva:focus-within .vab .dubn{opacity:1}
+/* (Eli, Dec 17 call) both actor cards shuffle out to the RIGHT, Japanese first, English next, so no label hides behind the character */
+.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(var(--va-hand-x,54px)) rotate(var(--va-hand-tilt,4deg));opacity:1;z-index:0}
+.person.hasva:hover .vab.ven,.person.hasva:focus-within .vab.ven{transform:translateX(calc(var(--va-hand-x,54px)*2)) rotate(calc(var(--va-hand-tilt,4deg)*2));opacity:1;z-index:-1;transition-delay:.06s}
+.person.hasva:hover .vab .vl,.person.hasva:focus-within .vab .vl{opacity:1}
+/* +N is its own little card at the end of the shuffle: opens the character's AniList page with every voice actor */
+.deck>.dubn{--k:1;top:50%;left:calc(64px + var(--va-hand-x,54px)*var(--k) + 6px);transform:translate(-14px,-50%);min-width:30px;height:30px;display:grid;place-items:center;padding:0 6px}.deck.en>.dubn{--k:2}
+.person.hasva:hover .deck>.dubn,.person.hasva:focus-within .deck>.dubn{opacity:1;pointer-events:auto;transform:translate(0,-50%);transition-delay:.12s}
+.deck>a.dubn:hover{background:var(--accent);color:var(--accent-ink)}
+.deck>a.dubn:focus-visible{outline:2px solid var(--readout);outline-offset:2px}
 .person .val{transition:opacity .25s ease}
 .person.hasva:hover .val,.person.hasva:focus-within .val{opacity:0}
 .castwrap:has(.person.hasva:hover) .person:not(:hover),.castwrap:has(.person.hasva:focus-within) .person:not(:focus-within){opacity:var(--cast-dim,.6)}
@@ -611,7 +616,7 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .person a.av,.person a.vab{cursor:pointer}
 .person a.pn:hover b,.person a.pn:hover span,.person:has(a.av:hover) a.pn b,.person:has(a.vab:hover) a.pn span{color:var(--accent)}
 .person a.av:focus-visible,.person a.vab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.vab,.deck,.person,.person .val,.vab .vl,.vab .dubn{transition:none}}
+@media (prefers-reduced-motion:reduce){.vab,.deck,.person,.person .val,.vab .vl,.deck>.dubn{transition:none}}
 
 /* credits behind one small info icon, everywhere (Eli, Dec 17 call) */
 .cred{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}
@@ -644,3 +649,34 @@ body:not(.tune-no-spines) .mlt .tape::after{content:"";position:absolute;z-index
   background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,.45) 55%,transparent);filter:blur(4px);
   opacity:calc(var(--mlt-shadow,.6) * var(--mlt-sh-k,1));transition:width var(--tt),opacity .3s}
 body:not(.tune-no-spines) .mlt .tape:hover::after,body:not(.tune-no-spines) .mlt .tape:focus-visible::after{width:calc(var(--cw) * 1.15);left:calc(var(--cw) * -.05)}
+
+/* ---------- Video store UI kit, applied (Eli, Dec 17). Values live in theme.css. Where to watch cards are left as they are. ---------- */
+/* KEYS: every pill button becomes a flat VCR transport key; the only depth is a solid edge it sinks into when pressed */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;height:var(--key-h);padding:2px 18px 0;border:0;border-radius:var(--r-key);background:var(--key2);color:var(--ink);box-shadow:0 var(--key-edge) 0 var(--key2-edge);font:700 14px/1 var(--font-label);text-transform:uppercase;letter-spacing:.05em;cursor:pointer;transition:transform .07s ease,box-shadow .07s ease,background-color .15s}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border:0;box-shadow:0 var(--key-edge) 0 var(--key-edge-c)}
+.btn:hover:not(:disabled){background:color-mix(in srgb,var(--key2) 88%,var(--ink))}
+.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 86%,#fff)}
+.btn:active:not(:disabled){transform:translateY(var(--key-edge));box-shadow:0 0 0 transparent}
+.btn:focus-visible{outline:2px solid var(--readout);outline-offset:4px}
+.btn[aria-pressed=true],.acts .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border:0;box-shadow:0 var(--key-edge) 0 color-mix(in srgb,var(--ink) 50%,#000)}
+.acts .btn{height:calc(var(--key-h) - 2px)}
+/* STICKERS: genre and tag chips are rental stickers, flat paper with one die-cut corner; picked = the fluorescent sticker */
+.chip{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:1px 14px 0 11px;border:0;border-radius:var(--r-stk);background:var(--stk-bg);color:var(--stk-ink);font:600 13px/1 var(--font-body);clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%);transition:background-color .15s,color .15s,clip-path .15s,transform .07s}
+button.chip{cursor:pointer}
+button.chip:hover{--cut:var(--cut-hover);background:color-mix(in srgb,var(--stk-bg) 85%,var(--ink))}
+button.chip:active{transform:scale(.97)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border:0;font-weight:800}
+.chip:focus-visible{outline:2px solid var(--readout);outline-offset:3px}
+/* READOUTS: the numbers in the info line read like the VCR face, text only, no box */
+.facts dd{font:var(--readout-size)/1 var(--font-lcd);font-weight:400;color:var(--readout);text-shadow:var(--readout-glow);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.facts dt{font:700 11px/1 var(--font-label);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.row h3 .n{font:var(--readout-size)/1 var(--font-lcd);color:var(--readout);text-shadow:var(--readout-glow)}
+/* LABEL TABS: section headers carry the cassette label's red band, League Spartan, then the label's ruled line */
+.row h3,.rail h3{display:flex;align-items:center;gap:10px;font:700 13px/1 var(--font-label);text-transform:uppercase;letter-spacing:.09em;color:var(--ink)}
+.row h3::before,.rail h3::before{content:"";flex:none;width:var(--tab-w);height:var(--tab-h);border-radius:1px;background:var(--tab)}
+.row h3::after,.rail h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.row h3 .cred{order:1}
+/* Dubbed: a quiet rental sticker in the info line when the show has English dub actors (Eli, Dec 17) */
+.facts .dubw dd{font:inherit;text-shadow:none}
+.facts .dubd{min-height:24px;font-size:12px}
+@media (prefers-reduced-motion:reduce){.btn,.chip{transition:none}}
