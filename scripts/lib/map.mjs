@@ -219,16 +219,29 @@ export function toRecord(m, ctx) {
     .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
     .slice(0, 6).map(t => t.name.toLowerCase());
   const cast = (m.characters?.edges || [])
-    .map(e => ({
-      character: e.node?.name?.full,
-      va: e.voiceActors?.[0]?.name?.full || null,
-      main: e.role === 'MAIN',
-      img: realImage(e.node?.image?.large), // AniList character portrait (not a cutout; has its own background)
-      vaImg: realImage(e.voiceActors?.[0]?.image?.large), // the Japanese voice actor's photo, for the card behind the character
-      url: anilistPage(e.node?.siteUrl, 'character'), // the character's AniList page
-      vaUrl: anilistPage(e.voiceActors?.[0]?.siteUrl, 'staff'), // the voice actor's AniList page
-    }))
-    .map(c => { for (const k of ['vaImg', 'url', 'vaUrl']) if (!c[k]) delete c[k]; return c; })
+    .map(e => {
+      const vas = (e.voiceActors || []).filter(v => v?.name?.full);
+      const lang = v => (v.languageV2 || '').toLowerCase();
+      // Older answers asked for Japanese only and carry no language: their first voice actor is the Japanese one.
+      const ja = vas.find(v => lang(v) === 'japanese') || (vas[0] && !vas[0].languageV2 ? vas[0] : null);
+      const en = vas.find(v => lang(v) === 'english');
+      const seen = new Set([ja, en].filter(Boolean).map(v => v.id ?? v.name.full));
+      const more = new Set(vas.map(v => v.id ?? v.name.full).filter(k => !seen.has(k))).size;
+      return {
+        character: e.node?.name?.full,
+        va: ja?.name?.full || null,
+        main: e.role === 'MAIN',
+        img: realImage(e.node?.image?.large), // AniList character portrait (not a cutout; has its own background)
+        vaImg: realImage(ja?.image?.large), // the Japanese voice actor's photo, for the card behind the character
+        url: anilistPage(e.node?.siteUrl, 'character'), // the character's AniList page
+        vaUrl: anilistPage(ja?.siteUrl, 'staff'), // the Japanese voice actor's AniList page
+        dub: en?.name?.full || null, // the English dub voice actor
+        dubImg: realImage(en?.image?.large),
+        dubUrl: anilistPage(en?.siteUrl, 'staff'),
+        vaMore: more, // other voice actors AniList lists for this character (other dubs and languages), for a "+N" chip
+      };
+    })
+    .map(c => { for (const k of ['vaImg', 'url', 'vaUrl', 'dub', 'dubImg', 'dubUrl', 'vaMore']) if (!c[k]) delete c[k]; return c; })
     .filter(c => c.character).slice(0, DATA_CONFIG.castMax);
   const rec = {
     id: `al${m.id}`,

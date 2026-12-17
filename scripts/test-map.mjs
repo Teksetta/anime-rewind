@@ -211,6 +211,23 @@ ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a no
   ok(!('vaImg' in cast[1]) && cast[1].img === null, 'no photo means no field');
   ok(cast[0].url === 'https://anilist.co/character/1/Aki' && cast[0].vaUrl === 'https://anilist.co/staff/1', 'character and voice actor AniList pages kept');
   ok(!('url' in cast[1]) && !('vaUrl' in cast[1]), 'a page off AniList, or none, means no field');
+  ok(!('dub' in cast[0]) && !('vaMore' in cast[0]), 'an answer with no languages: first voice actor is Japanese, no dub');
+  const d = JSON.parse(JSON.stringify(m));
+  d.characters = { edges: [{ role: 'MAIN', node: { name: { full: 'Goku' } }, voiceActors: [
+    { id: 1, name: { full: 'Sean Schemmel' }, languageV2: 'English', image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/n2-a.jpg' }, siteUrl: 'https://anilist.co/staff/2/Sean-Schemmel' },
+    { id: 2, name: { full: 'Masako Nozawa' }, languageV2: 'Japanese', image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/n3-b.jpg' }, siteUrl: 'https://anilist.co/staff/3' },
+    { id: 3, name: { full: 'Ian James Corlett' }, languageV2: 'English', image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg' } },
+    { id: 4, name: { full: 'Mario Castañeda' }, languageV2: 'Spanish' },
+    { id: 4, name: { full: 'Mario Castañeda' }, languageV2: 'Spanish' },
+  ] }] };
+  const g = build2([d], { generatedAt: '2026-12-17T00:00:00Z' }).titles[0].cast[0];
+  ok(g.va === 'Masako Nozawa' && g.vaUrl === 'https://anilist.co/staff/3', 'Japanese voice actor picked by language, not order');
+  ok(g.dub === 'Sean Schemmel' && g.dubImg.endsWith('n2-a.jpg') && g.dubUrl === 'https://anilist.co/staff/2/Sean-Schemmel', 'first English dub voice actor with photo and page');
+  ok(g.vaMore === 2, 'other voice actors counted once each (second English dub, Spanish): ' + g.vaMore);
+  const jpOnly = JSON.parse(JSON.stringify(d)); jpOnly.characters.edges[0].voiceActors = [jpOnly.characters.edges[0].voiceActors[1]];
+  const j = build2([jpOnly], { generatedAt: '2026-12-17T00:00:00Z' }).titles[0].cast[0];
+  ok(!('dub' in j) && !('dubImg' in j) && !('vaMore' in j), 'no English entry, no dub fields');
+  ok(validateCatalog(build2([d], { generatedAt: '2026-12-17T00:00:00Z' })).length === 0, 'catalog with dub fields passes');
   ok(validateCatalog(c).length === 0, 'catalog with voice actor photos passes: ' + validateCatalog(c).join('; '));
   // TMDB keeps AniList's links for the services it lists, and adds its own watch page
   const t3 = [{ ...JSON.parse(JSON.stringify(c.titles[0])), watch: [{ service: 'Crunchyroll', kind: 'subscription', url: 'https://www.crunchyroll.com/series/GX1/show' }] }];
