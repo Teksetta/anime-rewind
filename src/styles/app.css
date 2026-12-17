@@ -291,7 +291,7 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .studio .plate.logo img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}   /* the service's logo from TMDB, when the catalog has one; the letter shows without it */
 .where.flash{animation:flash 1.2s}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--vcr);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
-.row.fd{-webkit-mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)));mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)))}   /* the info fades as it scrolls off the top: app.js L.fade */
+.row.fd{--mk:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)),#000 calc(var(--by,calc(100% + 1px)) - var(--bb,0px)),transparent var(--by,calc(100% + 1px)));-webkit-mask-image:var(--mk);mask-image:var(--mk)}   /* the info fades as it scrolls off the top: app.js L.fade */
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .acts .btn{height:42px;font-size:14px}
 .acts .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -595,16 +595,17 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .vab{overflow:visible}
 .vab img{border-radius:inherit;position:relative;z-index:1}
 .vab.ven{transform:none;opacity:0}
-.vab .vl{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 4px 3px;border-radius:0 0 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font:600 9px/1.2 var(--font-body);font-style:normal;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:0;transition:opacity .25s ease}
+.vab .vl{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:14px 4px 4px;border-radius:0 0 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82) 40%);color:#fff;font:600 9px/1.2 var(--font-body);font-style:normal;letter-spacing:.02em;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;opacity:0;transition:opacity .25s ease}
+.vab .vl b{display:block;font:700 10px/1.1 var(--font-label,var(--font-body));letter-spacing:.08em;color:var(--vcr,#12e8f0)}
 .deck>.dubn{position:absolute;z-index:4;text-decoration:none;pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1);padding:2px 5px;border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0006;font:700 10px/1 var(--font-body);font-style:normal;opacity:0;transition:opacity .25s ease}
 .person{position:relative;transition:opacity .25s ease}
 .person.hasva:hover,.person.hasva:focus-within{z-index:3}
 /* (Eli, Dec 17 call) both actor cards shuffle out to the RIGHT, Japanese first, English next, so no label hides behind the character */
-.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(var(--va-hand-x,54px)) rotate(var(--va-hand-tilt,4deg));opacity:1;z-index:0}
-.person.hasva:hover .vab.ven,.person.hasva:focus-within .vab.ven{transform:translateX(calc(var(--va-hand-x,54px)*2)) rotate(calc(var(--va-hand-tilt,4deg)*2));opacity:1;z-index:-1;transition-delay:.06s}
+.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(var(--va-hand-x,76px)) rotate(var(--va-hand-tilt,4deg));opacity:1;z-index:0}
+.person.hasva:hover .vab.ven,.person.hasva:focus-within .vab.ven{transform:translateX(calc(var(--va-hand-x,76px)*2)) rotate(calc(var(--va-hand-tilt,4deg)*2));opacity:1;z-index:-1;transition-delay:.06s}
 .person.hasva:hover .vab .vl,.person.hasva:focus-within .vab .vl{opacity:1}
 /* +N is its own little card at the end of the shuffle: opens the character's AniList page with every voice actor */
-.deck>.dubn{--k:1;top:50%;left:calc(64px + var(--va-hand-x,54px)*var(--k) + 6px);transform:translate(-14px,-50%);min-width:30px;height:30px;display:grid;place-items:center;padding:0 6px}.deck.en>.dubn{--k:2}
+.deck>.dubn{--k:1;top:50%;left:calc(64px + var(--va-hand-x,76px)*var(--k) + 6px);transform:translate(-14px,-50%);min-width:30px;height:30px;display:grid;place-items:center;padding:0 6px}.deck.en>.dubn{--k:2}
 .person.hasva:hover .deck>.dubn,.person.hasva:focus-within .deck>.dubn{opacity:1;pointer-events:auto;transform:translate(0,-50%);transition-delay:.12s}
 .deck>a.dubn:hover{background:var(--accent);color:var(--accent-ink)}
 .deck>a.dubn:focus-visible{outline:2px solid var(--readout);outline-offset:2px}
@@ -680,3 +681,30 @@ button.chip:active{transform:scale(.97)}
 .facts .dubw dd{font:inherit;text-shadow:none}
 .facts .dubd{min-height:24px;font-size:12px}
 @media (prefers-reduced-motion:reduce){.btn,.chip{transition:none}}
+
+/* type pass against the UI kit board (Eli, Dec 17 call: match the season stack label). Archivo reads (titles 800, names 600,
+   captions 400 and never bold); League Spartan is only for labels and keys, always caps; VT323 only for machine numbers. */
+.pin .pseasons{display:inline-flex;align-items:stretch;padding:0;border:0;border-radius:var(--r-stk);overflow:hidden;background:#efe6d2;color:#1d1b18;
+  clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,0 100%);font:inherit;letter-spacing:0;text-transform:none}
+.pin .pseasons[hidden]{display:none}
+.pin .pseasons i{width:8px;background:var(--tab)}
+.pin .pseasons b{font:800 18px/1 var(--font-body);padding:6px 6px 4px 8px}
+.pin .pseasons span{align-self:center;font:700 12px/1 var(--font-label);text-transform:uppercase;letter-spacing:.07em;padding:2px 14px 0 0}
+.row h2{font-weight:800}
+.person b,.studio .sn b{font-weight:600;font-size:14px;line-height:1.25}
+.person span,.studio .sn span,.tape .yr,.pin .tip{font-weight:400;font-size:13px;line-height:1.35}
+.vab .vl{font-weight:400;font-size:10px}
+.tape .seen,.counter .lbl,.sortby button,.seg button,.rail h3{text-transform:uppercase;letter-spacing:.08em}
+.tape .seen{font-size:11px}
+.counter .lbl,.sortby button{font-size:12px}
+.pkt span{font:600 15px/19px var(--font-body)}
+.hero .fmt{font:700 11px/1 var(--font-label);text-transform:uppercase;letter-spacing:.08em}
+/* info icon = the board's: ring + i, quiet at rest, tunes in to cyan with one flicker; the note is an on-screen display card */
+.cred-i{width:20px;height:20px;opacity:1;color:var(--muted)}
+.cred-i:hover,.cred-i:focus-visible,.cred.open .cred-i{color:var(--readout)}
+.cred-i:hover svg,.cred.open .cred-i svg{animation:ar-tune .32s linear 1}
+.cred-i:focus-visible{outline:2px solid var(--readout);outline-offset:2px}
+@keyframes ar-tune{0%{opacity:1}18%{opacity:.25}30%{opacity:1}48%{opacity:.55}58%,100%{opacity:1}}
+.cred-t{padding:9px 11px 10px;border-radius:var(--r-key);background:#0c0b10f2;border-top:2px solid #12e8f0;color:#e7e3ee;font:400 12px/1.45 var(--font-body);max-width:240px}
+.cred-t>b{display:block;font:18px/1 var(--font-lcd);font-weight:400;color:#12e8f0;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.cred-i svg{animation:none!important}}
