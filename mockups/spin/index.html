@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Rewind: spin the tape (mock)</title>
+<meta name="claude:search" content="A mock page for Anime Rewind: the 3D VHS tape for Cowboy Bebop stands on the left, and you drag it sideways to spin it round; let go and a spring brings it back to the front, or to the nearer face. Clicking it slides the cassette out of the sleeve. On the right, three ideas for the back of the box, each painted on the real sleeve's back and shown as a flat preview: a classic rental-store back with a banner, character stills, synopsis, a cyan VCR readout, genre stickers, cast and a barcode; a Meet the crew back with the four main characters and who voices them; and a Just the words back with big synopsis type and a poster-style credit block. Buttons turn the tape to the front or back and slide the cassette, and a Tune section sets how far a drag turns it, the spring's strength and bounce, how much a flick carries, and how far it leans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=League+Spartan:wght@700&family=VT323&display=swap" rel="stylesheet">
+<script type="module" src="./main.js"></script>
+</head>
+<body class="lights-off">
+<header class="bar">
+  <h1>Spin the tape <span class="tag">Mock</span></h1>
+  <p>Drag the tape sideways to turn it. Let go and it springs back. Click it to slide the cassette out. Cowboy Bebop, real data.</p>
+</header>
+<main class="wrap">
+  <section class="dscroll">
+    <div class="stage" id="stage"></div>
+    <div class="lcd" aria-live="off"><span id="face">FRONT</span><span id="ang">   0°</span></div>
+  </section>
+  <aside class="panel">
+    <h2>Back of the box</h2>
+    <div class="backs" id="backs"></div>
+    <h2>Turn</h2>
+    <div class="row"><button type="button" id="toFront" class="key">Show front</button><button type="button" id="toBack" class="key">Show back</button></div>
+    <div class="row"><button type="button" id="slideOut" class="key">Slide tape out</button><button type="button" id="slideIn" class="key">Put it back</button></div>
+    <h2>When you let go</h2>
+    <div class="row"><button type="button" class="key" data-rest="front" aria-pressed="true">Spring to the front</button><button type="button" class="key" data-rest="side" aria-pressed="false">Nearest face</button></div>
+    <details class="tune" open>
+      <summary>Tune</summary>
+      <div id="tuneRows"></div>
+      <div class="row"><button type="button" id="tuneCopy" class="key small">Copy values</button><button type="button" id="tuneReset" class="key small">Reset</button></div>
+    </details>
+  </aside>
+</main>
+</body>
+</html>
