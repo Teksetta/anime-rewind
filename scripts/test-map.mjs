@@ -12,6 +12,9 @@ import { mapProviders, enrichWatch, ratingOf, watchPageOf } from './lib/tmdb.mjs
 import { pullBatch, mergeCatalog, nextState, emptyState } from './lib/incremental.mjs';
 import { markStreaming, rankReach, watchFromLinks, serviceUrl, realImage, buildCatalog as build2 } from './lib/map.mjs';
 import { DATA_CONFIG } from './lib/config.mjs';
+import { logoTone } from './lib/logotone.mjs';
+import { applyTone } from './lib/studios.mjs';
+import { deflateSync } from 'node:zlib';
 
 const fx = JSON.parse(await readFile(new URL('./fixtures/anilist-sample.json', import.meta.url), 'utf8'));
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -219,6 +222,36 @@ ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a no
   ok(watchPageOf('https://www.themoviedb.org.evil.example/tv/9/watch') === null && watchPageOf('https://www.themoviedb.org/tv/9-club/reviews') === null, 'only TMDB watch pages pass');
   const bad = JSON.parse(JSON.stringify({ ...c, titles: t3 })); bad.titles[0].watch[1].url = 'https://evil.example/hulu';
   ok(validateCatalog(bad).length === 1, 'contract rejects a watch link off the service\'s site');
+}
+
+// Studio logo tone: how bright the visible part of a see-through logo is
+{
+  const png = (w, h, px) => { // px: [r,g,b,a] per pixel
+    const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); return Buffer.concat([len, Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]); };
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+    const raw = Buffer.alloc((w * 4 + 1) * h);
+    px.forEach((p, i) => { const y = Math.floor(i / w), x = i % w; raw.set(p, y * (w * 4 + 1) + 1 + x * 4); });
+    return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  };
+  const white = logoTone(png(2, 2, [[255, 255, 255, 255], [0, 0, 0, 0], [0, 0, 0, 0], [255, 255, 255, 255]]), 'a.png');
+  ok(white.clear && white.lum === 1 && white.tone === 'light', 'white logo on see-through background reads as light: ' + JSON.stringify(white));
+  const black = logoTone(png(2, 1, [[10, 10, 10, 255], [0, 0, 0, 0]]), 'b.png');
+  ok(black.clear && black.tone === 'dark', 'near-black see-through logo reads as dark');
+  const red = logoTone(png(2, 1, [[230, 0, 18, 255], [0, 0, 0, 0]]), 'c.png');
+  ok(red.tone === 'mid' && red.lum > 0.1 && red.lum < 0.25, 'strong red reads on either background: ' + red.lum);
+  const solid = logoTone(png(1, 1, [[255, 255, 255, 255]]), 'd.png');
+  ok(solid.clear === false, 'a logo with its own solid background is not see-through');
+  const gif = Buffer.from('474946383961010001008000 00ffffff000000 21f90401000000 00 2c00000000010001000002024401003b'.replace(/ /g, ''), 'hex');
+  ok(logoTone(gif, 'e.gif').clear === true, 'GIF transparency read');
+  ok(logoTone(Buffer.from([0xff, 0xd8, 0xff]), 'f.jpg').clear === false && logoTone(Buffer.from('nope'), 'g.png') === null, 'JPG counts as solid, junk says nothing');
+  const s = applyTone({ name: 'X', logo: 'data/studios/1.png' }, white);
+  ok(s.logoClear === true && s.logoLum === 1 && s.logoTone === 'light', 'studio gets logoClear, logoLum, logoTone');
+  const s2 = applyTone({ name: 'Y', logo: 'data/studios/2.png', logoTone: 'dark' }, solid);
+  ok(s2.logoClear === false && !('logoTone' in s2) && !('logoLum' in s2), 'solid logo: no tone fields');
+  const cc = JSON.parse(JSON.stringify(cat)); cc.titles[0].studios = [s];
+  ok(validateCatalog(cc).length === 0, 'catalog with logo tone passes: ' + validateCatalog(cc).join('; '));
+  cc.titles[0].studios = [{ ...s, logoTone: 'bright' }];
+  ok(validateCatalog(cc).length === 1, 'contract rejects an unknown tone');
 }
 
 console.log(`All ${n} data checks passed. ${cat.titles.length} of ${fx.media.length} fixture records kept.`);

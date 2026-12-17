@@ -38,6 +38,7 @@ export function validateCatalog(cat) {
     if (t.watchLink != null && !watchPageOf(t.watchLink)) errs.push(`${at}: watchLink must be TMDB's where-to-watch page`);
     if (Array.isArray(t.cast) && t.cast.some(c => c.vaImg != null && !/^https:\/\//.test(c.vaImg))) errs.push(`${at}: voice actor photos must be https links or none`);
     if (Array.isArray(t.cast) && t.cast.some(c => (c.url != null && !anilistPage(c.url, 'character')) || (c.vaUrl != null && !anilistPage(c.vaUrl, 'staff')))) errs.push(`${at}: cast links must be AniList character and staff pages`);
+    if (Array.isArray(t.studios) && t.studios.some(s => (s.logoClear != null && typeof s.logoClear !== 'boolean') || ((s.logoLum != null || s.logoTone != null) && (s.logoClear !== true || !(s.logoLum >= 0 && s.logoLum <= 1) || !['light', 'dark', 'mid'].includes(s.logoTone))))) errs.push(`${at}: studio logo tone needs logoClear true, logoLum 0 to 1 and logoTone light, dark or mid`);
     if (t.notStreaming != null && (t.notStreaming !== true || t.watch?.length)) errs.push(`${at}: notStreaming is only true, and only when watch is empty`);
     if (t.rating != null && !['TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA', 'G', 'PG', 'PG-13', 'R', 'NC-17'].includes(t.rating)) errs.push(`${at}: rating "${t.rating}" is not a known US rating`);
     if (t.pop != null && !(Number.isFinite(t.pop) && t.pop >= 0)) errs.push(`${at}: pop must be a number from 0`);

@@ -10,6 +10,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DATA_CONFIG } from './config.mjs';
+import { logoTone } from './logotone.mjs';
 
 const WD = 'https://www.wikidata.org/w/api.php';
 const FILEPATH = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
@@ -107,6 +108,16 @@ async function readJson(p, fallback) { try { return JSON.parse(await readFile(p,
  * Fills each title's studios with { url, urlKind: 'site', logo, logoCredit } where found.
  * Leaves the AniList link and no logo where not: the site then shows the studio's name as a wordmark.
  */
+// logoClear: the logo has a see-through background. Only then logoLum (0 black to 1 white, its visible part) and
+// logoTone ('light', 'dark' or 'mid') say whether it needs a backing to show on the page's background.
+export function applyTone(s, tone) {
+  delete s.logoClear; delete s.logoLum; delete s.logoTone;
+  if (!tone) return s;
+  s.logoClear = !!tone.clear;
+  if (tone.clear) { s.logoLum = tone.lum; s.logoTone = tone.tone; }
+  return s;
+}
+
 export async function enrichStudios(titles, {
   fetchImpl = fetch, log = console.log,
   cachePath = 'scripts/cache/studios.json', overridesPath = 'scripts/studio-overrides.json', outDir = 'public/data/studios',
@@ -146,6 +157,14 @@ export async function enrichStudios(titles, {
     if (ov?.logo === false) { c.logo = null; c.logoFile = null; }
     cache[id] = c;
   }
+  const tones = new Map();
+  const toneFor = async logo => {
+    if (!tones.has(logo)) {
+      const file = logo.split('/').pop();
+      tones.set(logo, await readFile(join(outDir, file)).then(b => logoTone(b, file)).catch(() => null));
+    }
+    return tones.get(logo);
+  };
   for (const t of titles) {
     for (const s of t.studios || []) {
       const c = cache[s.anilistId];
@@ -154,6 +173,7 @@ export async function enrichStudios(titles, {
       if (c.logo) {
         s.logo = c.logo;
         s.logoCredit = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(c.logoFile.replace(/ /g, '_'));
+        applyTone(s, await toneFor(c.logo));
       }
     }
   }
