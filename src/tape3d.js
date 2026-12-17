@@ -59,7 +59,7 @@ function coverFit(x, src, X, Y, W, H) {
 }
 function fitFont(x, text, weight, max, width, family) { let fs = max; do { x.font = `${weight} ${fs}px ${family}`; fs -= 2; } while (x.measureText(text).width > width && fs > 10); }
 /* the spine's count, like a 90s tape's volume number: seasons, else episodes, else FILM */
-function spineCount(t) {
+export function spineCount(t) {
   if (t.seasons > 1) return [String(t.seasons), 'SEASONS'];
   if (t.format === 'movie') return ['FILM', 'FEATURE'];
   if (t.episodes) return [String(t.episodes), t.episodes === 1 ? 'EP' : 'EPS'];
@@ -499,7 +499,9 @@ export function tape3DStage(stage, opts) {
     if (m.material.map) m.material.map.dispose(); m.material.map = footTex(hw, hd, pad, Math.min(hw, hd) * .2); m.material.needsUpdate = true;
     m.scale.set(2 * (hw + pad), 2 * (hd + pad), 1);
   }
-  const pileShadowAmt = k => Math.min(1, .55 * LIGHT.shadow * (1 - Math.min(.6, lift() / M.SH * 1.1))) * k;   /* the same darkness as the big tape's shadow (Eli: one value) */
+  /* lights on, the pile's shadow is lighter (Eli, Dec 17 call: "a little overwhelming" in light mode): --pile-shadow-day in Tune */
+  const dayK = () => { if (typeof document === 'undefined' || document.body.classList.contains('lights-off')) return 1; const v = parseFloat(opts.cssv ? opts.cssv('--pile-shadow-day') : ''); return isNaN(v) ? .5 : v; };
+  const pileShadowAmt = k => Math.min(1, .55 * LIGHT.shadow * (1 - Math.min(.6, lift() / M.SH * 1.1))) * k * dayK();   /* the same darkness as the big tape's shadow (Eli: one value) */
   function pileBuild(t, delay, instant) {
     if (pile.id === t.id && pile.tapes.length) return;
     pileClear(false); pile.id = t.id;
@@ -507,7 +509,9 @@ export function tape3DStage(stage, opts) {
     if (!shape.length || !M || narrow() || !pileGL()) return;
     pileFit(); const o = P.spot, stag = opts.ms('--pile-stagger', 170), dur = opts.ms('--pile-drop', 760);
     if (!pile.shadow) { pile.shadow = pileShadow(); P.scene.add(pile.shadow); }
-    pileShadowShape(pile.shadow); pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.userData.k = 0; pile.shadow.material.opacity = 0;
+    /* the shadow is there the whole time (Eli, Dec 17 call: it used to switch on as the tapes landed, like a light): full
+       strength from the start, riding in under the bottom tape as it slides and staying put under the stack */
+    pileShadowShape(pile.shadow); pile.shadow.position.set(o.x, o.y + M.ST * .01, o.z); pile.shadow.userData.k = 1; pile.shadow.material.opacity = pileShadowAmt(1);
     let y = o.y, landed = 0;
     shape.forEach((s, j) => {
       const T = pileTape(j);
@@ -520,10 +524,11 @@ export function tape3DStage(stage, opts) {
       const place = f => {
         const e = slideIn(f), E = T.end, k = 1 - e;
         T.g.position.set(E.x - M.SH * 1.25 * k, E.y, E.z + M.SW * .04 * k); T.g.quaternion.copy(E.q); T.g.rotateOnWorldAxis(AY, k * .22); P.dirty = true;
+        if (j === 0 && pile.shadow) { pile.shadow.position.x = o.x - M.SH * 1.25 * k; pile.shadow.position.z = o.z + M.SW * .04 * k; }
       };
       place(instant || !motion ? 1 : 0);
       tween(dur, place, { instant, delay: delay + j * stag, alive: () => pile.tapes.includes(T) }).then(() => {
-        if (!pile.tapes.includes(T)) return; landed++; pile.shadow.userData.k = Math.min(1, .45 + .55 * landed / shape.length); pile.shadow.material.opacity = pileShadowAmt(pile.shadow.userData.k); P.dirty = true;
+        if (!pile.tapes.includes(T)) return; landed++; P.dirty = true;
       });
     });
   }

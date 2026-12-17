@@ -58,7 +58,9 @@ check(tapes.length > 0, `grid has ${tapes.length} tapes`);
 { const css = await readFile(new URL('../src/styles/app.css', import.meta.url), 'utf8');
   check(/\.tapes\{[^}]*align-items:start/.test(css), 'gallery rows top-align every tape, however long a title runs');
   check(/\.tape \.nm\{[^}]*-webkit-line-clamp:2[^}]*min-height:2\.5em/.test(css), 'the name under each tape is two lines tall at most and at least, so rows match');
-  check(/\.tape:hover \.stb[^{]*\{max-height:var\(--st-reveal\)\}/.test(css) && /\.tape:hover \.stt[^{]*\{display:block\}/.test(css), 'hovering a tape slides the rest of a cut title into view'); }
+  check(/\.tape:hover \.st:has\(\.stt\[data-cut\]\) \.stb[^{]*\{max-height:var\(--st-reveal\)\}/.test(css) && /\.tape:hover \.stt\[data-cut\][^{]*\{display:block\}/.test(css), 'hovering a tape slides the rest of a cut title into view');
+  check(!/\.tape:hover \.stf[,{]/.test(css) && !/\.tape:hover \.stb[,{]/.test(css), 'a title that fits has no hover reveal');
+  check(/\.row\.fd\{[^}]*mask-image/.test(css), 'tape viewer info fades as it scrolls off the top'); }
 await sleep(50);
 { const st = [...tapes].map(b => b.querySelector('.slv .st .stt'));
   check(st.every(Boolean), 'every gallery sleeve carries its title on the art');
@@ -90,7 +92,10 @@ check(!/clamshell/.test(d.querySelector('.layer').innerHTML), 'no clamshell anyw
   check(!r0.querySelector('[data-act=next],[data-act=where],.seemore'), 'no Next tape, Where to watch or Show all buttons');
   check(!!r0.querySelector('.hs .cast') && !r0.querySelector('.chips.tagz [hidden]') && ![...r0.querySelectorAll('h3 .n:not(.src)')].some(n => !n.closest('.studios')), 'cast scrolls sideways; every genre and tag shows; no counts in the headings');
   check(!r0.querySelector('.where') || !!r0.querySelector('.hs .where .person'), 'where to watch uses the cast cards and side scroll');
-  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.spn b') && b.style.getPropertyValue('--lean') !== ''), 'more like this tapes carry a spine and a lean'); }
+  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.spn b') && b.style.getPropertyValue('--lean') !== ''), 'more like this tapes carry a spine and a lean');
+  check(!r0.querySelector('[data-act=more]') && !r0.querySelector('.mlt[inert]') && [...r0.querySelectorAll('h3')].some(h => h.textContent === 'More like this'), 'more like this is always open, under its own label');
+  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.box > .spn') && b.querySelector('.box > .slv img') && b.querySelector('.spn .sr') && b.querySelector('.spn .sc em') && b.querySelector('.spn .sc i')), 'each spine is drawn like the 3D spine (red rule, count window) and turns to a cover');
+  check([...r0.querySelectorAll('.where .av')].every(a => a.textContent.trim().length === 1), 'where to watch keeps the letter under any logo'); }
 check(!!d.querySelector('.layer .stage .cas .lab .art img'), 'cassette label carries the show art');
 check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set');
 { const st = d.querySelectorAll('.layer .row .studios .studio'); check(st.length > 0 && [...st].every(x => !x.querySelector('.wm') && !!x.querySelector('.sn b')), `studio credits show on the detail (${st.length} cards)`);
@@ -116,6 +121,11 @@ check(!!d.querySelector('.layer .navpk[data-pk="1"].kb') && !d.querySelector('.l
 await sleep(1500); check(!d.querySelector('.layer .navpk.kb'), 'and it goes away again');
 d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(1200);
 check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
+{ const sb = $('#sortBy'); check(!!sb && sb.querySelectorAll('button').length === 2, 'the wall has a Best match / A to Z sort');
+  sb.querySelector('[data-sort=az]').click(); await sleep(50);
+  const nm = [...d.querySelectorAll('#grid .tape .nm')].map(n => n.textContent.replace(/^(the|a|an)\s+/i, ''));
+  check(nm.length > 1 && nm.every((x, i) => !i || nm[i - 1].localeCompare(x, 'en', { sensitivity: 'base', numeric: true }) <= 0), 'A to Z puts the wall in title order');
+  sb.querySelector('[data-sort=match]').click(); await sleep(50); }
 
 // the in-between path: its first question offers titles from whatever catalog is loaded
 $('#home').click(); await sleep(400);

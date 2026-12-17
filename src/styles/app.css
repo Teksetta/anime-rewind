@@ -86,6 +86,11 @@ body.lights-on .lcd{background:#24221f}
 .rhead{max-width:1180px;margin:8px auto 20px}
 .rhead h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 .rhead p{margin:0;color:var(--muted)}
+.rhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+/* sort: the current order or A to Z (Eli, Dec 17 call); remembered */
+.sortby{display:inline-flex;border:1px solid var(--line);border-radius:16px;background:var(--chip);padding:2px;flex:none}
+.sortby button{border:0;background:none;min-height:30px;padding:0 12px;border-radius:14px;font-family:var(--font-label);font-weight:700;font-size:13px;color:var(--muted)}
+.sortby button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .rgrid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;align-items:start}
 .rail{position:sticky;top:4px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:16px;max-height:calc(100svh - 96px);overflow:auto}
 .rail summary{display:none}
@@ -116,6 +121,9 @@ body.lights-on .lcd{background:#24221f}
   background:linear-gradient(90deg,#060608,#1d1c21 50%,#060608)}   /* plain plastic: the paper label here read as a gray block (Eli, Dec 17) */
 .tape:hover .slv,.tape:focus-visible .slv{transform:rotateY(var(--hover-twist))}
 .tape:hover img,.tape:focus-visible img{box-shadow:9px 10px 0 rgba(0,0,0,.32),0 22px 34px rgba(0,0,0,.3)}
+/* lights on, the gallery's drop shadow read as painted on (Eli, Dec 17 call), so it's off; --grid-shadow-day brings it back */
+body:not(.lights-off) #grid .tape img{box-shadow:6px 8px 0 rgba(0,0,0,calc(.28 * var(--grid-shadow-day,0))),0 18px 30px rgba(0,0,0,calc(.25 * var(--grid-shadow-day,0)))}
+body:not(.lights-off) #grid .tape:hover img,body:not(.lights-off) #grid .tape:focus-visible img{box-shadow:9px 10px 0 rgba(0,0,0,calc(.32 * var(--grid-shadow-day,0))),0 22px 34px rgba(0,0,0,calc(.3 * var(--grid-shadow-day,0)))}
 @media (prefers-reduced-motion:reduce){.tape .slv,.tape .peek{transition:none}}
 .tape .seen{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-family:var(--font-label);font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px}
 .tape .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}   /* two lines at most, always two lines tall so rows match (Eli, Dec 17) */
@@ -127,9 +135,11 @@ body.lights-on .lcd{background:#24221f}
 .tape .stf{position:absolute;left:0;right:0;bottom:0;height:var(--st-fade);background:linear-gradient(180deg,rgba(4,4,6,0) 0%,rgba(4,4,6,.62) 28%,rgba(4,4,6,.93) 62%,rgba(4,4,6,.98) 100%);opacity:var(--st-fade-a,1);transition:height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
 .tape .stb{position:absolute;left:6cqw;right:11cqw;bottom:9cqw;max-height:calc(var(--st-box) * 1cqw);overflow:hidden;transition:max-height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
 .tape .stt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl);overflow:hidden;font-size:calc(var(--fs) * 1cqw);line-height:1.05;text-align:center;overflow-wrap:anywhere;color:#fff;text-shadow:0 .6cqw 2cqw rgba(0,0,0,.75)}
-.tape:hover .stb,.tape:focus-visible .stb{max-height:var(--st-reveal)}
-.tape:hover .stt,.tape:focus-visible .stt{display:block}
-.tape:hover .stf,.tape:focus-visible .stf{height:100%}
+/* hover reveal only for titles that are cut short (Eli, Dec 17 call: "the only reason we do the hover is because stuff is
+   being truncated"). app.js marks those with data-cut; a title that fits keeps its fade where it is. */
+.tape:hover .st:has(.stt[data-cut]) .stb,.tape:focus-visible .st:has(.stt[data-cut]) .stb{max-height:var(--st-reveal)}
+.tape:hover .stt[data-cut],.tape:focus-visible .stt[data-cut]{display:block}
+.tape:hover .st:has(.stt[data-cut]) .stf,.tape:focus-visible .st:has(.stt[data-cut]) .stf{height:100%}
 @media (prefers-reduced-motion:reduce){.tape .stf,.tape .stb{transition:none}}
 .tape .yr{display:block;font-size:13px;color:var(--muted)}
 .empty{padding:40px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted)}
@@ -166,7 +176,7 @@ body.lights-on .pkt b{color:var(--peek-tag-light)}
 .pin{position:sticky;top:0;height:calc(100svh - max(24px,4vh) - 66px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px clamp(10px,1.6vw,24px)}
 .stage{position:relative;width:100%;flex:1;min-height:0;display:grid;place-items:center}
 /* blurred background texture: the hero image, full screen, opacity wipe from bottom left (0) to top right (--bg-max) */
-.dbg{position:absolute;inset:-120px;z-index:0;pointer-events:none;filter:blur(var(--bg-blur));-webkit-mask-image:linear-gradient(to top right,transparent 10%,#000 90%);mask-image:linear-gradient(to top right,transparent 10%,#000 90%)}
+.dbg{position:absolute;inset:-120px;z-index:0;pointer-events:none;filter:blur(var(--bg-blur));-webkit-mask-image:linear-gradient(to top right,transparent var(--bg-from,10%),#000 var(--bg-to,90%));mask-image:linear-gradient(to top right,transparent var(--bg-from,10%),#000 var(--bg-to,90%))}
 .dbg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity var(--bg-fade) ease}
 .dbg img.on{opacity:var(--bg-max)}
 /* tuning panel switches (preview only): turn off one part of the details page at a time to find a light jump */
@@ -252,12 +262,13 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .person span{display:block;font-size:13px;color:var(--muted)}
 /* where to watch: the same cards as the cast, the service's colour and letter in the portrait's place (Eli, Dec 17) */
 .prov .av{font-style:normal;font-size:28px}
+.prov .av img{object-fit:contain;padding:8px 4px}   /* the service's logo from TMDB, when the catalog has one; the letter shows without it */
 .where.flash{animation:flash 1.2s}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--vcr);border-radius:12px}100%{box-shadow:0 0 0 0 transparent}}
+.row.fd{-webkit-mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)));mask-image:linear-gradient(180deg,transparent var(--fy,-1px),#000 calc(var(--fy,-1px) + var(--fb,0px)))}   /* the info fades as it scrolls off the top: app.js L.fade */
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .acts .btn{height:42px;font-size:14px}
 .acts .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.mlt{overflow:hidden;height:0;transition:height .4s ease}
 .mlt .tapes{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:16px 0 4px}
 .mlt .tape .nm{font-size:13px}
 /* Seen it sits on the info line, so it's one click from the top (Eli, Dec 17); on a narrow panel it drops under */
@@ -266,21 +277,36 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .fline .seenb{height:38px;padding:0 16px;font-size:14px;flex:none}
 .fline .seenb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .rbadge{display:inline-block;padding:1px 7px;border:1.5px solid currentColor;border-radius:4px;font-size:13px;letter-spacing:.04em}
-/* More like this, spine out on a shelf (untick in Tune for the covers). Hover or focus pulls a tape upright and turns its
-   cover out; a click opens it like a shelf tape. Lean amount: --mlt-lean in theme.css */
-body:not(.tune-no-spines) .mlt .tapes{display:flex;align-items:flex-end;gap:3px;padding:18px 0 0;grid-template-columns:none;box-shadow:inset 0 -6px 0 var(--line)}
+/* More like this (Eli, Dec 17 call): always shown, labelled, the tapes standing spine out on an invisible line, leaning a
+   little each, no shelf and no drop shadow (it read as top-down). Each tape is a real box: the spine faces you, the cover is
+   its side; hover or focus turns the box a quarter turn in 3D to show the cover, and the slot opens to the cover's width
+   as it turns. Spine shape: a VHS spine, about 1 wide to 7.5 tall (0.134 of the height). Lean: --mlt-lean in theme.css */
+body:not(.tune-no-spines) .mlt .tapes{display:flex;align-items:flex-end;gap:4px;padding:18px 0 12px;grid-template-columns:none}
 body:not(.tune-no-spines) .mlt .mltrow{padding-bottom:0}
-body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--l:calc(var(--lean) * var(--mlt-lean,1) * 1deg);flex:none;position:relative;width:42px;height:var(--sp-h);margin:0 calc(var(--sp-h) * sin(var(--l))) 6px 0;padding:0;transform-origin:100% 100%;transform:rotate(var(--l));transition:width .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1),margin .32s}
-body:not(.tune-no-spines) .mlt .tape .spn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--a) 70%,#000),var(--a) 35%,var(--b));box-shadow:inset 0 0 0 1px #ffffff1a,2px 3px 8px rgba(0,0,0,.35);transition:opacity .2s}
-body:not(.tune-no-spines) .mlt .tape .spn b{flex:1;min-height:0;writing-mode:vertical-rl;font:800 13px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #0008}
-body:not(.tune-no-spines) .mlt .tape .spn i{flex:none;writing-mode:vertical-rl;font:normal 15px/1 var(--font-lcd);color:#1d1b18;background:var(--label-paper);border-top:3px solid var(--label-red);padding:.4em .1em;border-radius:1px}
-body:not(.tune-no-spines) .mlt .tape .slv{position:absolute;inset:0;opacity:0;transition:opacity .25s}
-body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-ratio:auto}
+body:not(.tune-no-spines) .mlt .tape{--sp-h:250px;--sw:calc(var(--sp-h) * .134);--cw:calc(var(--sp-h) * 300 / 540);--l:calc(var(--lean) * var(--mlt-lean,1) * 1deg);--tt:.5s cubic-bezier(.3,.7,.2,1);
+  flex:none;position:relative;width:var(--sw);height:var(--sp-h);margin:0 calc(var(--sp-h) * sin(var(--l))) 0 0;padding:0;container-type:normal;
+  transform-origin:100% 100%;transform:rotate(var(--l));perspective:900px;transition:width var(--tt),transform var(--tt),margin var(--tt)}
+body:not(.tune-no-spines) .mlt .tape .box{position:absolute;top:0;left:50%;width:var(--sw);height:100%;margin-left:calc(var(--sw) / -2);transform-style:preserve-3d;
+  transform:translateZ(calc(var(--cw) / -2)) rotateY(0deg);transition:transform var(--tt)}
+body:not(.tune-no-spines) .mlt .tape .spn,body:not(.tune-no-spines) .mlt .tape .slv{position:absolute;top:0;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+body:not(.tune-no-spines) .mlt .tape .spn{left:0;width:var(--sw);transform:translateZ(calc(var(--cw) / 2));container-type:size;border-radius:1px;
+  background:linear-gradient(180deg,var(--a),var(--b))}
+body:not(.tune-no-spines) .mlt .tape .slv{left:50%;width:var(--cw);margin-left:calc(var(--cw) / -2);transform:rotateY(90deg) translateZ(calc(var(--sw) / 2));container-type:inline-size;border-radius:1px}
+body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
+/* the spine, drawn as the 3D sleeve's spine is (tape3d.js paintSpine) */
+.mlt .spn .sa{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}
+.mlt .spn .sa img{width:100%;height:100%;object-fit:cover;display:block}
+.mlt .spn .sd{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,10,.62),rgba(8,7,10,.38) 50%,rgba(8,7,10,.62))}
+.mlt .spn .sr{position:absolute;left:0;right:0;top:2%;height:1.2%;background:#e8442e}
+.mlt .spn b{position:absolute;left:0;right:0;top:6%;height:68%;display:flex;align-items:center;writing-mode:vertical-rl;font:700 50cqw/1 var(--font-label);text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6cqw rgba(0,0,0,.7)}
+.mlt .spn .sc{position:absolute;left:10%;right:10%;top:79%;height:18%;background:#08070a;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;line-height:1;text-align:center}
+.mlt .spn .sc em{font:700 calc(var(--lf) * 1cqw)/1 var(--font-label);font-style:normal;color:#9adfe2}
+.mlt .spn .sc i{font:400 calc(var(--nf) * 1cqw)/1 var(--font-lcd);font-style:normal;color:var(--vcr,#12e8f0);text-shadow:0 0 8cqw rgba(18,232,240,.75)}
 body:not(.tune-no-spines) .mlt .tape .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:calc(var(--sp-h) * 300 / 540);transform:none;margin-right:6px}
-body:not(.tune-no-spines) .mlt .tape:hover .spn,body:not(.tune-no-spines) .mlt .tape:focus-visible .spn{opacity:0}
-body:not(.tune-no-spines) .mlt .tape:hover .slv,body:not(.tune-no-spines) .mlt .tape:focus-visible .slv{opacity:1}
-@media (prefers-reduced-motion:reduce){body:not(.tune-no-spines) .mlt .tape{transition:none}}
+body:not(.tune-no-spines) .mlt .tape:hover,body:not(.tune-no-spines) .mlt .tape:focus-visible{width:var(--cw);transform:none;margin-right:4px}
+body:not(.tune-no-spines) .mlt .tape:hover .box,body:not(.tune-no-spines) .mlt .tape:focus-visible .box{transform:translateZ(calc(var(--sw) / -2)) rotateY(-90deg)}
+@media (prefers-reduced-motion:reduce){body:not(.tune-no-spines) .mlt .tape,body:not(.tune-no-spines) .mlt .tape .box{transition:none}}
+body.tune-no-spines .mlt .box{display:contents}
 body.tune-no-spines .mlt .hs{overflow:visible;-webkit-mask-image:none;mask-image:none;margin-right:0!important}
 body.tune-no-spines .mlt .hsi{display:grid;width:auto}
 body.tune-no-spines .mlt .tape .spn{display:none}

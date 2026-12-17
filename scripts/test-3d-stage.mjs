@@ -72,7 +72,10 @@ if (pl && pl.n) {
   check(Math.abs(ndc - pl.nx) < 1e-6 && Math.abs(pl.nx + 1.5) < 1e-6, 'the pile is centred on the screen\'s left edge, so half of it is off screen');
   check(pl.left === '-100px' && pl.width === '500px', 'its canvas reaches from the screen edge to the stage');
   check(pl.tapes.every(T => Math.hypot(T.p[0] - T.end[0], T.p[1] - T.end[1]) < 1e-6), 'every tape has landed by the time the cassette is out');
-  { const sl = S._shadows().sleeve; check(pl.shadow > .3 && Math.abs(pl.shadow - sl) < .05, `the landed pile casts a shadow as dark as the big tape's (${pl.shadow.toFixed(2)} vs ${sl.toFixed(2)})`); }
+  { const sl = S._shadows().sleeve; check(Math.abs(pl.shadow - sl * .5) < .05, `lights on, the landed pile's shadow is half the big tape's (${pl.shadow.toFixed(2)} vs ${sl.toFixed(2)})`);
+    w.document.body.classList.add('lights-off'); w.dispatchEvent(new w.Event('ar-tune')); const p2 = S._pile().shadow;
+    check(p2 > .3 && Math.abs(p2 - sl) < .05, `lights off, the landed pile casts a shadow as dark as the big tape's (${p2.toFixed(2)} vs ${sl.toFixed(2)})`);
+    w.document.body.classList.remove('lights-off'); w.dispatchEvent(new w.Event('ar-tune')); }
 }
 S.show({ id: 'y', title: 'Mushishi', art: {}, seasons: 1 }, 1, {}); await sleep(2600);
 check(S._pile().n === 0, 'switching to a one-season show clears the pile');

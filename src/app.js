@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { CONFIG } from './config.js';
 import { store } from './lib/store.js';
-import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit, sleeveThumbs } from './tape3d.js';
+import { webglOK as realGL, preloadTape3D, tape3DStage, cubicBezier, wallKit, sleeveThumbs, spineCount } from './tape3d.js';
 
 let glAny=null;  /* asked once: each probe opens a WebGL context, and browsers keep only a handful alive */
 function webglOK(){if(glAny===null){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');glAny=!!g;try{const x=g&&g.getExtension&&g.getExtension('WEBGL_lose_context');if(x)x.loseContext()}catch(e){}}catch(e){glAny=false}}return glAny}
@@ -267,7 +267,7 @@ function score(t,a){let s=0;const has=(arr,x)=>(arr||[]).includes(x);
   return s}
 
 /* ---------- results (layer 2) ---------- */
-let LIST=[],showAll=false,F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),query='';
+let LIST=[],showAll=false,sortBy=store.get('sort','match'),F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),query='';
 /* search matches other titles and synonyms (alt) too, and ignores spaces and punctuation, so "dragonball" and "DBZ" find Dragon Ball */
 const squash=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),hit=(hay,q)=>{hay=(hay||'').toLowerCase();if(hay.includes(q))return true;const k=squash(q);return !!k&&squash(hay).includes(k)};
 function computeList(){const q=query.trim().toLowerCase();
@@ -279,13 +279,16 @@ function computeList(){const q=query.trim().toLowerCase();
   rows.sort((x,y)=>y.s-x.s||y.t.year-x.t.year);
   const answered=Object.keys(A).length>1;
   LIST.total=rows.length;
-  LIST=(answered&&!q&&!showAll?rows.slice(0,CONFIG.maxPicks):rows).map(r=>r.t);LIST.total=rows.length;
+  LIST=(answered&&!q&&!showAll?rows.slice(0,CONFIG.maxPicks):rows).map(r=>r.t);
+  /* A to Z (Eli, Dec 17 call): the same tapes, by title; "the" and "a" at the front don't count */
+  if(sortBy==='az'){const key=t=>t.title.replace(/^(the|a|an)\s+/i,'');LIST.sort((x,y)=>key(x).localeCompare(key(y),'en',{sensitivity:'base',numeric:true}))}
+  LIST.total=rows.length;
   return LIST}
-function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.length} found. Your answers still set the order.`];
+function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.length} found. ${sortBy==='az'?'A to Z.':'Your answers still set the order.'}`];
   if(Object.keys(A).length<=1)return['Every tape on the wall','Search, filter, or open any case.'];
   const m=A.mood&&A.mood!=='any'?MOODS[A.mood].toLowerCase():null,tm=A.time&&A.time!=='any'?{movie:'movie night',short:'short series',long:'long binge'}[A.time]:null;
   let h=A.fork==='fan'?(A.depth==='gem'?'Hidden gems you probably missed':A.depth==='cult'?'Cult classics for your shelf':'Deep cuts for a longtime fan'):m&&tm?`${m[0].toUpperCase()+m.slice(1)} picks for a ${tm}`:'Your picks';
-  return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
+  return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, ${sortBy==='az'?'A to Z':'best match first'}. Change anything on the left.`]}
 /* ---------- sleeve titles (option 4, Eli Dec 17): the full title on a dark fade at the foot of the cover art, in one of
    CONFIG.sleeveTitleFonts (picked by the show's id, so it stays the same). Sized in cqw, hundredths of the tile's width:
    the biggest size whose wrapped lines fit a box a quarter of the sleeve tall (--st-box), never below --st-min. A title that
@@ -316,7 +319,9 @@ function stFonts(){if(stFontsAsked||typeof document==='undefined'||!document.fon
     for(const k in stW)delete stW[k];
     document.querySelectorAll('.st[data-tid]').forEach(el=>{const t=byId[el.dataset.tid],tt=el.querySelector('.stt'),f=t&&stFont(t);if(!f||!tt)return;
       const{fs,cl,cut}=stFit(stCase(t.title),f);tt.dataset.fs=fs;tt.dataset.cl=cl;cut?tt.dataset.cut='':delete tt.dataset.cut;tt.style.setProperty('--fs',fs);tt.style.setProperty('--cl',cl)})})}
-function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
+function sortUI(){const b=$('#sortBy');if(!b)return;b.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.sort===sortBy));
+  b.querySelector('[data-sort=match]').textContent=Object.keys(A).length>1||query?'Best match':'Suggested'}
+function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
   $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
   $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
@@ -602,12 +607,20 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    ${studiosHTML(t)}
    ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(c=>`<div class="person"><div class="av" style="background:${pal[1]}">${esc(c.character.split(' ').map(w=>w[0]).join('').slice(0,2))}${charArt(c)?`<img src="${esc(charArt(c))}" alt="" loading="lazy" onerror="this.remove()">`:''}</div><b>${esc(c.character)}</b><span>${esc(c.va)}</span></div>`).join('')}</div></div>`:''}
    <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
-   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="hs wherewrap" role="region" aria-label="Where to watch, scrolls sideways" tabindex="0"><div class="hsi where">${t.watch.map(w=>`<div class="person prov"><i class="av" style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div></div>`:''}
-   <div class="acts"><button class="btn" data-act="more" aria-expanded="false">More like this</button></div>
-   <div class="mlt" inert><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>`<button class="tape" data-id="${x.id}" style="--lean:${spLean(x,k)};--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="spn" aria-hidden="true"><b>${esc(x.title)}</b><i>${x.format==='movie'?'FILM':x.seasons>1?x.seasons+' SEAS':'TV'}</i></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div></div>
+   ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="hs wherewrap" role="region" aria-label="Where to watch, scrolls sideways" tabindex="0"><div class="hsi where">${t.watch.map(w=>`<div class="person prov"><i class="av" style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}${safeUrl(w.logo)?`<img src="${esc(safeUrl(w.logo))}" alt="" loading="lazy" onerror="this.remove()">`:''}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div></div>`:''}
+   <h3>More like this</h3>
+   <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>
   </section>`}
 /* the age rating, from the catalog when the data script has one (TV-14, TV-MA, PG-13...); nothing shows without one */
 const rating=t=>{const r=t&&(t.rating||t.certification);return typeof r==='string'&&/^[A-Za-z0-9+\- ]{1,8}$/.test(r.trim())?r.trim():''};
+/* a "More like this" tape standing spine out (Eli, Dec 17 call): the spine is drawn like the 3D tape's sleeve spine (palette,
+   a strip of banner art, the red rule, the title in League Spartan, the count window in the cyan VCR readout), at a real
+   VHS spine's shape, about 1 wide to 7.5 tall. Hover or focus turns the whole tape in 3D to show its cover. */
+function spineTape(x,k){const [num,lab]=spineCount(x);
+  return `<button class="tape" data-id="${x.id}" style="--lean:${spLean(x,k)};--a:${x.art.palette[1]};--b:${x.art.palette[2]}"><span class="box"><span class="spn" aria-hidden="true"><span class="sa"><img src="${ART[x.id].hero}" alt="" loading="lazy" onerror="this.remove()"></span><span class="sd"></span><span class="sr"></span><b>${esc(x.title)}</b><span class="sc" style="--lf:${Math.min(14,95/lab.length).toFixed(1)};--nf:${Math.min(62,140/num.length).toFixed(1)}"><em>${esc(lab)}</em><i>${esc(num)}</i></span></span><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span></span><span class="nm">${esc(x.title)}</span></button>`}
+/* the spine title shrinks to fit its strip like the 3D spine's (down to 10px, then "…"); run once a row is on screen and again when the fonts land */
+function spFit(root){root.querySelectorAll('.mlt .spn b').forEach(b=>{const w=b.parentNode.clientWidth;if(!w)return;let fs=Math.round(w*.5);
+  do{b.style.fontSize=fs+'px';fs--}while(b.scrollHeight>b.clientHeight+1&&fs>=10)})}
 /* "More like this" as a shelf of spines (Eli, Dec 17 call: "rotate it and look at the spine... leaning"): the first stands
    against the end of the shelf, the rest each lean a little onto the next, by a set amount per show so it doesn't jump */
 function spLean(x,k){if(!k)return 0;let h=11;for(const ch of String(x.id))h=(h*31+ch.charCodeAt(0))>>>0;return [1.5,2.5,3.5,2][h%4]}
@@ -660,10 +673,21 @@ function openDetail(list,i,fromImg,flyFrom){
   el.querySelectorAll('.row').forEach((row,k)=>{const t=list[k];L.hero.wire(row);
     row.querySelectorAll('.hs').forEach(h=>h.addEventListener('scroll',()=>hsEdge(h),{passive:true}));
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
-    const mb=row.querySelector('[data-act=more]'),box=row.querySelector('.mlt');
-    mb.onclick=()=>{const open=mb.getAttribute('aria-expanded')!=='true';if(open)sleeveTiles(box);mb.setAttribute('aria-expanded',open);box.style.height=open?box.scrollHeight+'px':'0px';box.inert=!open;if(open)requestAnimationFrame(L.fit)};
-    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
+    const box=row.querySelector('.mlt');
+    box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('.slv img'),b)})  /* flies and spins like a shelf tape (Eli, Dec 16) */});
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit();clearTimeout(L.rpt);L.rpt=setTimeout(()=>{const b=el.querySelector('.dbar');b.classList.add('rp');requestAnimationFrame(()=>b.classList.remove('rp'))},120)});L.ro.observe(L.scroll);L.ro.observe(L.stage);L.ro.observe(el.querySelector('.dbar'));
+  /* More like this is always open now: draw each row's tapes (3D covers, spine titles) once it comes near the screen */
+  L.io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;L.io.unobserve(e.target);sleeveTiles(e.target);spFit(e.target);requestAnimationFrame(L.fit)}),{root:L.scroll,rootMargin:'600px 0px'}):null;
+  el.querySelectorAll('.mlt').forEach(m=>L.io?L.io.observe(m):(sleeveTiles(m),spFit(m)));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>el.isConnected&&spFit(el));
+  /* the info dissolves as it scrolls off the top (Eli, Dec 17 call: "start to fade out that info section"), over the last
+     --scroll-fade px (Tune). A row resting with its trailer under the header doesn't fade; the fade grows in as you scroll past that point. */
+  L.fade=()=>{const F=parseFloat(getComputedStyle(L.scroll).getPropertyValue('--scroll-fade'))||0,st=L.scroll.scrollTop,top=L.scroll.getBoundingClientRect().top;
+    L.rows.forEach((r,k)=>{const b=r.getBoundingClientRect(),fy=top-b.top;
+      if(!F||fy<=0||b.bottom<=top){if(r.classList.contains('fd')){r.classList.remove('fd');r.style.removeProperty('--fy');r.style.removeProperty('--fb')}return}
+      const rest=L.heroY(k)-(b.top-top+st),band=F*Math.max(0,Math.min(1,(fy-rest)/F));
+      r.classList.add('fd');r.style.setProperty('--fy',fy.toFixed(1)+'px');r.style.setProperty('--fb',band.toFixed(1)+'px')})};
+  L.scroll.addEventListener('scroll',()=>{if(!L.fq)L.fq=requestAnimationFrame(()=>{L.fq=0;L.fade()})},{passive:true});
   L.setUI(i);
   requestAnimationFrame(()=>{L.scroll.scrollTop=L.heroY(i);L.lock=true;setTimeout(()=>L.lock=false,300);L.fit();if(F){F.attach({stage:L.stage,wrap:el.querySelector('.dwrap'),stg:L.stg,fadeIn:d=>L.fadeIn&&L.fadeIn(d)});L.activate(i,1,{gate:F.landed,onRest:F.rest})}else L.activate(i,1)});
   if(MOTION){const dw=el.querySelector('.dwrap'),inner=el.querySelectorAll('.dwrap>.dbar,.dwrap>.dscroll'),scrim=el.querySelector('.scrim');
@@ -680,13 +704,13 @@ function openDetail(list,i,fromImg,flyFrom){
   el.querySelector('[data-close]').focus({preventScroll:true});
 }
 function closeTop(gentle){const L=stack.pop();if(!L)return;sfx('tick');const dur=gentle?.7:.35;
-  depths();if(L.fly)L.fly.abort();L.hero.stop();L.ro.disconnect();
+  depths();if(L.fly)L.fly.abort();L.hero.stop();L.ro.disconnect();if(L.io)L.io.disconnect();
   const done=()=>{L.el.remove();if(L.from&&document.contains(L.from))L.from.closest('button').focus({preventScroll:true})};
   if(MOTION)gsap.to(L.el,{opacity:0,scale:gentle?.96:.98,duration:dur,ease:gentle?'power1.inOut':'power2.in',onComplete:done});else done()}
 
 /* ---------- global wiring ---------- */
 const pop=b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
-function setLights(on){document.body.classList.toggle('lights-on',on);document.body.classList.toggle('lights-off',!on);const b=$('#lightsBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn the lights off':'Turn the lights on');store.set('lights',on);wall.fog()}
+function setLights(on){document.body.classList.toggle('lights-on',on);document.body.classList.toggle('lights-off',!on);dispatchEvent(new Event('ar-tune'));const b=$('#lightsBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn the lights off':'Turn the lights on');store.set('lights',on);wall.fog()}
 function setSound(on){soundOn=on;store.set('sound2',on);const b=$('#soundBtn');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Turn sound off':'Turn sound on')}
 /* rocker switch click, made in code (placeholder until real click files land in public/sfx/).
    Plays only with sound on; the sound switch still makes its own last click when it turns sound off. */
@@ -705,6 +729,7 @@ $('#home').onclick=()=>{while(stack.length)closeTop(false);query='';$('#q').valu
 $('#searchForm').onsubmit=e=>{e.preventDefault();query=$('#q').value;if(!$('#results').classList.contains('on')){wall.freeze();showResults(true)}else{computeList();renderGrid(true)}};
 $('#q').oninput=e=>{if($('#results').classList.contains('on')){query=e.target.value;computeList();renderGrid(false)}};
 $('#skipQuiz').onclick=()=>{A={};wall.freeze();showResults(true)};
+$('#sortBy')&&$('#sortBy').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(sortBy===b.dataset.sort)return;sortBy=b.dataset.sort;store.set('sort',sortBy);computeList();renderGrid(false)});
 $('#showAll').onclick=()=>{showAll=!showAll;computeList();renderGrid(true)};
 $('#wResume').onclick=()=>{A=store.get('answers',{});wall.freeze();showResults(true)};
 $('#wRetake').onclick=()=>startQuiz();
@@ -755,7 +780,7 @@ function tunePanel(){
   const S=[['--tape-group-x','Move right',-1.5,1.5,.01,-.07,'Tape and cassette together'],['--tape-group-y','Move up',-1,1,.01,.2,'Tape and cassette together'],
     ['--cas-rest-x','Cassette X (right)',-.5,2,.01,.52,'Cassette after it lands'],['--cas-rest-y','Cassette Y (up)',-.4,.5,.01,.09,'Cassette after it lands'],
     ['--reveal-3d','Slide out (ms)',400,3000,10,1700,'Timing: try it with a click','ms'],['--tuck-3d','Slide back in (ms)',300,2500,10,900,'Timing: try it with a click','ms'],
-    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--mlt-lean','More like this: how far the spines lean',0,3,.05,1,'Details page layout'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
+    ['--row-space','Space between shows (px)',40,320,4,160,'Details page layout','px'],['--neon-exit','Title sign pushes back (ms)',300,5000,50,1600,'Title sign (reload to replay the exit)','ms'],['--day-backer-a','Lights on: fill behind the sign',0,1,.01,.55,'Title sign (reload to replay the exit)'],['--day-backer-w','Lights on: how far the fill reaches',1,10,.1,5,'Title sign (reload to replay the exit)'],['--hover-twist','Sleeve turn on hover (deg)',-30,30,1,-11,'Gallery hover','deg'],['--grid-shadow-day','Lights on: gallery tape shadow (0 = none)',0,1,.05,0,'Gallery hover'],['--mlt-lean','More like this: how far the spines lean',0,3,.05,1,'Details page layout'],['--pile-shadow-day','Lights on: season stack shadow strength',0,1.5,.05,.5,'Details page layout'],['--bg-max','Blurred hero behind the page: strongest opacity',0,.6,.01,.1,'Details page layout'],['--bg-blur','Blurred hero: blur (px)',0,120,1,50,'Details page layout','px'],['--bg-from','Blurred hero: fade starts (bottom left, %)',0,100,1,10,'Details page layout','%'],['--bg-to','Blurred hero: full strength by (top right, %)',0,100,1,90,'Details page layout','%'],['--scroll-fade','Info fades out over this distance as it scrolls off the top (px)',0,500,10,250,'Details page layout','px'],['--neon-exit-depth','How far back it goes',0,3,.05,1,'Title sign (reload to replay the exit)'],['--lockup-h','Top bar sign height (px)',12,64,1,28,'Title sign (reload to replay the exit)','px'],['--fly-ms','Flight from the shelf (ms)',400,2500,10,1000,'Timing: try it with a click','ms'],['--fly-page-fade','Details page fade-in (ms)',200,3000,10,2000,'Timing: try it with a click','ms'],
     ['--t3d-exposure','Overall brightness',.4,1.8,.01,1.11,'Light and shading (changes live)'],['--t3d-key','Main light',0,3,.01,.47,'Light and shading (changes live)'],['--t3d-key-angle','Main light angle (deg)',-90,90,1,-20,'Light and shading (changes live)'],
     ['--t3d-rim','Warm edge light',0,2.5,.01,0,'Light and shading (changes live)'],['--t3d-fill','Room light and reflections',0,2,.01,.57,'Light and shading (changes live)'],['--t3d-gloss','Plastic shine',0,1,.01,.09,'Light and shading (changes live)'],
     ['--tape-shadow','Shadow darkness',0,2.5,.01,1.5,'Light and shading (changes live)'],['--t3d-shadow-soft','Shadow softness',.5,4,.01,2.5,'Light and shading (changes live)']];
