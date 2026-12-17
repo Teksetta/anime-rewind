@@ -51,7 +51,16 @@ check(!$('#quiz').classList.contains('on') && !$('#welcome').classList.contains(
 const tapes = d.querySelectorAll('#grid .tape');
 check(tapes.length > 0, `grid has ${tapes.length} tapes`);
 { const css = await readFile(new URL('../src/styles/app.css', import.meta.url), 'utf8');
-  check(/\.tapes\{[^}]*align-items:start/.test(css), 'gallery rows top-align every tape, however long a title runs'); }
+  check(/\.tapes\{[^}]*align-items:start/.test(css), 'gallery rows top-align every tape, however long a title runs');
+  check(/\.tape \.nm\{[^}]*-webkit-line-clamp:2[^}]*min-height:2\.5em/.test(css), 'the name under each tape is two lines tall at most and at least, so rows match');
+  check(/\.tape:hover \.stb[^{]*\{max-height:var\(--st-reveal\)\}/.test(css) && /\.tape:hover \.stt[^{]*\{display:block\}/.test(css), 'hovering a tape slides the rest of a cut title into view'); }
+await sleep(50);
+{ const st = [...tapes].map(b => b.querySelector('.slv .st .stt'));
+  check(st.every(Boolean), 'every gallery sleeve carries its title on the art');
+  check([...tapes].every(b => b.querySelector('.slv .st').getAttribute('aria-hidden') === 'true' && !!b.querySelector('.slv .st .str').textContent), 'the title on the art is for the eye (the name below is read out), with a count readout in the corner');
+  check(st.every(e => { const fs = +e.dataset.fs, cl = +e.dataset.cl; return fs >= 7 && fs <= 25 && (e.hasAttribute('data-cut') ? fs <= 10 : cl * fs * 1.05 <= 60.001); }),
+    'each sleeve title fills its box without going past a third of the sleeve, and only a cut one sits at the smallest size');
+  check(new Set(st.map(e => e.style.fontFamily)).size > 1, 'the titles use more than one font'); }
 tapes[0].click(); await sleep(fly ? 60 : 400);
 if (fly) {
   check(d.querySelectorAll('.flyer .fbox .ff').length === 6, 'clicked tape becomes a six-sided box in flight');

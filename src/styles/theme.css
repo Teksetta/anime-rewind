@@ -52,6 +52,14 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --neon-lit:#ff4fb8;            /* sign colour while it flickers on, in both rooms */
   /* tape grid hover: the sleeve turns slightly on Y and the cassette slides a sliver out of its open side */
   --hover-twist:-11deg;          /* negative turns the open (right) side toward you */
+  /* gallery sleeve titles (option 4, Eli Dec 17). Sizes are in hundredths of the tile's width (cqw), so they scale with the tile */
+  --st-box:60;                   /* title box height: 60 = a third of the sleeve, which is 180 tall */
+  --st-max:25;                   /* biggest title size (25 = about 40px on a 160px tile) */
+  --st-min:10;                   /* smallest it shrinks to (10 = 16px on a 160px tile); longer titles end in "…" */
+  --st-word-min:7;               /* a single long word can go this small so it never breaks mid-word */
+  --st-fade:75cqw;               /* dark fade behind the title */
+  --st-reveal:150cqw;            /* how tall the title can grow on hover */
+  --st-ms:260ms;                 /* hover reveal speed */
   --peek-ms:150ms;               /* prev/next card: how fast it drops in */
   --peek-w:236px;                /* prev/next card width */
   --peek-hold:1100ms;            /* an arrow key shows the card this long */

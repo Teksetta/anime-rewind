@@ -286,9 +286,40 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
   const m=A.mood&&A.mood!=='any'?MOODS[A.mood].toLowerCase():null,tm=A.time&&A.time!=='any'?{movie:'movie night',short:'short series',long:'long binge'}[A.time]:null;
   let h=A.fork==='fan'?(A.depth==='gem'?'Hidden gems you probably missed':A.depth==='cult'?'Cult classics for your shelf':'Deep cuts for a longtime fan'):m&&tm?`${m[0].toUpperCase()+m.slice(1)} picks for a ${tm}`:'Your picks';
   return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, best match first. Change anything on the left.`]}
+/* ---------- sleeve titles (option 4, Eli Dec 17): the full title on a dark fade at the foot of the cover art, in one of
+   CONFIG.sleeveTitleFonts (picked by the show's id, so it stays the same). Sized in cqw, hundredths of the tile's width:
+   the biggest size whose wrapped lines fit a box a third of the sleeve tall (--st-box), never below --st-min. A title that
+   still won't fit is cut with "…" and hover shows the rest (styles/app.css). Measured with the real font once it loads. ---------- */
+const stVar=(k,d)=>{try{const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue(k));return v>0?v:d}catch(e){return d}};
+const stFont=t=>{const F=CONFIG.sleeveTitleFonts||[];if(!F.length)return null;let h=7;for(const ch of String(t.id))h=(h*31+ch.charCodeAt(0))>>>0;return F[h%F.length]};
+const stCase=s=>s!==s.toUpperCase()?s:s.toLowerCase().replace(/(^|[\s:(\-/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+function stCount(t){if(t.seasons>1)return t.seasons+' SEASONS';if(t.format==='movie')return'FILM';if(t.episodes)return t.episodes+(t.episodes===1?' EP':' EPS');return'SERIES'}
+let stCtx;const stW={};
+function stMeasure(txt,f){const k=f.family+'|'+txt;if(k in stW)return stW[k];
+  if(stCtx===undefined){try{stCtx=document.createElement('canvas').getContext('2d')||null}catch(e){stCtx=null}}
+  let w=0;if(stCtx){stCtx.font=`${f.weight||400} 100px "${f.family}", ${f.fallback||'sans-serif'}`;w=stCtx.measureText(txt).width/100}
+  if(!(w>0))w=txt===' '?.28:txt.length*.66;   /* no canvas (tests): an average letter width */
+  return stW[k]=w}
+function stFit(title,f){const BW=83,BH=stVar('--st-box',60),max=stVar('--st-max',25),min=stVar('--st-min',10),LH=1.05;
+  const words=title.split(/\s+/).filter(Boolean).map(w=>stMeasure(w,f)),sp=stMeasure(' ',f);
+  /* one long word (Assassination, Steins;Gate) may go a little under --st-min rather than break mid-word, never under --st-word-min */
+  const floor=Math.max(stVar('--st-word-min',7),Math.min(min,Math.floor(BW/Math.max(...words,.01)*2)/2));
+  for(let fs=max;fs>=floor;fs-=.5){let lines=1,cur=0,ok=true;
+    for(const w of words){const len=w*fs;if(len>BW){ok=false;break}const gap=cur?sp*fs:0;if(cur+gap+len<=BW)cur+=gap+len;else{lines++;cur=len}}
+    if(ok&&lines*fs*LH<=BH)return{fs,cl:lines,cut:false}}
+  return{fs:floor,cl:Math.max(1,Math.floor(BH/(floor*LH))),cut:true}}
+function stHtml(t){if(CONFIG.sleeveTitles===false)return'';const f=stFont(t);if(!f)return'';const title=stCase(t.title),{fs,cl,cut}=stFit(title,f);
+  return`<span class="st" data-tid="${esc(t.id)}" aria-hidden="true"><span class="stf"></span><span class="stb"><span class="stt" data-fs="${fs}" data-cl="${cl}"${cut?' data-cut':''} style="--fs:${fs};--cl:${cl};font-family:'${f.family}',${f.fallback||'sans-serif'};font-weight:${f.weight||400}">${esc(title)}</span></span><span class="str">${stCount(t)}</span></span>`}
+/* sizes worked out before the title fonts arrive use a stand-in font, so once they're in, size every title again */
+let stFontsAsked=false;
+function stFonts(){if(stFontsAsked||typeof document==='undefined'||!document.fonts||!document.fonts.load)return;stFontsAsked=true;
+  Promise.all((CONFIG.sleeveTitleFonts||[]).map(f=>document.fonts.load(`${f.weight||400} 40px "${f.family}"`).catch(()=>{}))).then(()=>{
+    for(const k in stW)delete stW[k];
+    document.querySelectorAll('.st[data-tid]').forEach(el=>{const t=byId[el.dataset.tid],tt=el.querySelector('.stt'),f=t&&stFont(t);if(!f||!tt)return;
+      const{fs,cl,cut}=stFit(stCase(t.title),f);tt.dataset.fs=fs;tt.dataset.cl=cl;cut?tt.dataset.cut='':delete tt.dataset.cut;tt.style.setProperty('--fs',fs);tt.style.setProperty('--cl',cl)})})}
 function renderGrid(drop){const [h,s]=headline();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
-  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy"></span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
-  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));
+  $('#grid').innerHTML=LIST.length?LIST.map((t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${seen.includes(t.id)?'<span class="seen">Seen</span>':''}<span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}</span></button>`).join(''):`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;
+  $('#grid').querySelectorAll('.tape').forEach(b=>b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b));sleeveTiles($('#grid'));stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 /* gallery tiles: pictures of the same 3D sleeve as the big tape, drawn by one shared hidden renderer (sleeveThumbs).
@@ -572,7 +603,7 @@ function rowHTML(t,i){const cast=t.cast||[],tags=[...t.genres,...t.tags];const p
    <h3>Genres and tags <span class="n">${tags.length}</span></h3><div class="chips tagz">${tags.map((g,k)=>`<span class="chip" ${k>=6?'hidden':''}>${esc(g)}</span>`).join('')}</div>${tags.length>6?`<button class="seemore" data-x="tags">See all ${tags.length}</button>`:''}
    ${t.watch.length?`<h3>Where to watch <span class="n src">${esc(watchNote(t))}</span></h3><div class="where">${t.watch.map(w=>`<div class="prov"><i style="background:${SVC[w.service]||'#555'}">${esc(w.service[0])}</i><b>${esc(w.service)}</b><span>${KIND[w.kind]}</span></div>`).join('')}</div>`:''}
    <div class="acts"><button class="btn pri" data-act="next">Next tape</button><button class="btn" data-act="more" aria-expanded="false">More like this</button><button class="btn" data-act="seen" aria-pressed="${seen.includes(t.id)}">${seen.includes(t.id)?'Seen it ✓':'Seen it'}</button><button class="btn" data-act="where">Where to watch</button></div>
-   <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}"></span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
+   <div class="mlt" inert><div class="tapes">${similar(t).map(x=>`<button class="tape" data-id="${x.id}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[x.id].url}" alt="${esc(x.title)}">${stHtml(x)}</span><span class="nm">${esc(x.title)}</span></button>`).join('')}</div></div>
   </section>`}
 /* prev/next arrows with a peek (Eli, Dec 17, picked "Card drops under the arrow"): hovering an arrow, tabbing to it or
    stepping with the arrow keys drops a small card under it with the tape you'd switch to: number, cover and title */

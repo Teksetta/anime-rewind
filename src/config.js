@@ -28,5 +28,11 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   // See README, "Landing effect", for how to convert the clips.
   //   landingFxScale: clip height as a multiple of the tape's height. landingFxAnchor: 'center' or 'bottom' (flames and smoke rise from the base).
   landingFx:[], landingFxScale:1.6, landingFxAnchor:'center',
+  // Gallery sleeve titles (option 4, Eli Dec 17): the full title sits on a dark fade at the foot of the cover art,
+  // sized to fill a box a third of the sleeve tall, never below the floor in theme.css; past that it ends in "…" and hover shows the rest.
+  // Each show gets one of these fonts, picked by its id, so it keeps the same one every visit. Load new ones in index.html too.
+  sleeveTitleFonts:[{family:'Cinzel',weight:800,fallback:'serif'},{family:'Bungee',weight:400},{family:'Righteous',weight:400},
+    {family:'Black Ops One',weight:400},{family:'Russo One',weight:400},{family:'Bebas Neue',weight:400}],
+  sleeveTitles:true,
   grewImages:{pokemon:'',pixar:'',starwars:'',potter:'',scooby:'',rangers:'',sports:'',twilight:'',fairy:''}
 };

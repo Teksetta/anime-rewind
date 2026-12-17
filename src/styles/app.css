@@ -118,7 +118,20 @@ body.lights-on .lcd{background:#24221f}
 .tape:hover img,.tape:focus-visible img{box-shadow:9px 10px 0 rgba(0,0,0,.32),0 22px 34px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.tape .slv,.tape .peek{transition:none}}
 .tape .seen{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-family:var(--font-label);font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px}
-.tape .nm{display:block;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}
+.tape .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font-size:14px;font-weight:600;margin-top:10px;line-height:1.25}   /* two lines at most, always two lines tall so rows match (Eli, Dec 17) */
+/* sleeve title (option 4, Eli Dec 17): the full title on a dark fade at the foot of the art, in one of the title fonts (config.js).
+   app.js sizes it to fill a box a third of the sleeve tall; a title that still won't fit at --st-min ends in "…", and hover slides the rest up.
+   Sizes are in cqw, hundredths of the tile's width. Knobs: --st-* in theme.css */
+.tape{container-type:inline-size}
+.tape .st{position:absolute;inset:0;pointer-events:none;border-radius:3px;overflow:hidden;transform:translateZ(1px)}
+.tape .stf{position:absolute;left:0;right:0;bottom:0;height:var(--st-fade);background:linear-gradient(180deg,rgba(8,8,10,0) 0%,rgba(8,8,10,.82) 70%,rgba(8,8,10,.92) 100%);transition:height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
+.tape .stb{position:absolute;left:6cqw;right:11cqw;bottom:9cqw;max-height:calc(var(--st-box) * 1cqw);overflow:hidden;transition:max-height var(--st-ms) cubic-bezier(.2,.8,.2,1)}
+.tape .stt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--cl);overflow:hidden;font-size:calc(var(--fs) * 1cqw);line-height:1.05;text-align:center;overflow-wrap:anywhere;color:#fff;text-shadow:0 .6cqw 2cqw rgba(0,0,0,.75)}
+.tape .str{position:absolute;top:5cqw;right:4.5cqw;padding:.6cqw 2.2cqw .2cqw;background:rgba(6,10,12,.88);border:1px solid rgba(18,232,240,.55);border-radius:2cqw;font:9.4cqw/1 var(--font-lcd);color:var(--vcr);text-shadow:0 0 6px rgba(18,232,240,.7);white-space:nowrap}
+.tape:hover .stb,.tape:focus-visible .stb{max-height:var(--st-reveal)}
+.tape:hover .stt,.tape:focus-visible .stt{display:block}
+.tape:hover .stf,.tape:focus-visible .stf{height:100%}
+@media (prefers-reduced-motion:reduce){.tape .stf,.tape .stb{transition:none}}
 .tape .yr{display:block;font-size:13px;color:var(--muted)}
 .empty{padding:40px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted)}
 .more-all{margin:28px auto 0;display:block}
