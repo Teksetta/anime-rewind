@@ -514,7 +514,15 @@ body.point-search .search input{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc
 .pin .pseasons{font:22px/1 var(--font-lcd);letter-spacing:.04em;text-transform:uppercase;color:#1d1b18;background:var(--label-paper);border-left:4px solid var(--label-red);padding:3px 10px 1px;border-radius:2px;box-shadow:0 4px 10px -4px #0008}
 @media (max-width:760px){.pin.shrunk .pseasons{display:none}}
 /* studio credits */
-.studios .slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+/* Animated by (Eli, Dec 17): cards size to their content between a min and a max, so a wide logo like BUG FILMS doesn't
+   squeeze the name; the name wraps to two lines and only ellipses past that. Tune: --studio-min, --studio-max, --studio-logo-max */
+.studios .slist{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+.studios .studio{flex:0 1 auto;min-width:var(--studio-min,200px);max-width:var(--studio-max,320px)}
+.studios .studio .plate{max-width:calc(var(--studio-logo-max,120px) + 16px)}
+.studios .studio .plate img{max-width:var(--studio-logo-max,120px)}
+.studios .studio .sn{flex:1 1 auto}
+.studios .studio .sn b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.studios .studio .sn span{white-space:nowrap}
 .studio{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:var(--chip);color:inherit;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
 .studio:has(a.sn:hover),.studio:has(a.sn:focus-visible){transform:translateY(-2px);box-shadow:0 8px 18px -8px #0009}
 .studio a.sn{color:inherit;text-decoration:none}
@@ -558,6 +566,15 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .tune-btn{position:fixed;right:14px;bottom:14px;z-index:80;font:600 12px/1 Archivo,sans-serif;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(16,15,20,.86);color:#f2efe9;cursor:pointer}
 .tune{position:fixed;right:14px;bottom:52px;z-index:80;width:270px;max-height:calc(100vh - 80px);overflow:auto;padding:12px 14px;border-radius:12px;background:rgba(16,15,20,.94);color:#f2efe9;border:1px solid rgba(255,255,255,.12);font:12px/1.3 Archivo,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.45)}
 .tune .th{margin:0 0 8px;font-weight:800;font-size:13px}.tune .th small{font-weight:500;opacity:.55;margin-left:6px}
+.tune .tg{border-top:1px solid rgba(255,255,255,.1)}
+.tune .tg summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;cursor:pointer;list-style:none;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.8}
+.tune .tg summary::-webkit-details-marker{display:none}
+.tune .tg summary::after{content:"";flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}
+.tune .tg[open] summary::after{transform:rotate(-135deg) translateY(-1px)}
+.tune .tg summary:hover,.tune .tg[open] summary{opacity:1}
+.tune .tg summary:focus-visible{outline:2px solid var(--accent,#e8442e);outline-offset:2px}
+.tune .tg[open]{padding-bottom:8px}
+@media (prefers-reduced-motion:reduce){.tune .tg summary::after{transition:none}}
 .tune .ts{margin:10px 0 2px;font-weight:700;opacity:.7;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .tune label{display:block;margin:6px 0}.tune label span{display:flex;justify-content:space-between;opacity:.85}.tune label b{font-weight:600;font-variant-numeric:tabular-nums}
 .tune label.tc{display:flex;gap:6px;align-items:center}
@@ -572,13 +589,29 @@ a.sn:hover span,a.sn:focus-visible span{color:var(--accent)}
 .vab{position:absolute;inset:0;border-radius:10px;overflow:hidden;background:var(--chip);box-shadow:0 4px 12px rgba(0,0,0,.28);
   transform-origin:50% 100%;transform:translateX(var(--va-peek,22px)) rotate(var(--va-fan,7deg));opacity:var(--va-dim,.5);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease}
 .vab img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
-.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(70px) rotate(0);opacity:1}
+/* hover: a hand of cards centered in the box (Eli, Dec 17). The deck slides to the middle, Japanese tips left, the English
+   dub tips right, the character stays on top. Neighbors dim a touch; nothing reflows. Tune: --va-hand-x, --va-hand-tilt, --cast-dim */
+.deck{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.vab{overflow:visible}
+.vab img{border-radius:inherit;position:relative;z-index:1}
+.vab.ven{transform:none;opacity:0}
+.vab .vl{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 4px 3px;border-radius:0 0 10px 10px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;font:600 9px/1.2 var(--font-body);font-style:normal;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:0;transition:opacity .25s ease}
+.vab .dubn{position:absolute;top:-6px;right:-8px;z-index:3;padding:2px 5px;border-radius:9px;background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0006;font:700 10px/1 var(--font-body);font-style:normal;opacity:0;transition:opacity .25s ease}
+.person{position:relative;transition:opacity .25s ease}
+.person.hasva:hover,.person.hasva:focus-within{z-index:3}
+.person.hasva:hover .deck,.person.hasva:focus-within .deck{transform:translateX(33px)}
+.person.hasva:hover .vab,.person.hasva:focus-within .vab{transform:translateX(calc(var(--va-hand-x,44px)*-1)) rotate(calc(var(--va-hand-tilt,9deg)*-1));opacity:1}
+.person.hasva:hover .vab.ven,.person.hasva:focus-within .vab.ven{transform:translateX(var(--va-hand-x,44px)) rotate(var(--va-hand-tilt,9deg));opacity:1}
+.person.hasva:hover .vab .vl,.person.hasva:focus-within .vab .vl,.person.hasva:hover .vab .dubn,.person.hasva:focus-within .vab .dubn{opacity:1}
+.person .val{transition:opacity .25s ease}
+.person.hasva:hover .val,.person.hasva:focus-within .val{opacity:0}
+.castwrap:has(.person.hasva:hover) .person:not(:hover),.castwrap:has(.person.hasva:focus-within) .person:not(:focus-within){opacity:var(--cast-dim,.6)}
 /* read more on AniList: the pictures and names are the links; a quiet cue on hover, nothing new on screen */
 .person a{color:inherit;text-decoration:none;display:block}
 .person a.av,.person a.vab{cursor:pointer}
 .person a.pn:hover b,.person a.pn:hover span,.person:has(a.av:hover) a.pn b,.person:has(a.vab:hover) a.pn span{color:var(--accent)}
 .person a.av:focus-visible,.person a.vab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.vab{transition:none}}
+@media (prefers-reduced-motion:reduce){.vab,.deck,.person,.person .val,.vab .vl,.vab .dubn{transition:none}}
 
 /* credits behind one small info icon, everywhere (Eli, Dec 17 call) */
 .cred{position:relative;display:inline-flex;vertical-align:middle;margin-left:4px}
