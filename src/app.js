@@ -689,9 +689,12 @@ function studiosHTML(t){const list=(t.studios||[]).filter(s=>s&&s.name);if(!list
    data script has one (watchLink), else a JustWatch search for the title. */
 /* nothing to watch it on (Eli, Dec 17: The Big O "should show something rather than being empty"): say so, and offer a few
    close shows that are streaming, each opening in the viewer like More like this */
-const SIMW={};function similarStreaming(t){return SIMW[t.id]||=CAT.filter(x=>x.id!==t.id&&x.watch&&x.watch.length).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,3).map(r=>r.x)}
+const SIMW={};function similarStreaming(t){return SIMW[t.id]||=CAT.filter(x=>x.id!==t.id&&x.watch&&x.watch.length).map(x=>({x,s:x.genres.filter(g=>t.genres.includes(g)).length*2+x.mood.filter(m=>t.mood.includes(m)).length})).sort((a,b)=>b.s-a.s).slice(0,6).map(r=>r.x)}
+/* Eli, Dec 17 (second pass): one row. On the left a greyed lockup that reads like a switched-off service card, on the right
+   tapes in exactly the More like this style (spines, hover turn, fly-forward), all of them streaming today */
+const REGION=r=>r==='US'?'U.S.':r==='UK'?'U.K.':r;
 function noWatchHTML(t){const alt=similarStreaming(t);
-  return `<h3>Where to watch</h3><div class="nowatch"><p><span class="nws">Not streaming right now</span><span class="nwr">on ${esc(CATALOG.region||'US')} services</span></p>${alt.length?`<p class="nwh">Close picks you can watch today</p><div class="nwlist">${alt.map(x=>`<button class="nwt" data-id="${x.id}"><img src="${ART[x.id].url}" alt="" loading="lazy"><span><b>${esc(x.title)}</b><i>${esc(x.watch[0].service)}${x.watch.length>1?` +${x.watch.length-1}`:''}</i></span></button>`).join('')}</div>`:''}</div>`}
+  return `<h3>Where to watch</h3><div class="nowatch mlt"><div class="nwl" role="note"><span class="plate" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6M4 3l16 18"/></svg></span><span class="sn"><b>Not streaming right now</b><span>on ${esc(REGION(CATALOG.region||'US'))} services</span></span></div>${alt.length?`<div class="hs mltrow" role="region" aria-label="Streaming shows like this, scroll sideways" tabindex="0"><div class="hsi tapes">${alt.map((x,k)=>spineTape(x,k)).join('')}</div></div>`:''}</div>`}
 function watchHTML(t){if(!t.watch.length)return noWatchHTML(t);
   const link=safeUrl(t.watchLink)||`https://www.justwatch.com/${(CATALOG.region||'US').toLowerCase()}/search?q=${encodeURIComponent(t.title)}`;
   const card=w=>{const logo=safeUrl(w.logo),url=safeUrl(w.url)||link;
@@ -723,7 +726,10 @@ const castCard=pal=>c=>{const va=vaArt(c),hasVA=!!(c.va&&c.va.trim()),enName=(c.
   const dub=hasEN?card('vab ven ini',enName,'EN',en,enUrl,`${esc(enName)}, English voice of ${esc(c.character)}`,` style="--ta:${pal[1]};--tb:${pal[2]||pal[1]}"`,true):'';
   const front=out(chUrl,'av ini',esc(c.character),`<em>${inits(c.character)}</em>${ch?`<img src="${esc(ch)}" alt="" loading="lazy" onerror="this.remove()">`:''}`,` style="--ta:${pal[1]};--tb:${pal[2]||pal[1]}"`);
   const nm=(u,tag,txt,cls)=>u?`<a class="pn${cls?' '+cls:''}" href="${esc(u)}" target="_blank" rel="noopener noreferrer" tabindex="-1"><${tag}>${txt}</${tag}></a>`:`<${tag}${cls?` class="${cls}"`:''}>${txt}</${tag}>`;
-  return `<div class="person${hasVA?' hasva':''}${hasEN?' hasen':''}"><div class="deck${hasEN?' en':''}">${dub}${back}${front}${hasVA?chip(more):''}</div>${nm(chUrl,'b',esc(c.character))}${nm(vaUrl,'span',esc(c.va||''),'val')}</div>`};
+  /* the actors' names live in the caption under the card, each with its JP or EN tag (Eli, Dec 17: names on the stacked
+     photos covered the faces), so the photos in the stack stay whole and the names read at full size */
+  const lg=l=>`<i class="lg" aria-hidden="true">${l}</i>`;
+  return `<div class="person${hasVA?' hasva':''}${hasEN?' hasen':''}"><div class="deck${hasEN?' en':''}">${dub}${back}${front}${hasVA?chip(more):''}</div>${nm(chUrl,'b',esc(c.character))}${hasVA?nm(vaUrl,'span',lg('JP')+esc(c.va),'val'):''}${hasEN?nm(enUrl,'span',lg('EN')+esc(enName),'val ven-n'):''}</div>`};
 function rowHTML(t,i){return `<section class="row" data-i="${i}" aria-label="${esc(t.title)}">${rowInner(t)}</section>`}
 function rowInner(t){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pal=t.art.palette;
   return `
@@ -832,10 +838,9 @@ function openDetail(list,i,fromImg,flyFrom){
     row.querySelectorAll('.hs').forEach(h=>{h.addEventListener('scroll',()=>hsEdge(h),{passive:true});if(L.hro){L.hro.observe(h);L.hro.observe(h.querySelector('.hsi'))}});
     row.querySelector('[data-act=seen]').onclick=e=>{const b=e.currentTarget;seen=seen.includes(t.id)?seen.filter(x=>x!==t.id):[...seen,t.id];store.set('seen',seen);const on=seen.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Seen it ✓':'Seen it';renderGrid(false)};
     row.querySelector('[data-act=want]').onclick=e=>{const b=e.currentTarget;want=want.includes(t.id)?want.filter(x=>x!==t.id):[...want,t.id];store.set('want',want);const on=want.includes(t.id);b.setAttribute('aria-pressed',on);b.textContent=on?'Want to watch ✓':'Want to watch';if(F.onlyWant)computeList();renderGrid(false)};
-    row.querySelectorAll('.nwt').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('img'),b)});
-    const box=row.querySelector('.mlt');
+    row.querySelectorAll('.mlt').forEach(box=>{   /* More like this, and the not-streaming row's tapes */
     box.querySelectorAll('.tape').forEach(b=>b.onclick=()=>{const x=byId[b.dataset.id];openDetail([x,...similar(x)],0,b.querySelector('.slv img'),b)});  /* flies and spins like a shelf tape (Eli, Dec 16) */
-    if(!L.io){sleeveTiles(box);spineTiles(box);spFit(box)}else if(L.live)L.io.observe(box);else L.mq.push(box)};
+    if(!L.io){sleeveTiles(box);spineTiles(box);spFit(box)}else if(L.live)L.io.observe(box);else L.mq.push(box)})};
   L.ro=new ResizeObserver(()=>{L.stg.resize();L.fit();clearTimeout(L.rpt);L.rpt=setTimeout(()=>{const b=el.querySelector('.dbar');b.classList.add('rp');requestAnimationFrame(()=>b.classList.remove('rp'))},120)});L.ro.observe(L.scroll);L.ro.observe(L.stage);L.ro.observe(el.querySelector('.dbar'));
   /* More like this is always open now: draw each row's tapes (3D covers, spine titles) once it comes near the screen */
   L.io=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;L.io.unobserve(e.target);sleeveTiles(e.target);spineTiles(e.target);spFit(e.target);requestAnimationFrame(L.fit)}),{root:L.scroll,rootMargin:'600px 0px'}):null;
