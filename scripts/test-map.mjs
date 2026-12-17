@@ -199,13 +199,15 @@ ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a no
   ok(realImage('https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg') === null && realImage('https://s4.anilist.co/file/anilistcdn/staff/large/n95185-x.jpg'), 'AniList\'s grey stand-in picture counts as no picture');
   const m = JSON.parse(JSON.stringify(fx.media.find(x => x.id === 9001)));
   m.characters = { edges: [
-    { role: 'MAIN', node: { name: { full: 'Aki' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/b1-a.jpg' } }, voiceActors: [{ name: { full: 'Kana Hanazawa' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/n1-b.jpg' } }] },
-    { role: 'SUPPORTING', node: { name: { full: 'Bo' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/default.jpg' } }, voiceActors: [{ name: { full: 'Someone' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg' } }] },
+    { role: 'MAIN', node: { name: { full: 'Aki' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/b1-a.jpg' }, siteUrl: 'https://anilist.co/character/1/Aki' }, voiceActors: [{ name: { full: 'Kana Hanazawa' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/n1-b.jpg' }, siteUrl: 'https://anilist.co/staff/1' }] },
+    { role: 'SUPPORTING', node: { name: { full: 'Bo' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/character/large/default.jpg' }, siteUrl: 'https://evil.example/character/2' }, voiceActors: [{ name: { full: 'Someone' }, image: { large: 'https://s4.anilist.co/file/anilistcdn/staff/large/default.jpg' } }] },
   ] };
   const c = build2([m], { generatedAt: '2026-12-17T00:00:00Z' });
   const cast = c.titles[0].cast;
   ok(cast[0].vaImg === 'https://s4.anilist.co/file/anilistcdn/staff/large/n1-b.jpg' && cast[0].va === 'Kana Hanazawa', 'voice actor photo kept');
   ok(!('vaImg' in cast[1]) && cast[1].img === null, 'no photo means no field');
+  ok(cast[0].url === 'https://anilist.co/character/1/Aki' && cast[0].vaUrl === 'https://anilist.co/staff/1', 'character and voice actor AniList pages kept');
+  ok(!('url' in cast[1]) && !('vaUrl' in cast[1]), 'a page off AniList, or none, means no field');
   ok(validateCatalog(c).length === 0, 'catalog with voice actor photos passes: ' + validateCatalog(c).join('; '));
   // TMDB keeps AniList's links for the services it lists, and adds its own watch page
   const t3 = [{ ...JSON.parse(JSON.stringify(c.titles[0])), watch: [{ service: 'Crunchyroll', kind: 'subscription', url: 'https://www.crunchyroll.com/series/GX1/show' }] }];

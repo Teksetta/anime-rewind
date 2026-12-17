@@ -83,6 +83,13 @@ export function realImage(url) {
   return typeof url === 'string' && /^https:\/\//.test(url) && !/\/default\.(jpg|png)$/i.test(url) ? url : null;
 }
 
+// An AniList character or staff page, or null: https://anilist.co/<kind>/<id> with at most a name slug after it.
+export function anilistPage(url, kind) {
+  if (typeof url !== 'string' || url.length > 200) return null;
+  const re = new RegExp(`^https://anilist\\.co/${kind}/\\d+(/[\\w%.-]*)?$`);
+  return re.test(url) ? url : null;
+}
+
 export function watchFromLinks(links = []) {
   const best = new Map();
   for (const l of links || []) {
@@ -218,8 +225,10 @@ export function toRecord(m, ctx) {
       main: e.role === 'MAIN',
       img: realImage(e.node?.image?.large), // AniList character portrait (not a cutout; has its own background)
       vaImg: realImage(e.voiceActors?.[0]?.image?.large), // the Japanese voice actor's photo, for the card behind the character
+      url: anilistPage(e.node?.siteUrl, 'character'), // the character's AniList page
+      vaUrl: anilistPage(e.voiceActors?.[0]?.siteUrl, 'staff'), // the voice actor's AniList page
     }))
-    .map(c => { if (!c.vaImg) delete c.vaImg; return c; })
+    .map(c => { for (const k of ['vaImg', 'url', 'vaUrl']) if (!c[k]) delete c[k]; return c; })
     .filter(c => c.character).slice(0, DATA_CONFIG.castMax);
   const rec = {
     id: `al${m.id}`,
