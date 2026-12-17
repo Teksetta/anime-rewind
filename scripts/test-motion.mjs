@@ -15,6 +15,8 @@ for (const mode of ['side', 'upright']) {
   const mean = sp.reduce((a, b) => a + b) / sp.length, mid = sp.slice(N * .08, N * .92), low = Math.min(...mid);
   check(low > mean * .25, `${mode}: keeps moving the whole way (slowest middle speed ${(low / mean * 100).toFixed(0)}% of average)`);
   check(pts.every(p => p.z <= 1e-9), `${mode}: never moves forward into the sleeve front`);
+  const early = pts.filter(p => p.x < dims.SW * .95 && pts.indexOf(p) < N / 2);
+  check(early.every(p => Math.abs(p.y) < 1e-9 && Math.abs(p.z) < 1e-9 && Math.abs(p.ry) < 1e-9 && Math.abs(p.rz) < 1e-9), `${mode}: slides straight out sideways until it clears the sleeve (no lift or turn inside the slot)`);
   const firstBack = pts.find(p => p.z < -dims.ST * .05);
   check(firstBack.x >= dims.SW * .8, `${mode}: drops back only once ${(firstBack.x / dims.SW * 100).toFixed(0)}% of the way clear`);
   const e = pts[N]; check(Math.abs(e.z) > dims.ST, `${mode}: settles behind the sleeve`);

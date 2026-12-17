@@ -155,12 +155,19 @@ export function cassettePath(mode, { SW, SH, ST, CW }, rest = {}) {
   c.P = [c.P[0], [c.P[1][0] * hi, c.P[1][1]], [c.P[2][0] * hi, c.P[2][1]], c.P[3]];
   /* the sleeve slides the other way and takes part of that, so the cassette itself moves only a little on screen */
   c.s = Math.max(SW * .5, want * .45);
+  /* uc: the moment the cassette is fully out of the open side. Until then it only slides sideways along the slot;
+     the lift, the drop back and the turns all wait for it. */
+  const clear = CW || SW * .95; let uc = .6;
+  for (let i = 1; i <= 240; i++) { const u = i / 240, v = 1 - u; if (3 * v * v * u * c.P[1][0] + 3 * v * u * u * c.P[2][0] + u * u * u * c.P[3][0] >= clear) { uc = Math.min(.6, u); break; } }
+  c.uc = uc;
+  const after = w => [w[0], Math.max(w[1], uc), Math.max(w[2], uc + .12)];
+  c.z = after(c.z); c.ry = after(c.ry); c.rz = after(c.rz);
   return c;
 }
 export function pathAt(c, u) {
   const v = 1 - u, B = i => v * v * v * c.P[0][i] + 3 * v * v * u * c.P[1][i] + 3 * v * u * u * c.P[2][i] + u * u * u * c.P[3][i];
   const sx = c.s ? -c.s * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 1.2) : 0;   /* sleeve: out to the left and back, peaking with the cassette */
-  return { x: B(0), y: B(1), z: c.z[0] * smooth(c.z[1], c.z[2], u), ry: c.ry[0] * smooth(c.ry[1], c.ry[2], u), rz: c.rz[0] * smooth(c.rz[1], c.rz[2], u), sx };
+  return { x: B(0), y: B(1) * (c.uc != null ? smooth(c.uc, Math.min(1, c.uc + .2), u) : 1), z: c.z[0] * smooth(c.z[1], c.z[2], u), ry: c.ry[0] * smooth(c.ry[1], c.ry[2], u), rz: c.rz[0] * smooth(c.rz[1], c.rz[2], u), sx };
 }
 
 /* ---------- reels: the model's reels are part of the case, so two spinning ones are drawn in and sit just under the window.
