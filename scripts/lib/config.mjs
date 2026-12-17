@@ -26,6 +26,8 @@ export const DATA_CONFIG = {
   anilistDelayMs: 2500,
   tmdbDelayMs: 120,
   region: 'US',
+  // Age rating (TV-14, PG-13...) shown at the end of the tape viewer's info line. Needs TMDB_API_KEY; US ratings only.
+  ratingRegion: 'US',
   formats: ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA'],
   // Adult titles are excluded twice: in the query and again here. Ecchi is left out too, by default.
   excludeGenres: ['Hentai', 'Ecchi'],

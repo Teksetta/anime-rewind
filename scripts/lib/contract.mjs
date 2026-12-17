@@ -32,6 +32,7 @@ export function validateCatalog(cat) {
     if (t.seasons != null && (!Number.isInteger(t.seasons) || t.seasons < 1)) errs.push(`${at}: seasons must be a whole number from 1`);
     if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
     if (t.notStreaming != null && (t.notStreaming !== true || t.watch?.length)) errs.push(`${at}: notStreaming is only true, and only when watch is empty`);
+    if (t.rating != null && !['TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA', 'G', 'PG', 'PG-13', 'R', 'NC-17'].includes(t.rating)) errs.push(`${at}: rating "${t.rating}" is not a known US rating`);
     if (t.pop != null && !(Number.isFinite(t.pop) && t.pop >= 0)) errs.push(`${at}: pop must be a number from 0`);
     if (t.audio != null && (!Array.isArray(t.audio) || t.audio.some(a => !ENUMS.audio.includes(a)))) errs.push(`${at}: audio must be sub and/or dub`);
     if (!t.art || !Array.isArray(t.art.palette) || t.art.palette.length !== 3) errs.push(`${at}: art.palette needs three colours`);

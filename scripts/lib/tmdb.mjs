@@ -20,6 +20,20 @@ async function get(url, key, fetchImpl) {
   return res.json();
 }
 
+// US age ratings the site shows: TV Parental Guidelines for shows, MPA ratings for movies. "NR" and anything else is left out.
+export const US_RATINGS = ['TV-Y', 'TV-Y7', 'TV-Y7-FV', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA', 'G', 'PG', 'PG-13', 'R', 'NC-17'];
+
+// Shows: TMDB content_ratings for the region. Movies: the region's release certification, theatrical release first.
+export function ratingOf(type, detail, region = 'US') {
+  const ok = r => (typeof r === 'string' && US_RATINGS.includes(r.trim()) ? r.trim() : null);
+  if (type === 'tv') return ok((detail?.content_ratings?.results || []).find(r => r.iso_3166_1 === region)?.rating);
+  const dates = (detail?.release_dates?.results || []).find(r => r.iso_3166_1 === region)?.release_dates || [];
+  const order = [3, 2, 1, 4, 5, 6]; // theatrical, limited, premiere, digital, physical, TV
+  const sorted = [...dates].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  for (const d of sorted) { const r = ok(d.certification); if (r) return r; }
+  return null;
+}
+
 export function mapProviders(regionBlock) {
   if (!regionBlock) return [];
   const out = [], seen = new Set();
@@ -50,12 +64,16 @@ export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fe
       const found = await get(q.toString(), key, fetchImpl);
       const best = (found.results || []).find(r => r.original_language === 'ja') || found.results?.[0];
       if (best) {
-        const prov = await get(`${BASE}/${type}/${best.id}/watch/providers`, key, fetchImpl);
+        // One details call brings the age rating and, appended, the where-to-watch list.
+        const extra = type === 'tv' ? 'content_ratings' : 'release_dates';
+        const detail = await get(`${BASE}/${type}/${best.id}?append_to_response=watch/providers,${extra}`, key, fetchImpl);
+        const prov = detail['watch/providers'] || await get(`${BASE}/${type}/${best.id}/watch/providers`, key, fetchImpl);
         const watch = mapProviders(prov.results?.[region]);
         if (watch.length) { t.watch = watch; t.watchSource = 'tmdb'; hits++; }
+        const rating = ratingOf(type, detail, DATA_CONFIG.ratingRegion);
+        if (rating) t.rating = rating; else delete t.rating;
         if (type === 'tv' && DATA_CONFIG.seasonSource === 'tmdb') {
-          const show = await get(`${BASE}/tv/${best.id}`, key, fetchImpl);
-          const n = (show.seasons || []).filter(x => x.season_number > 0).length || show.number_of_seasons;
+          const n = (detail.seasons || []).filter(x => x.season_number > 0).length || detail.number_of_seasons;
           if (Number.isInteger(n) && n > 0) { t.seasons = n; t.seasonSource = 'tmdb'; }
         }
       }

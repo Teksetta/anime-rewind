@@ -106,6 +106,7 @@ export function mergeCatalog(prev, batch, { watchDone = null, maxTitles = DATA_C
     if (was && watchDone && !watchDone.has(r.id)) {
       r.watch = was.watch;
       if (was.watchSource) r.watchSource = was.watchSource; else delete r.watchSource;
+      if (was.rating) r.rating = was.rating;
     }
     byId.set(r.anilistId, r);
   }

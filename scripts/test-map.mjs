@@ -8,7 +8,7 @@ import { enrichStudios, pickEntity } from './lib/studios.mjs';
 import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mapProviders, enrichWatch } from './lib/tmdb.mjs';
+import { mapProviders, enrichWatch, ratingOf } from './lib/tmdb.mjs';
 import { pullBatch, mergeCatalog, nextState, emptyState } from './lib/incremental.mjs';
 import { markStreaming, rankReach } from './lib/map.mjs';
 import { DATA_CONFIG } from './lib/config.mjs';
@@ -69,6 +69,22 @@ const tmdbFetch = async url => ({ status: 200, ok: true, json: async () => url.i
 const copy = JSON.parse(JSON.stringify(cat.titles.slice(0, 2)));
 await enrichWatch(copy, { key: 'test', fetchImpl: tmdbFetch, log: () => {} });
 ok(copy[0].watch[0].service === 'Netflix' && copy[0].watchSource === 'tmdb', 'TMDB result replaces AniList links');
+ok(copy[0].rating === undefined, 'no rating from TMDB stores none');
+// age ratings: one details call with watch providers and ratings appended
+const seenUrls = [];
+const tmdb2 = async url => { seenUrls.push(url); return { status: 200, ok: true, json: async () => url.includes('/search/')
+  ? { results: [{ id: 7, original_language: 'ja' }] }
+  : url.includes('/tv/') ? { 'watch/providers': { results: { US: { flatrate: [{ provider_name: 'Hulu' }] } } }, content_ratings: { results: [{ iso_3166_1: 'JP', rating: 'R15+' }, { iso_3166_1: 'US', rating: 'TV-14' }] } }
+  : { 'watch/providers': { results: {} }, release_dates: { results: [{ iso_3166_1: 'US', release_dates: [{ type: 4, certification: '' }, { type: 3, certification: 'PG-13' }] }] } } }; };
+const two = JSON.parse(JSON.stringify([cat.titles.find(t => t.id === 'al9001'), cat.titles.find(t => t.id === 'al9003')]));
+two[0].rating = 'TV-MA';
+await enrichWatch(two, { key: 'test', fetchImpl: tmdb2, log: () => {}, delayMs: 0 });
+ok(two[0].rating === 'TV-14' && two[0].watch[0].service === 'Hulu', 'show gets its US TV rating and providers from one details call');
+ok(two[1].rating === 'PG-13', 'movie gets its US theatrical certification');
+ok(seenUrls.filter(u => !u.includes('/search/')).length === 2 && seenUrls.every(u => !u.includes('/watch/providers?') && !/\/watch\/providers$/.test(u)), 'no separate providers call when appended: ' + seenUrls.join(' '));
+ok(ratingOf('tv', { content_ratings: { results: [{ iso_3166_1: 'US', rating: 'NR' }] } }) === null && ratingOf('movie', {}) === null, 'not rated or missing stores nothing');
+const badR = JSON.parse(JSON.stringify(cat)); badR.titles[0].rating = 'R15+';
+ok(validateCatalog(badR).length === 1, 'contract rejects a non-US rating');
 
 // seasons follow the run past the pull
 const cat2 = buildCatalog(fx.media, { extra: fx.extra });
