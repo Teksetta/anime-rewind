@@ -3,8 +3,25 @@ export const DATA_CONFIG = {
   // How many records to pull, most popular first. 60 pages of 25 = 1,500 records, which is about 1,000 titles
   // once later seasons fold into their first season (Dragon Ball was past the old 200 cut).
   // Smaller pages keep each AniList query light now that it asks for up to 10 cast members per title.
+  // Used by `npm run data -- --full` (a rebuild from scratch) and the offline fixture test.
   pages: 60,
   perPage: 25,
+  // The weekly run grows the catalog a batch at a time instead of rebuilding it (scripts/lib/incremental.mjs).
+  // Each run: the next growPages pages by popularity (a bookmark in scripts/cache/catalog-state.json remembers where),
+  // the top trendingPages pages by what's trending now (so new hits get in early), and a re-check of the
+  // refreshPerRun titles that were checked longest ago. Titles AniList no longer has are dropped.
+  growPages: 40,
+  trendingPages: 2,
+  refreshPerRun: 300,
+  // The site loads the whole catalog at once, so growth stops here until it's split into a search index
+  // plus details loaded on demand. 3,000 titles is about 9 MB raw, roughly 1.6 MB over the wire.
+  maxTitles: 3000,
+  // If more than this share of re-checked titles come back missing at once, assume AniList had a bad day
+  // and drop nothing this run.
+  maxGoneShare: 0.1,
+  // Soft time budget for one run in minutes. The GitHub job is stopped at 60, so the script wraps up early
+  // and leaves whatever is left for next week.
+  runBudgetMin: 40,
   // AniList allows about 30 requests a minute right now (their docs say 90 when healthy). Stay well under.
   anilistDelayMs: 2500,
   tmdbDelayMs: 120,

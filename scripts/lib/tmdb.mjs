@@ -37,9 +37,11 @@ export function mapProviders(regionBlock) {
   return out;
 }
 
-export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fetchImpl = fetch, log = console.log } = {}) {
+// deadline (a Date.now() value) stops early so a weekly run stays inside its time limit; done (a Set) collects the ids looked at.
+export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fetchImpl = fetch, log = console.log, deadline = Infinity, done = null, delayMs = DATA_CONFIG.tmdbDelayMs } = {}) {
   let hits = 0;
   for (const t of titles) {
+    if (Date.now() > deadline) { log(`  TMDB: out of time, ${titles.length - (done?.size ?? 0)} titles wait for the next run`); break; }
     const type = t.format === 'movie' ? 'movie' : 'tv';
     const q = new URL(`${BASE}/search/${type}`);
     q.searchParams.set('query', t.title);
@@ -60,7 +62,8 @@ export async function enrichWatch(titles, { key, region = DATA_CONFIG.region, fe
     } catch (e) {
       log(`  TMDB skipped "${t.title}": ${e.message}`);
     }
-    await sleep(DATA_CONFIG.tmdbDelayMs);
+    done?.add(t.id);
+    await sleep(delayMs);
   }
   log(`TMDB: where-to-watch found for ${hits} of ${titles.length} titles in ${region}`);
   return hits;

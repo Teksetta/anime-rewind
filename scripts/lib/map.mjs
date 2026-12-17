@@ -165,6 +165,20 @@ export function reachOf(m, popRank, total) {
   return 'cult';
 }
 
+// Re-ranks reach across the whole catalog, since weekly batches each see only part of it. Titles without pop keep theirs.
+export function rankReach(titles) {
+  const ranked = titles.filter(t => Number.isFinite(t.pop)).sort((a, b) => b.pop - a.pop);
+  ranked.forEach((t, i) => { t.reach = reachOf({ averageScore: t.score }, i, ranked.length); });
+}
+
+// Shows nothing streams in the region stay in the catalog, marked so the site can say so.
+export function markStreaming(titles) {
+  for (const t of titles) {
+    if (Array.isArray(t.watch) && t.watch.length) delete t.notStreaming;
+    else t.notStreaming = true;
+  }
+}
+
 export function toRecord(m, ctx) {
   const format = formatOf(m.format);
   const year = m.seasonYear || m.startDate?.year || null;
@@ -216,6 +230,7 @@ export function toRecord(m, ctx) {
     case: caseOf(format, m.id),
     ...(airing ? { airing: true } : {}),
     score: m.averageScore ?? null, // AniList average, 0 to 100. The site hides it until you pick a score source.
+    pop: m.popularity ?? null, // AniList popularity (people with it on a list). Used to rank reach across weekly batches.
   };
   // audio (sub/dub) has no dependable source yet, so it is left out and the site hides that filter.
   return rec;

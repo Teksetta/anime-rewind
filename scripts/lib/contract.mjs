@@ -31,6 +31,8 @@ export function validateCatalog(cat) {
     if (t.studios != null && (!Array.isArray(t.studios) || t.studios.some(st => !st || !st.name || (st.url != null && !/^https?:\/\//.test(st.url)) || (st.logo != null && !/^data\/studios\/[\w.-]+$/.test(st.logo))))) errs.push(`${at}: studios need a name, an http(s) link or none, and a local logo path or none`);
     if (t.seasons != null && (!Number.isInteger(t.seasons) || t.seasons < 1)) errs.push(`${at}: seasons must be a whole number from 1`);
     if (!Array.isArray(t.watch) || t.watch.some(w => !w.service || !ENUMS.kind.includes(w.kind))) errs.push(`${at}: watch entries need a service and a known kind`);
+    if (t.notStreaming != null && (t.notStreaming !== true || t.watch?.length)) errs.push(`${at}: notStreaming is only true, and only when watch is empty`);
+    if (t.pop != null && !(Number.isFinite(t.pop) && t.pop >= 0)) errs.push(`${at}: pop must be a number from 0`);
     if (t.audio != null && (!Array.isArray(t.audio) || t.audio.some(a => !ENUMS.audio.includes(a)))) errs.push(`${at}: audio must be sub and/or dub`);
     if (!t.art || !Array.isArray(t.art.palette) || t.art.palette.length !== 3) errs.push(`${at}: art.palette needs three colours`);
     if (!t.airing && (t.format === 'movie' ? t.runtimeMin == null : t.episodes == null)) errs.push(`${at}: ${t.format === 'movie' ? 'runtimeMin' : 'episodes'} missing`);

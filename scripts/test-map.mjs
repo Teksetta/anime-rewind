@@ -9,6 +9,9 @@ import { mkdtemp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mapProviders, enrichWatch } from './lib/tmdb.mjs';
+import { pullBatch, mergeCatalog, nextState, emptyState } from './lib/incremental.mjs';
+import { markStreaming, rankReach } from './lib/map.mjs';
+import { DATA_CONFIG } from './lib/config.mjs';
 
 const fx = JSON.parse(await readFile(new URL('./fixtures/anilist-sample.json', import.meta.url), 'utf8'));
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
@@ -103,5 +106,58 @@ ok((await readdir(join(dir, 'studios'))).includes('501.png') && res.withLogo ===
 ok(validateCatalog({ ...cat, titles: sc }).length === 0, 'catalog with studios passes the contract');
 const bad = JSON.parse(JSON.stringify(sc)); bad[0].studios = [{ name: 'X', url: 'javascript:alert(1)', logo: null }];
 ok(validateCatalog({ ...cat, titles: bad }).length === 1, 'contract rejects a non-http studio link');
+
+// weekly growth: grow from the bookmark, re-check old titles, drop what's gone, fold a stray later season
+{
+  const universe = new Map(fx.media.map(m => [m.id, m]));
+  const pages = { POPULARITY_DESC: [[9004, 9007], [9005, 9006]], TRENDING_DESC: [[9004]] };
+  const seen = { idQueries: 0 };
+  const alFetch = async (url, opts) => {
+    const { query, variables: v } = JSON.parse(opts.body);
+    let Page;
+    if (query.includes('pageInfo')) {
+      const list = pages[v.sort[0]];
+      Page = { pageInfo: { hasNextPage: v.page < list.length }, media: (list[v.page - 1] || []).map(id => universe.get(id)) };
+    } else if (query.includes('characters')) { seen.idQueries++; Page = { media: v.ids.map(id => universe.get(id)).filter(Boolean) }; }
+    else Page = { media: fx.extra.filter(m => v.ids.includes(m.id)) };
+    return { status: 200, ok: true, headers: { get: () => null }, json: async () => ({ data: { Page } }) };
+  };
+  const old = buildCatalog([universe.get(9002), universe.get(9003)], { generatedAt: '2026-12-01T00:00:00Z' });
+  const ghost = { ...JSON.parse(JSON.stringify(old.titles.find(t => t.anilistId === 9003))), id: 'al9999', anilistId: 9999, title: 'Gone Show' };
+  old.titles.find(t => t.anilistId === 9003).watch = [{ service: 'Netflix', kind: 'subscription' }];
+  old.titles.push(ghost);
+  ok(old.titles.some(t => t.anilistId === 9002), 'setup: season 2 stands alone when season 1 was never pulled');
+  const cfg = { ...DATA_CONFIG, growPages: 3, trendingPages: 1, refreshPerRun: 50 };
+  const state = emptyState();
+  const batch = await pullBatch({ prevTitles: old.titles, state, fetchImpl: alFetch, log: () => {}, delayMs: 0, cfg });
+  const got = batch.records.map(r => r.anilistId).sort();
+  ok(JSON.stringify(got) === JSON.stringify([9001, 9003, 9004, 9007]), 'batch: new titles, re-checked title, season 1 brought in, filters kept: ' + got);
+  ok(batch.stats.gone.join() === '9999' && batch.remove.has(9999), 'a title AniList no longer has is removed');
+  ok(batch.remove.has(9002) && batch.stats.folded.includes(9002), 'the stray season 2 folds into season 1 and leaves the list');
+  ok(batch.nextPage === 1 && batch.stats.wrapped, 'bookmark wraps to page 1 at the end of AniList');
+  ok(batch.records.find(r => r.anilistId === 9001).seasons === 4, 'season count follows the run past the batch');
+  const merged = mergeCatalog(old, batch, { watchDone: new Set() });
+  const after = merged.titles.map(t => t.anilistId);
+  ok(after.length === 4 && !after.includes(9999) && !after.includes(9002) && merged.added === 3 && merged.removed === 2, 'merge adds 3 and removes 2: ' + after);
+  ok(merged.titles.find(t => t.anilistId === 9003).watch[0].service === 'Netflix', 'a re-checked title TMDB did not reach keeps last week\'s where-to-watch');
+  ok(merged.titles[0].anilistId === 9001 && merged.titles[0].reach === 'mainstream' && merged.titles.filter(t => t.reach === 'mainstream').length === 2 && merged.titles[2].reach !== 'mainstream', 'reach re-ranked across the whole catalog');
+  const st = nextState({ ...state, checked: { 9999: '2026-01-01T00:00:00Z', 9002: '2026-01-01T00:00:00Z' } }, batch, merged, { now: '2026-12-21T11:00:00Z' });
+  ok(st.checked[9001] === '2026-12-21T11:00:00Z' && !st.checked[9999] && !st.checked[9002] && st.lastRun.added === 3, 'state: checked dates set, removed titles forgotten');
+  const half = nextState(state, batch, merged, { now: 'x', watchDone: new Set(['al9001']) });
+  ok(half.checked[9001] === 'x' && !half.checked[9004], 'a title TMDB ran out of time for stays due for next run');
+  const cat3 = { contract: old.contract, source: 'test', generatedAt: 'now', attribution: [], titles: merged.titles };
+  cat3.titles.find(t => t.anilistId === 9004).watch = [];
+  markStreaming(cat3.titles);
+  ok(cat3.titles.find(t => t.anilistId === 9004).notStreaming === true && cat3.titles.find(t => t.anilistId === 9001).notStreaming === undefined, 'a show nothing streams stays, marked not streaming');
+  ok(validateCatalog(cat3).length === 0, 'grown catalog passes the contract: ' + validateCatalog(cat3).join('; '));
+  const capped = mergeCatalog(old, batch, { maxTitles: 2 });
+  ok(capped.titles.length === 2 && capped.cut.length === 2 && capped.titles[0].anilistId === 9001, 'catalog stops at its title limit, most popular kept');
+  // an outage that returns most re-checked titles as missing drops nothing
+  const many = Array.from({ length: 8 }, (_, i) => ({ ...ghost, id: 'al' + (8000 + i), anilistId: 8000 + i }));
+  const quiet = await pullBatch({ prevTitles: [...old.titles.filter(t => t.anilistId === 9003), ...many], state: emptyState(), fetchImpl: alFetch, log: () => {}, delayMs: 0, cfg: { ...cfg, growPages: 0, trendingPages: 0 } });
+  ok(quiet.stats.gone.length === 0 && quiet.remove.size === 0, 'many missing at once looks like an outage, so nothing is dropped');
+  const bad3 = JSON.parse(JSON.stringify(cat3)); bad3.titles[0].notStreaming = true;
+  ok(validateCatalog(bad3).length === 1, 'contract rejects notStreaming on a show that has places to watch');
+}
 
 console.log(`All ${n} data checks passed. ${cat.titles.length} of ${fx.media.length} fixture records kept.`);
