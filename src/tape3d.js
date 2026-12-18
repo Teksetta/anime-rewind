@@ -59,12 +59,11 @@ function coverFit(x, src, X, Y, W, H) {
   x.drawImage(src, X + (W - sw * s) / 2, Y + (H - sh * s) / 2, sw * s, sh * s); x.restore();
 }
 function fitFont(x, text, weight, max, width, family) { let fs = max; do { x.font = `${weight} ${fs}px ${family}`; fs -= 2; } while (x.measureText(text).width > width && fs > 10); }
-/* the spine's count, like a 90s tape's volume number: seasons, else episodes, else FILM */
+/* the spine's count, like a 90s tape's volume number: only for a show with two or more seasons. Movies and one-season
+   shows get no count window at all, and the title has the whole spine (Eli, Dec 18: for movies and only one season
+   "that doesn't make sense") */
 export function spineCount(t) {
-  if (t.seasons > 1) return [String(t.seasons), 'SEASONS'];
-  if (t.format === 'movie') return ['FILM', 'FEATURE'];
-  if (t.episodes) return [String(t.episodes), t.episodes === 1 ? 'EP' : 'EPS'];
-  return ['TV', 'SERIES'];
+  return t && t.seasons > 1 ? [String(t.seasons), 'SEASONS'] : null;
 }
 /* the count window's sticker, one design for every spine (the big tape, each season tape in the stack, and the More like
    this spines, which are pictures of this same painted spine): the label in cyan League Spartan over a cream sticker with
@@ -94,15 +93,17 @@ function paintSpine(x, art, t, sx, sy, sw, sh, v = {}) {
   sh2.addColorStop(0, 'rgba(8,7,10,.62)'); sh2.addColorStop(.5, 'rgba(8,7,10,.38)'); sh2.addColorStop(1, 'rgba(8,7,10,.62)'); x.fillStyle = sh2; x.fillRect(sx, sy, sw, sh);
   if (v.shade) { x.fillStyle = v.shade > 0 ? `rgba(255,248,236,${(v.shade * .12).toFixed(3)})` : `rgba(8,7,10,${(-v.shade * .22).toFixed(3)})`; x.fillRect(sx, sy, sw, sh); }
   x.fillStyle = v.stripe || '#e8442e'; x.fillRect(sx, flip ? sy + sh * .968 : sy + sh * .02, sw, sh * .012);
+  const cnt = v.count ? null : spineCount(t), win = !!(v.count || cnt);   /* no count: no window, and the title runs the length of the spine */
   x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .27 : .06)); x.rotate(Math.PI / 2);
-  const title = t.title.toUpperCase(); fitFont(x, title, 700, sw * .5, sh * .68, '"League Spartan", Archivo, sans-serif');
+  const title = t.title.toUpperCase(); fitFont(x, title, 700, sw * .5, sh * (win ? .68 : .88), '"League Spartan", Archivo, sans-serif');
   x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = sw * .06; x.fillText(title, 0, sw * .03); x.restore();
   /* the count: a dark window at the foot (the head, turned round, on a flipped tape) */
+  if (!win) return;
   const m = sw * .1, bh = sh * .18, by = flip ? sy + sh * .03 : sy + sh * .79;
   x.save(); if (flip) { x.translate(sx + sw / 2, by + bh / 2); x.rotate(Math.PI); x.translate(-(sx + sw / 2), -(by + bh / 2)); }
   x.fillStyle = '#08070a'; x.fillRect(sx + m, by, sw - 2 * m, bh);
   if (v.count) v.count(x, sx, sw, by, bh);
-  else { const [num, lab] = spineCount(t); stickerCount(x, sx, sw, by, bh, lab, num); }
+  else stickerCount(x, sx, sw, by, bh, cnt[1], cnt[0]);
   x.restore();
 }
 function paintSleeve(c, base, cover, t, spine = cover, back = null) {
@@ -737,7 +738,8 @@ export function tape3DStage(stage, opts) {
   }
   raf = requestAnimationFrame(frame);
   const ro = new ResizeObserver(() => fit()); ro.observe(stage);
-  stage.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); px = (e.clientX - b.left) / b.width * 2 - 1; py = (e.clientY - b.top) / b.height * 2 - 1; });
+  const cl1 = v => Math.max(-1, Math.min(1, v));   /* the hover twist never goes past what the stage's own edges give */
+  stage.addEventListener('pointermove', e => { if (SP.drag) return; const b = stage.getBoundingClientRect(); px = cl1((e.clientX - b.left) / b.width * 2 - 1); py = cl1((e.clientY - b.top) / b.height * 2 - 1); });
   stage.addEventListener('pointerleave', () => { px = py = 0; });
   const toggle = () => {
     if (SP.quiet) { SP.quiet = false; return; }   /* that was a drag, not a click */
@@ -753,23 +755,31 @@ export function tape3DStage(stage, opts) {
     if (!M || !cur || flying || anims.length || !canSpin() || e.button > 0 || !motion) return;
     Object.assign(SP, { drag: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), vel: 0, moved: 0, v: 0, vx: 0, quiet: false, then: null });
     hit.classList.add('grab'); try { hit.setPointerCapture(e.pointerId); } catch (er) {}
+    e.preventDefault();   /* no text selection or native drag, which can swallow the release */
   });
   hit.addEventListener('pointermove', e => {
     if (!SP.drag || e.pointerId !== SP.id) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) { endDrag(e); return; }   /* the button is already up: a release we never heard */
     const now = performance.now(), dx = e.clientX - SP.lx, dy = e.clientY - SP.ly, g = snum('--spin-deg-per-px', .5) * RAD, mx = snum('--spin-tilt-max', 20) * RAD;
     SP.y += dx * g; SP.x = Math.max(-mx, Math.min(mx, SP.x + dy * g * .5));
     SP.moved = Math.max(SP.moved, Math.hypot(e.clientX - SP.sx, e.clientY - SP.sy));
     SP.vel = SP.vel * .6 + dx * g / (Math.max(4, now - SP.lt) / 1000) * .4;
     SP.lx = e.clientX; SP.ly = e.clientY; SP.lt = now; SP.goal = SP.y; dirty = true;
   });
-  const endDrag = e => {
-    if (!SP.drag || e.pointerId !== SP.id) return;
+  /* Eli, Dec 18: "when I let go it thinks I'm still grabbing and follows the mouse". The drag now ends on any sign that the
+     button is up: release on the tape or anywhere in the window, a cancel, lost capture, the window losing focus, or a move
+     with no button held. */
+  function endDrag(e) {
+    if (!SP.drag || (e && e.pointerId != null && e.pointerId !== SP.id)) return;
+    try { if (hit.hasPointerCapture && hit.hasPointerCapture(SP.id)) hit.releasePointerCapture(SP.id); } catch (er) {}
     SP.drag = false; hit.classList.remove('grab');
     if (performance.now() - SP.lt > 90) SP.vel = 0;   /* held still before letting go: no flick */
     SP.v = SP.vel * snum('--spin-throw', 1.3); settle();
-    if (SP.moved > 5) SP.quiet = true;   /* a drag is not a click: don't slide the tape too */
-  };
-  hit.addEventListener('pointerup', endDrag); hit.addEventListener('pointercancel', endDrag);
+    if (SP.moved > 5) { SP.quiet = true; setTimeout(() => { SP.quiet = false; }, 400); }   /* a drag is not a click: don't slide the tape too (only the click that ends this drag) */
+  }
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) hit.addEventListener(k, endDrag);
+  const winUp = e => endDrag(e), winBlur = () => endDrag(null);
+  addEventListener('pointerup', winUp, true); addEventListener('pointercancel', winUp, true); addEventListener('blur', winBlur);
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!failed) { failed = true; destroy(); opts.onFail && opts.onFail(); } });
 
   function destroy() {
@@ -778,7 +788,7 @@ export function tape3DStage(stage, opts) {
     if (P) { pileClear(false); if (pile.shadow) { pile.shadow.material.map.dispose(); pile.shadow.material.dispose(); pile.shadow.geometry.dispose(); } if (P.scene.environment) P.scene.environment.dispose(); P.r.dispose(); P.c.remove(); }
     [shSleeve, shTape].forEach(m => { if (m.material.map) m.material.map.dispose(); m.geometry.dispose(); m.material.dispose(); });
     if (sc) { sc.remove(); if (scroller) scroller.removeEventListener('scroll', onScroll); }
-    removeEventListener('ar-tune', onTune);
+    removeEventListener('ar-tune', onTune); removeEventListener('pointerup', winUp, true); removeEventListener('pointercancel', winUp, true); removeEventListener('blur', winBlur);
     if (scene.environment) scene.environment.dispose(); r.dispose(); cv.remove(); hit.remove(); note.remove(); stage.style.removeProperty('--t3d-ext'); stage.style.removeProperty('--t3d-extl');
   }
   /* ---------- fly-forward with the real 3D tape: one object from the shelf to the stand, no stand-in, no hand-off.

@@ -336,6 +336,7 @@ body:not(.tune-no-spines) .mlt .tape .slv img{width:100%;height:100%;aspect-rati
 .mlt .spn .sd{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,10,.62),rgba(8,7,10,.38) 50%,rgba(8,7,10,.62))}
 .mlt .spn .sr{position:absolute;left:0;right:0;top:2%;height:1.2%;background:#e8442e}
 .mlt .spn b{position:absolute;left:0;right:0;top:6%;height:68%;display:flex;align-items:center;writing-mode:vertical-rl;font:700 50cqw/1 var(--font-label);text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6cqw rgba(0,0,0,.7)}
+.mlt .spn b.full{height:88%}   /* no count window (movies, one-season shows): the title has the spine */
 .mlt .spn .sc{position:absolute;left:10%;right:10%;top:79%;height:18%;background:#08070a;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;line-height:1;text-align:center}
 .mlt .spn .sc em{font:700 calc(var(--lf) * 1cqw)/1 var(--font-label);font-style:normal;color:#9adfe2}
 .mlt .spn .sc i{display:grid;place-items:center;width:75%;height:56%;box-sizing:border-box;padding-left:9%;background:linear-gradient(90deg,#e8442e 12%,#efe6d2 0);font:800 calc(var(--nf) * .45cqw)/1 Archivo,sans-serif;font-style:normal;color:#1d1b18}   /* the same cream sticker as the season stack's spines (tape3d.js stickerCount) */

@@ -10,6 +10,7 @@ const use3d = args.includes('--3d');
 const fly = args.includes('--fly');   // give the fake browser a stand-in for element.animate so the fly-forward runs
 const catalogPath = args.find(a => !a.startsWith('--'));
 const realCat = catalogPath ? JSON.parse(await readFile(catalogPath, 'utf8')) : null;
+const CATJ = realCat || JSON.parse(await readFile('src/data/sample-catalog.json', 'utf8')), CAT = Array.isArray(CATJ) ? CATJ : (CATJ.shows || CATJ.titles || CATJ.items || []);
 const out = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'iife', loader: { '.css': 'empty' }, logLevel: 'silent',
   plugins: use3d ? [{ name: 'three-stub', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: new URL('./test-shims/three-stub.js', import.meta.url).pathname })); } }] : [] });
 const js = out.outputFiles[0].text;
@@ -98,7 +99,9 @@ check(!/clamshell/.test(d.querySelector('.layer').innerHTML), 'no clamshell anyw
   check(/\.mlt \.hs\{margin-left:calc\(var\(--mlt-bleed,64px\) \* -1\)/.test(css) && /\.mlt \.hs \.hsi\{padding-left:var\(--mlt-bleed,64px\)\}/.test(css), 'the spine row leaves room on the left for a tape turning to its cover');
   check(/\.rows\{--mlt-bleed:64px\}/.test(css) && /\.row\{margin-left:calc\(var\(--mlt-bleed\) \* -1\);padding-left:var\(--mlt-bleed\);pointer-events:none\}/.test(css) && /\.row>\*\{pointer-events:auto\}/.test(css), 'each show reaches past its left edge by the same, so its scroll fade mask does not cut the spines off (clicks pass through)'); }
   check(!r0.querySelector('[data-act=more]') && !r0.querySelector('.mlt[inert]') && [...r0.querySelectorAll('h3')].some(h => h.textContent === 'More like this'), 'more like this is always open, under its own label');
-  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.box > .spn') && b.querySelector('.box > .slv img') && b.querySelector('.spn .sr') && b.querySelector('.spn .sc em') && b.querySelector('.spn .sc i')), 'each spine is drawn like the 3D spine (red rule, count window) and turns to a cover');
+  check([...r0.querySelectorAll('.mlt .tape')].every(b => b.querySelector('.box > .spn') && b.querySelector('.box > .slv img') && b.querySelector('.spn .sr') && (b.querySelector('.spn .sc em') && b.querySelector('.spn .sc i') ? !b.querySelector('.spn b.full') : !!b.querySelector('.spn b.full'))), 'each spine is drawn like the 3D spine (red rule, count window or a full-length title) and turns to a cover');
+  { const byId = id => CAT.find(t => t.id === id); const sp = [...r0.querySelectorAll('.mlt .tape')].map(b => [byId(b.dataset.id), !!b.querySelector('.spn .sc')]).filter(([t]) => t);
+    check(sp.length && sp.every(([t, c]) => c === (t.seasons > 1)), `only shows with 2+ seasons get the count window on the spine; movies and one-season shows don't (Eli, Dec 18) (${sp.filter(([, c]) => c).length} of ${sp.length} have one)`); }
   check([...r0.querySelectorAll('.where .av')].every(a => a.textContent.trim().length === 1), 'where to watch keeps the letter under any logo'); }
 check(!!d.querySelector('.layer .stage .cas .lab .art img'), 'cassette label carries the show art');
 check(!!d.querySelector('.layer .dbg img.on'), 'blurred background image is set');

@@ -97,10 +97,10 @@ check(S._pile().n === 0, 'switching to a one-season show clears the pile');
   check(Math.abs(a.shY - a.sgY) < 1e-9, 'its shadow turns with it');
   let worst = false; for (const x of [260, 320, 380, 440, 520, 600]) { pe('pointermove', x); await sleep(16); worst = worst || S._spin().overlap; }
   check(!worst, 'all the way round, the sleeve never overlaps the cassette');
-  await sleep(150); pe('pointerup', 600);
+  await sleep(150); pe('pointerup', 600); hit.click();   /* the click a browser sends at the end of a drag */
   await sleep(2500); a = S._spin();
   check(a.y === 0 && a.sgY === 0 && a.sgZ === 0 && a.out, 'let go and the spring brings it back to the front, and it steps back into place');
-  hit.click(); a = S._spin(); check(a.out, 'a drag right before a click doesn\'t count as the click');
+  check(a.out, 'the click that ends a drag doesn\'t slide the cassette');
   hit.click(); await sleep(1800); a = S._spin(); check(!a.out, 'a click slides the cassette back in');
   pe('pointerdown', 200); for (let i = 1; i <= 6; i++) { pe('pointermove', 200 + i * 30); await sleep(16); }
   a = S._spin(); const sq = a.sgQ.map(v => v.toFixed(6)).join(), pq = a.pivQ.map(v => v.toFixed(6)).join();
@@ -111,7 +111,16 @@ check(S._pile().n === 0, 'switching to a one-season show clears the pile');
   await sleep(2600); a = S._spin(); check(a.out && a.y === 0, 'then slides the cassette out');
   pe('pointerdown', 200); pe('pointermove', 300); const lean0 = S._spin().y; pe('pointermove', 300, 900); a = S._spin();
   check(Math.abs(deg(a.x) - 20) < 1e-6 && a.y === lean0, `dragging up and down leans it, up to Eli's 20 degrees (${deg(a.x).toFixed(1)})`);
-  pe('pointerup', 300, 900); await sleep(2000); }
+  pe('pointerup', 300, 900); await sleep(2000);
+  /* Eli, Dec 18: letting go must end the drag, wherever the mouse is */
+  pe('pointerdown', 200); pe('pointermove', 260); { const e = new w.MouseEvent('pointerup', { clientX: 900, clientY: 300, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: 7 }); w.document.body.dispatchEvent(e); }
+  a = S._spin(); const y1 = a.y; pe('pointermove', 500); await sleep(30);
+  check(!a.drag && S._spin().y !== y1 + 240 * .5 * Math.PI / 180, 'let go outside the tape and the drag ends; the mouse moving after that doesn\'t turn it');
+  await sleep(2000); pe('pointerdown', 200); pe('pointermove', 240);
+  { const e = new w.MouseEvent('pointermove', { clientX: 400, clientY: 300, buttons: 0, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: 7 }); Object.defineProperty(e, 'pointerType', { value: 'mouse' }); st.querySelector('.t3d-hit').dispatchEvent(e); }
+  check(!S._spin().drag, 'a mouse move with no button held ends a drag whose release was missed');
+  pe('pointerdown', 200); pe('pointermove', 240); w.dispatchEvent(new w.Event('blur')); check(!S._spin().drag, 'so does the window losing focus');
+  await sleep(2000); }
 check(!!w.document.querySelector('.dwrap > canvas.t3d-shadow'), 'in the details panel the shadow is drawn on its own canvas under the text');
 check(errs.length === 0, 'model loads with no errors and no fallback' + (errs.length ? ': ' + errs.join(' | ') : ''));
 srv.close(); process.exit(bad ? 1 : 0);
