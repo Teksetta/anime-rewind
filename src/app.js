@@ -765,7 +765,7 @@ function rowInner(t){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pa
    <p class="syn">${esc(t.synopsis)}</p>
    ${studiosHTML(t)}
    ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(castCard(pal)).join('')}</div></div>`:''}
-   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
+   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<button type="button" class="chip" data-tag="${esc(g)}"${t.genres.includes(g)?' data-genre=""':''} aria-label="Show every ${esc(g)} tape in the gallery">${esc(g)}</button>`).join('')}</div>
    ${watchHTML(t)}
    <h3>More like this</h3>
    <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>`}
@@ -947,6 +947,13 @@ $('#soundBtn').onclick=()=>{const was=soundOn;setSound(!soundOn);if(was||soundOn
 setSound(soundOn);
 {const top=$('header.top'),setH=()=>document.documentElement.style.setProperty('--top-h',top.offsetHeight+'px');setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(top)}
 $('#q').addEventListener('focus',()=>document.body.classList.remove('point-search'));
+/* the genre and tag chips on the details page filter the gallery (Eli, Dec 18): close the details and show every tape
+   with that genre (the rail's genre chip lights up) or tag (a search for it, so it shows in the search box) */
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.tagz .chip[data-tag]');if(!c)return;
+  const g=c.dataset.tag;sfx('tick');while(stack.length)closeTop(false);showAll=false;
+  if('genre' in c.dataset){A.genres=[g];query='';$('#q').value=''}else{A.genres=[];query=g;$('#q').value=g}
+  if(!A.fork)A.fork='browse';store.set('answers',A);
+  if(!$('#results').classList.contains('on'))wall.freeze();showResults(true)});
 $('#home').onclick=()=>{while(stack.length)closeTop(false);query='';$('#q').value='';store.get('answers')?showWelcome():startQuiz()};
 $('#searchForm').onsubmit=e=>{e.preventDefault();query=$('#q').value;if(!$('#results').classList.contains('on')){wall.freeze();showResults(true)}else{computeList();renderGrid(true)}};
 $('#q').oninput=e=>{if($('#results').classList.contains('on')){query=e.target.value;computeList();renderGrid(false)}};

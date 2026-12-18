@@ -140,6 +140,15 @@ check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
   check(nm.length > 1 && nm.every((x, i) => !i || nm[i - 1].localeCompare(x, 'en', { sensitivity: 'base', numeric: true }) <= 0), 'A to Z puts the wall in title order');
   sb.querySelector('[data-sort=match]').click(); await sleep(50); }
 
+{ d.querySelector('#grid .tape').click(); await sleep(fly ? 2200 : 600);
+  const ch = d.querySelector('.layer .row .tagz .chip[data-genre]');
+  check(!!ch && ch.tagName === 'BUTTON', 'genre and tag chips on the details page are buttons (Eli, Dec 18: they filter the gallery)');
+  if (ch) { const g = ch.dataset.tag; ch.click(); await sleep(1200);
+    const ids = [...d.querySelectorAll('#grid .tape')].map(b => +b.dataset.i);
+    check(d.querySelectorAll('.layer').length === 0 && $('#results').classList.contains('on'), `clicking the ${g} chip closes the details and shows the gallery`);
+    check(!!d.querySelector(`#fGen .chip[data-g="${g}"][aria-pressed=true]`), `and the rail's ${g} chip lights up`);
+    check(ids.length > 0 && d.querySelectorAll('#grid .tape').length === ids.length, `the gallery shows ${g} tapes (${ids.length})`); } }
+
 // the in-between path: its first question offers titles from whatever catalog is loaded
 $('#home').click(); await sleep(400);
 check($('#welcome').classList.contains('on'), 'coming back shows the welcome back screen');
