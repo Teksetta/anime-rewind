@@ -216,14 +216,20 @@ const pinkL = LETTERS.filter(l => l.c === 'p' && !isMark(l.g)), markPL = LETTERS
 // one group per letter so each catches on its own; a few carry the coloured spill light
 // each line of lettering lives in its own group: stacked for the title screen, side by side in the top bar
 const lineP = new THREE.Group(), lineC = new THREE.Group(), lineB = new THREE.Group(); sign.add(lineP, lineC, lineB);
-/* Dec 18, Eli's Firefly reference: the bowl stands big on the left of both lines and the paths are centred around it.
-   The arrows version has no bowl, so its two lines shift back to the middle (OFF) on the title screen. */
-const BOWL = MARK === 'bw', OFF = BOWL ? new THREE.Vector2(0, 0) : new THREE.Vector2(-1.0022, 0.12);
+/* Dec 18, traced from Eli's flat Firefly drawing: the bowl stands big on the left of both lines and the paths are centred
+   around it. The arrows version has no bowl, so its two lines shift back to the middle (OFF) on the title screen. */
+const BOWL = MARK === 'bw';
 const markParent = BOWL ? lineB : lineC;
 const ctr = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(new THREE.Vector2(v[0] ?? v.x, v[1] ?? v.y)); const c = b.getCenter(new THREE.Vector2()); return [c.x, c.y]; };
-const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.33]] : [], 0.4, lineP));
 const letterL = cyanL.filter(l => !isMark(l.g)), arrowL = cyanL.filter(l => isMark(l.g));   /* arrowL: the mark's tubes, bowl or arrows */
-const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.57]] : [], 0.3, lineC));
+/* the layout comes from the traced paths: what lights is centred (OFF), framed (BW, BH) and lit from the middle of each line */
+const box2 = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
+const SB = box2([...pinkL, ...letterL, ...arrowL, ...markPL]), SC = SB.getCenter(new THREE.Vector2());
+const OFF = new THREE.Vector2(-SC.x, 0.02 - SC.y);
+const BW = SB.max.x - SB.min.x + 0.55, BH = SB.max.y - SB.min.y + 0.45, BY = 0.02;
+const yP = box2(pinkL).getCenter(new THREE.Vector2()).y, yC = box2(letterL).getCenter(new THREE.Vector2()).y;
+const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),yP]] : [], 0.4, lineP));
+const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),yC]] : [], 0.3, lineC));
 const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [ctr(arrowL)], 0.3, markParent);
 /* the bowl's pink tubes (bowl, foot, noodles, chopsticks); none in the arrows version */
 const gMarkP = markPL.length ? makeGroup('bowl', PINK, markPL.flatMap(l => l.items), TUBE_R, [ctr(markPL)], 0.3, markParent) : null;
@@ -287,7 +293,9 @@ try {
        traced as a run of open tube segments around its outline: a segment that nearly closes on itself is its own ring
        (a counter like the hole in A or R), the rest are joined end to nearest end into one outline, then filled even-odd.
        A stroke of the same colour along the outline rounds the corners like the bent glass. */
-    const solid = (ls, k, o, cls) => { for (const l of ls){
+    const solid = (ls, k, o, cls, script) => { for (const l of ls){
+      if (script){ for (const it of l.items){ const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
+        out.push(`<path class="${cls} bold" d="M${pts.map(v => P(v, k, o)).join('L')}${it.closed ? 'Z' : ''}" stroke-width="${f(TUBE_R*2*k*2.4)}"/>`); } continue; }
       const rings = [], rest = [];
       for (const it of l.items){
         const pts = smooth(it.pts, it.closed); if (pts.length < 2) continue;
@@ -305,7 +313,7 @@ try {
       const d = rings.map(r => 'M' + r.map(v => P(v, k, o)).join('L') + 'Z').join('');
       out.push(`<path class="${cls} solid" d="${d}" fill-rule="evenodd" stroke-width="${f(TUBE_R*2*k)}"/>`);
     } };
-    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, BOWL ? kB : 1, BOWL ? lockB : lockC, 'c'); line(markPL, kB, lockB, 'p');
+    solid(pinkL, lockK, lockP, 'p', true); solid(letterL, 1, lockC, 'c'); line(arrowL, BOWL ? kB : 1, BOWL ? lockB : lockC, 'c'); line(markPL, kB, lockB, 'p');
     /* lights on only: a light see-through fill behind the arrow tubes (Eli, Dec 16: "in light mode lets fill the back in with a
        light transparent fill"; since Dec 17 the letters are solid, so it backs the arrows only). Knobs in theme.css */
     home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
@@ -334,7 +342,7 @@ void main(){
            + vec3(.03);
   gl_FragColor = vec4(col*f*m*uAmt, 1.);
 }`;
-const fogs = (BOWL ? [[8.1,4.35,0.32,0.0,0.24],[9.7,5.4,0.6,3.7,0.17]] : [[6.2,3.4,0.32,0.0,0.24],[7.4,4.2,0.6,3.7,0.17]]).map(([w,h,z,sd,amt]) => {
+const fogs = [[BW*1.424,BH*1.79,0.32,0.0,0.24],[BW*1.705,BH*2.22,0.6,3.7,0.17]].map(([w,h,z,sd,amt]) => {
   const mat = new THREE.ShaderMaterial({vertexShader:fogVert, fragmentShader:fogFrag, transparent:true, depthWrite:false,
     blending:THREE.AdditiveBlending, uniforms:{uTime:{value:0}, uPink:{value:0}, uCyan:{value:0}, uAmber:{value:0}, uSeed:{value:sd}, uAmt:{value:amt}}});
 
@@ -354,12 +362,13 @@ function hazeAt(now){
 
 
 /* layout bounds of the lettering (used for framing, the chain and the corner dock) */
-const BW = BOWL ? 5.69 : 4.35, BH = BOWL ? 2.43 : 1.9, BY = 0.02;   /* the bowl layout is wider and taller */
 const steel = new THREE.MeshStandardMaterial({color:0xb8bcc4, roughness:0.25, metalness:0.95});
 
 /* pull chain hanging from a small switch box fixed to the sign, so it travels with the logo */
 const chain = new THREE.Group();
-const CX = 2.595 + OFF.x, CUP = 0, CLEN = 0.42, CTOP = 0.44 + OFF.y;   /* hangs just past the end of "Ramen" */
+/* hangs just past the tail of "Ramen" (its right-most point), where a lead runs to it from the switch box */
+const TAIL = pinkL.flatMap(l => l.items.flatMap(it => it.pts)).reduce((a, v) => v.x > a.x ? v : a);
+const CX = TAIL.x + 0.09 + OFF.x, CUP = 0, CLEN = 0.42, CTOP = TAIL.y + 0.02 + OFF.y;
 const switchBox = new THREE.Group(); sign.add(switchBox);
 {
   const housing = new THREE.MeshStandardMaterial({color:0x0b0a0e, roughness:0.45, metalness:0.2});
@@ -367,8 +376,8 @@ const switchBox = new THREE.Group(); sign.add(switchBox);
   box.position.set(CX, CTOP + 0.05, 0.06); switchBox.add(box);
   const eye = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.004, 8, 16), steel);
   eye.position.set(CX, CTOP - 0.004, 0.08); switchBox.add(eye);
-  // black lead from the switch to the end of the E
-  const a = new THREE.Vector3(CX - 0.06, CTOP + 0.06, BOARD_FACE + 0.012), b = new THREE.Vector3(2.375 + OFF.x, 0.60 + OFF.y, BOARD_FACE + 0.012);
+  // black lead from the switch to the tail of the n
+  const a = new THREE.Vector3(CX - 0.06, CTOP + 0.06, BOARD_FACE + 0.012), b = new THREE.Vector3(TAIL.x + OFF.x, TAIL.y + OFF.y, BOARD_FACE + 0.012);
   const lead = new THREE.CatmullRomCurve3([a, a.clone().lerp(b,0.5).add(new THREE.Vector3(0,-0.02,0)), b]);
   switchBox.add(new THREE.Mesh(new THREE.TubeGeometry(lead, 24, TUBE_R*0.45, 8), jumperMat));
 }
