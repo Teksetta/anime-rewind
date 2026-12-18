@@ -65,6 +65,13 @@ function fitFont(x, text, weight, max, width, family) { let fs = max; do { x.fon
 export function spineCount(t) {
   return t && t.seasons > 1 ? [String(t.seasons), 'SEASONS'] : null;
 }
+/* which season each tape of a season stack stands for (Eli, Dec 18: "the spine should represent an incremental count of
+   seasons... not necessarily each one in order", and "the one floating is always 1"). The big tape is season 1; the k
+   tapes in the stack share out 2 to n, first and last always in, so a 12-season show reads 1, then 2, 5, 9, 12 */
+export function pileSeason(j, k, n) {
+  if (!(n > 1) || k < 1) return j + 2;
+  return k === 1 ? n : Math.round(2 + j * (n - 2) / (k - 1));
+}
 /* the count window's sticker, one design for every spine (the big tape, each season tape in the stack, and the More like
    this spines, which are pictures of this same painted spine): the label in cyan League Spartan over a cream sticker with
    a red tab and the number in Archivo (Eli, Dec 17 call: "the spines don't match the spine design in the tape stacking") */
@@ -93,7 +100,7 @@ function paintSpine(x, art, t, sx, sy, sw, sh, v = {}) {
   sh2.addColorStop(0, 'rgba(8,7,10,.62)'); sh2.addColorStop(.5, 'rgba(8,7,10,.38)'); sh2.addColorStop(1, 'rgba(8,7,10,.62)'); x.fillStyle = sh2; x.fillRect(sx, sy, sw, sh);
   if (v.shade) { x.fillStyle = v.shade > 0 ? `rgba(255,248,236,${(v.shade * .12).toFixed(3)})` : `rgba(8,7,10,${(-v.shade * .22).toFixed(3)})`; x.fillRect(sx, sy, sw, sh); }
   x.fillStyle = v.stripe || '#e8442e'; x.fillRect(sx, flip ? sy + sh * .968 : sy + sh * .02, sw, sh * .012);
-  const cnt = v.count ? null : spineCount(t), win = !!(v.count || cnt);   /* no count: no window, and the title runs the length of the spine */
+  const cnt = v.count ? null : v.season && t && t.seasons > 1 ? [String(v.season), 'SEASON'] : spineCount(t), win = !!(v.count || cnt);   /* no count: no window, and the title runs the length of the spine */
   x.save(); x.translate(sx + sw / 2, sy + sh * (flip ? .27 : .06)); x.rotate(Math.PI / 2);
   const title = t.title.toUpperCase(); fitFont(x, title, 700, sw * .5, sh * (win ? .68 : .88), '"League Spartan", Archivo, sans-serif');
   x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = sw * .06; x.fillText(title, 0, sw * .03); x.restore();
@@ -106,11 +113,11 @@ function paintSpine(x, art, t, sx, sy, sw, sh, v = {}) {
   else stickerCount(x, sx, sw, by, bh, cnt[1], cnt[0]);
   x.restore();
 }
-function paintSleeve(c, base, cover, t, spine = cover, back = null) {
+function paintSleeve(c, base, cover, t, spine = cover, back = null, season = 0) {
   const x = c.getContext('2d'), S = c.width; x.drawImage(base, 0, 0, S, S);
   const [X, Y, W, H] = R(UV.sleeveFront, S); coverFit(x, cover, X, Y, W, H);
   const [sx, sy, sw, sh] = R(UV.sleeveSpine, S);
-  paintSpine(x, spine, t, sx, sy, sw, sh);
+  paintSpine(x, spine, t, sx, sy, sw, sh, { season });   /* the big tape passes 1: it's season 1 and its stack holds the rest */
   /* the back of the box (the big tape only): back(x, X, Y, W, H, t) paints inside the back panel */
   if (back) { const [bx, by, bw, bh] = R(UV.sleeveBack, S); x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); try { back(x, bx, by, bw, bh, t); } catch (e) { console.warn('sleeve back:', e.message); } x.restore(); }
 }
@@ -437,7 +444,7 @@ export function tape3DStage(stage, opts) {
   }
   function tuck() { spinSnap(); out = false; spinDown(); return slideTo(0, opts.ms('--tuck-3d', 900)); }
   /* ---------- drag to spin (from the spin mock, Dec 18). Drag sideways turns the sleeve, up and down leans it a little;
-     let go and a spring brings it back to the front (or to the nearer face, with --spin-rest-side: 1). Values: --spin-deg-per-px,
+     let go and a spring settles it on the nearer face, front or back (Eli, Dec 18; --spin-rest-side: 0 brings it back to the front). Values: --spin-deg-per-px,
      --spin-stiffness, --spin-damping (1 = no overshoot), --spin-throw (how much of the flick carries), --spin-tilt-max (deg).
      Only the sleeve turns (Eli, Dec 18: "the spin should only affect the sleeve"). With the cassette inside, it goes round
      with the sleeve it's in; with the cassette out, the cassette stays where it is and the sleeve comes forward just enough
@@ -462,7 +469,7 @@ export function tape3DStage(stage, opts) {
     if (SP.then && spinFront()) { const f = SP.then; SP.then = null; f(); }
   }
   function settle() {
-    const { c } = spring(), proj = SP.y + SP.v / c, step = snum('--spin-rest-side', 0) >= .5 ? Math.PI : TAU;
+    const { c } = spring(), proj = SP.y + SP.v / c, step = snum('--spin-rest-side', 1) >= .5 ? Math.PI : TAU;
     SP.goal = Math.round(proj / step) * step;
   }
   function spinTo(a) { SP.goal = a + Math.round((SP.y - a) / TAU) * TAU; }
@@ -556,7 +563,7 @@ export function tape3DStage(stage, opts) {
     }
     /* this tape's own season in the count window: SEASON over a cream sticker with the number. On a flipped tape it's
        painted turned round at the head end, so it still sits at the same end, the same way up, as the rest (Eli, Dec 17) */
-    const num = String(j + 2), count = (x2, sx, sw, by, bh) => stickerCount(x2, sx, sw, by, bh, 'SEASON', num);
+    const num = String(pileSeason(j, (pile.shape || []).length, pile.t && pile.t.seasons)), count = (x2, sx, sw, by, bh) => stickerCount(x2, sx, sw, by, bh, 'SEASON', num);
     const [sx, sy, sw, sh] = R(UV.sleeveSpine, S), k = Math.min(1, V);
     if (t && (V > 0 || s.flip)) {
       const art = s.alt > .5 ? (A.cov || A.ban) : (A.ban || A.cov), stripes = ['#e8442e', '#e8442e', '#efe6d2', '#9adfe2'];
@@ -597,7 +604,7 @@ export function tape3DStage(stage, opts) {
   function pileBuild(t, delay, instant) {
     if (pile.id === t.id && pile.tapes.length) return;
     pileClear(false); pile.id = t.id; pile.t = t; pile.key = pileKey();
-    const shape = opts.pileShape ? opts.pileShape(t) : [];
+    const shape = opts.pileShape ? opts.pileShape(t) : []; pile.shape = shape;
     if (!shape.length || !M || narrow() || !pileGL()) return;
     pileFit(); const o = P.spot, stag = opts.ms('--pile-stagger', 170), dur = opts.ms('--pile-drop', 760);
     if (!pile.shadow) { pile.shadow = pileShadow(); P.scene.add(pile.shadow); }
@@ -642,13 +649,13 @@ export function tape3DStage(stage, opts) {
     const A = opts.art(t);
     let cov = A.cover, ban = A.banner;   /* the sleeve's spine carries a strip of the banner, so either picture arriving repaints it */
     const PA = pile.art = { t, cov, ban };   /* the season tapes' spines draw from the same two pictures */
-    paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back); paintLabel(M.casC, M.I.cas.color, ban, t);
+    paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back, 1); paintLabel(M.casC, M.I.cas.color, ban, t);
     M.slvT.needsUpdate = M.casT.needsUpdate = true; dirty = true;
     hit.setAttribute('aria-label', `${t.title}: slide the tape in or out. Drag, or use the left and right arrow keys, to turn the box round`);
     /* real cover and banner images replace the drawn stand-ins if the image host allows it */
     const swap = (url, fn) => url && (A.load ? A.load(url) : loadImg(url, true)).then(im => { if (cur && cur.id === t.id) { fn(im); dirty = true; } }).catch(() => {});
-    swap(A.coverUrl, im => { cov = PA.cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
-    swap(A.bannerUrl, im => { ban = PA.ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
+    swap(A.coverUrl, im => { cov = PA.cov = im; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back, 1); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
+    swap(A.bannerUrl, im => { ban = PA.ban = im; paintLabel(M.casC, M.I.cas.color, im, t); M.casT.needsUpdate = true; paintSleeve(M.slvC, M.I.slv.color, cov, t, ban, opts.back, 1); M.slvT.needsUpdate = true; if (pile.id === t.id) pileRepaint(); });
   }
   async function run() {
     while (want) {
@@ -852,7 +859,7 @@ export function tape3DStage(stage, opts) {
       tapes: pile.tapes.map(T => ({ p: T.g.position.toArray(), end: [T.end.x, T.end.y, T.end.z], spine: new THREE.Vector3(-1, 0, 0).applyQuaternion(T.g.quaternion).toArray(), along: new THREE.Vector3(0, -1, 0).applyQuaternion(T.g.quaternion).toArray(), flip: !!(T.s && T.s.flip) })) } : P,
     spin() {},
     /* the sleeve's back again, e.g. once the character pictures for it have loaded */
-    repaint(t) { if (!M || !cur || (t && t.id !== cur.id)) return; const A = pile.art; if (!A || A.t !== cur) return; paintSleeve(M.slvC, M.I.slv.color, A.cov, cur, A.ban, opts.back); M.slvT.needsUpdate = true; dirty = true; },
+    repaint(t) { if (!M || !cur || (t && t.id !== cur.id)) return; const A = pile.art; if (!A || A.t !== cur) return; paintSleeve(M.slvC, M.I.slv.color, A.cov, cur, A.ban, opts.back, 1); M.slvT.needsUpdate = true; dirty = true; },
     spinAngle: () => SP.y,
     _spin: () => { if (!M) return null; applySpin(); const sg = M.sg; _e.set(sg.rotation.x, sg.rotation.y, 0); _q.setFromEuler(_e);
       const sb = corners(sg.position.x, sg.position.y, sg.position.z, M.SW / 2, M.SH / 2, M.ST / 2, _q, bnds()), p = M.piv.position; _qc.copy(M.piv.quaternion);

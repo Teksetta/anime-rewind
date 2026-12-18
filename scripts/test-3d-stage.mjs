@@ -13,7 +13,7 @@ export class WebGLRenderer { constructor(o={}){ this.domElement=o.canvas; this.f
   render(scene){ this.frames++; scene.updateMatrixWorld(); window.__frames=this.frames; } }`;
 const stubPath = path.join((await import('node:os')).tmpdir(), 'three-stub-rich.js');
 await (await import('node:fs/promises')).writeFile(stubPath, stub);
-const out2 = await build({ stdin: { contents: `import {tape3DStage} from './src/tape3d.js'; window.tape3DStage=tape3DStage;`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', logLevel: 'silent',
+const out2 = await build({ stdin: { contents: `import {tape3DStage, pileSeason} from './src/tape3d.js'; window.tape3DStage=tape3DStage; window.pileSeason=pileSeason;`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'iife', logLevel: 'silent',
   plugins: [{ name: 's', setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: stubPath })); } }] });
 const errs = [];
 const dom = new JSDOM(`<div class=dwrap><div class=dbar></div><div class=dscroll><div id=st style="width:400px;height:600px"></div></div></div>`, { url: `http://localhost:${port}/`, runScripts: 'outside-only', pretendToBeVisual: true });
@@ -37,6 +37,9 @@ const done = S.show(t, 1, { gate, onRest: i => rest = i });
 const sleep = m => new Promise(r => setTimeout(r, m));
 for (let i = 0; i < 60 && !rest; i++) await sleep(100);
 let bad = 0; const check = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+{ const ps = (k, n) => Array.from({ length: k }, (_, j) => w.pileSeason(j, k, n)).join();
+  check(ps(1, 2) === '2' && ps(2, 3) === '2,3' && ps(4, 5) === '2,3,4,5', 'a stack of a 5-season show reads seasons 2 to 5 under the big tape\'s season 1');
+  check(ps(4, 12) === '2,5,9,12' && new Set(ps(4, 12).split(',')).size === 4, 'a 12-season stack spreads out to 2, 5, 9 and 12, each a different season (Eli, Dec 18)'); }
 check(rest && rest.width > 50 && rest.height > rest.width, 'the 3D tape reports where its sleeve sits, for the landing');
 check(rest && Math.abs(rest.yaw - 11.46) < .1 && rest.depth > .1 && rest.perspective > 0, 'and the angle, depth and camera perspective to match');
 let launched = 0, impacted = null, landedN = 0;
@@ -99,8 +102,10 @@ check(S._pile().n === 0, 'switching to a one-season show clears the pile');
   check(!worst, 'all the way round, the sleeve never overlaps the cassette');
   await sleep(150); pe('pointerup', 600); hit.click();   /* the click a browser sends at the end of a drag */
   await sleep(2500); a = S._spin();
-  check(a.y === 0 && a.sgY === 0 && a.sgZ === 0 && a.out, 'let go and the spring brings it back to the front, and it steps back into place');
+  check(Math.abs(Math.abs(a.y) - Math.PI) < 1e-9 && !a.overlap && a.out, `let go nearer the back and it stays on the back, clear of the cassette (Eli, Dec 18) (${deg(a.y).toFixed(1)} degrees)`);
   check(a.out, 'the click that ends a drag doesn\'t slide the cassette');
+  pe('pointerdown', 200); for (const x of [260, 320, 380, 420]) { pe('pointermove', x); await sleep(16); } await sleep(150); pe('pointerup', 420); hit.click();
+  await sleep(2500); a = S._spin(); check(Math.abs(Math.abs(a.y) - Math.PI) > 1 && Math.abs(Math.cos(a.y) - 1) < 1e-9 && a.sgZ === 0 && a.out, `turn it 110 degrees on from the back and it settles on the front, and steps back into place (${deg(a.y).toFixed(1)})`);
   hit.click(); await sleep(1800); a = S._spin(); check(!a.out, 'a click slides the cassette back in');
   pe('pointerdown', 200); for (let i = 1; i <= 6; i++) { pe('pointermove', 200 + i * 30); await sleep(16); }
   a = S._spin(); const sq = a.sgQ.map(v => v.toFixed(6)).join(), pq = a.pivQ.map(v => v.toFixed(6)).join();
