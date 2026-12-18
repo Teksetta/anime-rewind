@@ -209,9 +209,10 @@ const PINK = 0xff2ae6, CYAN = 0x12e8f0, AMBER = 0xffa62b;
 const GLOW = {[PINK]:2.75, [CYAN]:1.15, [AMBER]:2.0};
 const TUBE_R = 0.0155;   // thin, even tube like the reference work
 const cx = l => { let s=0,n=0; for (const it of l.items) for (const v of it.pts){ s+=v.x; n++; } return s/n; };
-/* the mark after REWIND: the ramen bowl (bw*) or the rewind arrows (ar*), picked by CONFIG.signMark; the other one isn't built */
+/* the mark after REWIND: the ramen bowl (bw*, Eli's Firefly reference: pink bowl, cyan steam and ◀◀) or the rewind arrows (ar*),
+   picked by CONFIG.signMark; the other one isn't built */
 const MARK = CONFIG.signMark === 'arrows' ? 'ar' : 'bw', isMark = g => /^(ar|bw)\d/.test(g);
-const pinkL = LETTERS.filter(l => l.c === 'p'), cyanL = LETTERS.filter(l => l.c === 'c' && (!isMark(l.g) || l.g.startsWith(MARK)));
+const pinkL = LETTERS.filter(l => l.c === 'p' && !isMark(l.g)), markPL = LETTERS.filter(l => l.c === 'p' && isMark(l.g) && l.g.startsWith(MARK)), cyanL = LETTERS.filter(l => l.c === 'c' && (!isMark(l.g) || l.g.startsWith(MARK)));
 // one group per letter so each catches on its own; a few carry the coloured spill light
 // each line of lettering lives in its own group: stacked for the title screen, side by side in the top bar
 const lineP = new THREE.Group(), lineC = new THREE.Group(); sign.add(lineP, lineC);
@@ -219,6 +220,8 @@ const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_
 const letterL = cyanL.filter(l => !isMark(l.g)), arrowL = cyanL.filter(l => isMark(l.g));   /* arrowL: the mark's tubes, bowl or arrows */
 const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.45]] : [], 0.3, lineC));
 const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [[1.55,-0.35]], 0.3, lineC);
+/* the bowl's pink tubes (bowl, foot, noodles, chopsticks); none in the arrows version */
+const gMarkP = markPL.length ? makeGroup('bowl', PINK, markPL.flatMap(l => l.items), TUBE_R, [[1.54,-0.5]], 0.3, lineC) : null;
 
 /* jumpers: painted-black wire carrying the circuit from one tube to the next, run flat along the board */
 const jumperMat = new THREE.MeshStandardMaterial({color:0x0a090c, roughness:0.3, metalness:0.05});
@@ -241,12 +244,13 @@ function wire(groups, parent){
     if (best) addJumper(best[1], best[2], TUBE_R, parent);
   }
 }
-wire(animeGroups, lineP); wire([...wordLetters, gArrows], lineC);
+wire(animeGroups, lineP); wire([...wordLetters, gArrows], lineC); if (gMarkP) wire([gMarkP], lineC);
 // the horizontal lockup for the top bar (Eli, Dec 16): "Ramen" then "REWIND" on one line, sharing a baseline
 const bounds = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
 // "Ramen" is scaled down to the height of "REWIND" so the line reads evenly across (Eli, Dec 16); it keeps its script
-const bP0 = bounds(pinkL), bC = bounds(cyanL), LOCK_GAP = 0.3;
-const lockK = (bC.max.y - bC.min.y)/(bP0.max.y - bP0.min.y);
+const bP0 = bounds(pinkL), bC = bounds([...cyanL, ...markPL]), LOCK_GAP = 0.3;
+const bL = bounds(letterL);   /* match "Ramen" to REWIND's letters; the bowl's steam and chopsticks may rise above them */
+const lockK = (bL.max.y - bL.min.y)/(bP0.max.y - bP0.min.y);
 const bP = new THREE.Box2(bP0.min.clone().multiplyScalar(lockK), bP0.max.clone().multiplyScalar(lockK));
 const HW = (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
 const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
@@ -289,7 +293,7 @@ try {
       const d = rings.map(r => 'M' + r.map(v => P(v, k, o)).join('L') + 'Z').join('');
       out.push(`<path class="${cls} solid" d="${d}" fill-rule="evenodd" stroke-width="${f(TUBE_R*2*k)}"/>`);
     } };
-    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, 1, lockC, 'c');
+    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, 1, lockC, 'c'); line(markPL, 1, lockC, 'p');
     /* lights on only: a light see-through fill behind the arrow tubes (Eli, Dec 16: "in light mode lets fill the back in with a
        light transparent fill"; since Dec 17 the letters are solid, so it backs the arrows only). Knobs in theme.css */
     home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
@@ -486,7 +490,8 @@ function scheduleOn(at){
   const r0 = at + 0.55;
   wordLetters.forEach((g,i) => set(g, r0 + i*0.13 + rnd()*0.05, i === 2 ? W_STUTTER : strike(1 + Math.floor(rnd()*2))));
   // the mark (the ramen bowl, or the rewind arrows) pops on last
-  set(gArrows, r0 + 1.75, [[0.05,1],[0.1,0],[0.04,1],[0.06,0.2]]);
+  if (gMarkP) set(gMarkP, r0 + 1.75, [[0.05,1],[0.1,0],[0.04,1],[0.06,0.2]]);
+  set(gArrows, r0 + (gMarkP ? 1.95 : 1.75), [[0.05,1],[0.1,0],[0.04,1],[0.06,0.2]]);
   return end;
 }
 function levelFor(g, now){

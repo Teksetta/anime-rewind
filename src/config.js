@@ -7,7 +7,7 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   introEveryVisit:true,
   // The 3D neon sign for the intro and the logo (src/neon/). false = the original text sign and its CSS intro.
   neonSign:true,
-  // The neon mark after REWIND: 'bowl' (a ramen bowl with the rewind arrows on its side, Dec 18) or 'arrows' (the original traced rewind arrows).
+  // The neon mark after REWIND: 'bowl' (the ramen bowl from Eli's Firefly reference: pink bowl, cyan steam and ◀◀, Dec 18) or 'arrows' (the original traced rewind arrows).
   signMark:'bowl',
   soundOn:true,
   switchClickVolume:1,      /* rocker switch click volume (placeholder click made in code) */       // sound starts on; the Sound button turns it off and remembers the choice
