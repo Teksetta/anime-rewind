@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:soon": "vite build --config vite.soon.config.js",
     "preview": "vite preview",
     "data": "node scripts/build-catalog.mjs",
     "data:test": "node scripts/test-map.mjs",

@@ -24,13 +24,13 @@ import './neon.css';
 const SOUNDS = {chain:'sfx/neon/chain_pull.mp3', on:'sfx/neon/light_on.mp3', hum:'sfx/neon/hum_loop.wav'};
 let running = null;
 
-export function neonIntro(){
+export function neonIntro(opts = {}){
   if (running) return running;
   return running = new Promise((resolve, reject) => {
     let renderer;
     try { renderer = new THREE.WebGLRenderer({antialias:true}); }
     catch (e){ running = null; reject(e); return; }
-    try { run(renderer, resolve); }
+    try { run(renderer, resolve, opts); }
     catch (e){           // leave the page as it was, so the text intro can take over
       running = null;
       renderer.domElement.remove(); document.getElementById('neonHint')?.remove();
@@ -41,11 +41,14 @@ export function neonIntro(){
   });
 }
 
-function run(renderer, resolve){
+function run(renderer, resolve, opts = {}){
+/* coming-soon page (opts.stay): the title screen and nothing else. The sign never leaves the middle, the chain turns it
+   on and off as often as you like, there is no Skip, and Space or Enter pulls the chain. */
+const STAY = !!opts.stay;
 const D = document, B = D.body, ov = D.getElementById('intro');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seen = store.get('introSeen', false); store.set('introSeen', true);
-const instant = reduce || !ov || (!CONFIG.introEveryVisit && seen);
+const instant = !STAY && (reduce || !ov || (!CONFIG.introEveryVisit && seen));
 const lightsOn = () => B.classList.contains('lights-on');
 
 /* ---------- renderer, scene, camera ---------- */
@@ -407,7 +410,7 @@ sign.add(chain);
 /* Eli's sounds (Epidemic Sound, his licence): chain pull trimmed to the main clink, the fluorescent
    switch-on, and a 6 s seamless loop cut from his separate hum recording. They follow the app's Sound button. */
 const soundBtn = D.getElementById('soundBtn');
-const soundPref = () => !!soundBtn && soundBtn.getAttribute('aria-pressed') === 'true';
+const soundPref = () => STAY ? opts.sound !== false : !!soundBtn && soundBtn.getAttribute('aria-pressed') === 'true';
 
 /* ---------- sound ---------- */
 let ac = null, hum = null, soundOn = soundPref(), bufs = {}, onSrc = null;
@@ -770,12 +773,14 @@ function skip(){
   if (dockTarget) return;
   stopLightOn(); lightAll(); humMix = 0; goHome();
 }
-function onKey(e){ if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); skip(); } }
+function onKey(e){
+  if (STAY){ if ((e.key === ' ' || e.key === 'Enter') && !e.repeat){ e.preventDefault(); gestured = true; audio(); autoPull(); hint.classList.remove('on'); } return; }
+  if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); skip(); } }
 const skipBtn = ov?.querySelector('.iskip');
 if (skipBtn) skipBtn.onclick = skip;
 addEventListener('keydown', onKey, true);
 
-const fullRun = true;
+const fullRun = !STAY;
 audio();   // ready the sounds now if the visitor already clicked while the page loaded
 state = 'fadein'; t0 = clock.getElapsedTime();
 if (instant){

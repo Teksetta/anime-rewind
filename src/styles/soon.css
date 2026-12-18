@@ -1,0 +1,9 @@
+/* coming-soon page (soon.html): the title screen only */
+body.soon{margin:0;min-height:100vh;background:#050407;overflow:hidden}
+body.soon #intro{background:#050407}
+/* the name for screen readers and search engines; the sign itself is drawn */
+.soon-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
+/* "Coming soon" in the cyan VCR readout, under the sign */
+.soon-tag{position:fixed;left:0;right:0;bottom:max(6vh,22px);z-index:103;margin:0;text-align:center;font:400 clamp(22px,3vw,34px)/1 var(--font-lcd);letter-spacing:.18em;text-transform:uppercase;color:var(--vcr);text-shadow:0 0 6px rgba(18,232,240,.55),0 0 18px rgba(18,232,240,.25);opacity:0;animation:soonIn 1.2s ease 2.6s forwards;pointer-events:none}
+@keyframes soonIn{to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){.soon-tag{animation:none;opacity:.9}}

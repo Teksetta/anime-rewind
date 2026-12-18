@@ -1,8 +1,9 @@
-# Netlify: build the static site from the catalog committed in public/data/.
-# The data script is not run here, so no API key is needed on Netlify.
+# Netlify, coming-soon branch: builds only the Ramen Rewind title sign (soon.html) as a landing page.
+# The full app (catalog from public/data/, no API key needed) builds with "npm run build" and publishes "dist":
+# that is what the preview and main branches use.
 [build]
-  command = "npm run build"
-  publish = "dist"
+  command = "npm run build:soon"
+  publish = "dist-soon"
 
 [build.environment]
   NODE_VERSION = "20"
