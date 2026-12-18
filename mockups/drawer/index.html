@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anime Rewind: studio drawer (mock)</title>
+<meta name="claude:search" content="A mock page for Anime Rewind: in the tape viewer for Death Note, clicking the MADHOUSE logo under Animated by opens a drawer from the right, over the viewer, holding every MADHOUSE show in the catalog as leaning VHS spines on shelves, grouped by decade, with Series and Movies filters and a Popular or Newest sort. Picking a spine flies that tape into the viewer and leaves a trail at the top (Death Note, then MADHOUSE, then the new show) so you can step back. The same drawer opens for a voice actor from the cast list, showing it is one pattern for studios and actors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=League+Spartan:wght@700&family=VT323&display=swap" rel="stylesheet">
+<script type="module" src="./main.js"></script>
+</head>
+<body class="lights-off">
+<header class="mbar">
+  <h1>Studio drawer <span class="tag">Mock</span></h1>
+  <p>Click the studio logo under Animated by. Pick a spine to fly it in; the trail at the top takes you back. A voice actor's name opens the same drawer.</p>
+  <button type="button" class="lights" id="lights" aria-pressed="false">Lights on</button>
+</header>
+<main class="viewer" id="viewer">
+  <div class="bg" id="bg" aria-hidden="true"></div>
+  <nav class="trail" id="trail" aria-label="Where you've been"></nav>
+  <div class="cols">
+    <div class="tapecol"><div class="sleeve" id="sleeve"></div></div>
+    <article class="info" id="info"></article>
+  </div>
+</main>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
+  <header class="dhead" id="dhead"></header>
+  <div class="dctl" id="dctl"></div>
+  <div class="dbody" id="dbody"></div>
+</aside>
+</body>
+</html>
