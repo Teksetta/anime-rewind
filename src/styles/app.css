@@ -782,9 +782,10 @@ button.chip:active{transform:scale(.97)}
 .tape .seen.want{box-shadow:inset 3px 0 0 var(--readout);padding-left:9px}
 /* Where to watch with nothing to show (Eli, Dec 17): a cyan readout line, then up to three close shows that are streaming */
 /* not streaming (Eli, Dec 17, second pass): one row. A greyed lockup like a switched-off service card (no cyan), then tapes in
-   the More like this style to its right. The lockup sits on the shelf line with the tapes. */
-.nowatch{display:flex;align-items:flex-end;gap:18px}
-.nowatch .nwl{flex:none;display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 16px 10px 10px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);opacity:.85}
+   the More like this style to its right. The lockup sits level with the middle of the tapes (Eli, Dec 18: centre it); the
+   6px top margin makes up for the row's 18px top and 12px bottom padding, so it lines up with the tapes and not the box. */
+.nowatch{display:flex;align-items:center;gap:18px}
+.nowatch .nwl{flex:none;display:flex;align-items:center;gap:12px;margin-top:6px;padding:10px 16px 10px 10px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);opacity:.85}
 .nowatch .nwl .plate{flex:none;width:56px;height:56px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--chip) 60%,transparent)}
 .nowatch .nwl svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 .nowatch .nwl .sn{display:flex;flex-direction:column;gap:2px}
@@ -793,7 +794,7 @@ button.chip:active{transform:scale(.97)}
 .nowatch>.hs{flex:1 1 auto;min-width:0}
 body:not(.tune-no-spines) .nowatch .hs{margin-left:0}
 body:not(.tune-no-spines) .nowatch .hs .hsi{padding-left:0}
-@media (max-width:760px){.nowatch{flex-direction:column;align-items:stretch}.nowatch .nwl{margin-bottom:0;align-self:flex-start}}
+@media (max-width:760px){.nowatch{flex-direction:column;align-items:stretch}.nowatch .nwl{margin-top:0;align-self:flex-start}}
 /* the stack sits by how many cards it holds (Eli, Dec 17): one actor slides straight out, level with the character; two
    (JP and EN, or JP and +N) centre on the character's middle; three (JP, EN, +N) keep the rise from --va-stack-up, since
    centring them would push past the top of the row. --stop is the top of the stack, --sn how many rows it has. */
