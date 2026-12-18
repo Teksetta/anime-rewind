@@ -1,8 +1,8 @@
-# Anime Clerk
+# Ramen Rewind
 
 An anime picker you browse like a late-night video store. A neon sign flickers on, a few quick questions over a drifting wall of VHS tapes, a shelf of picks, and cassettes that slide out of their sleeves beside the details.
 
-Renamed from Anime Rewind on Dec 18, 2026. The name lives in `index.html` (title and text logo) and the neon lettering in `src/neon/paths.js`.
+Renamed from Anime Rewind on Dec 18, 2026 (briefly Anime Clerk). The name lives in `index.html` (title and text logo) and the neon lettering in `src/neon/paths.js`.
 
 ## Run it
 

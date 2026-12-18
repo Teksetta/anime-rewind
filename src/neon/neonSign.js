@@ -1,4 +1,4 @@
-/* Anime Clerk neon sign (renamed from Anime Rewind on Dec 18; same tubes, colours and timings): the load-in, then the lit sign living in its home at the top left.
+/* Ramen Rewind neon sign (renamed from Anime Rewind on Dec 18; same tubes, colours and timings): the load-in, then the lit sign living in its home at the top left.
    Ported from the locked prototype (anime-picker/neon-sign/locked-2026-12-16). Every look, timing and sound value here
    is the tuned one, listed in neon-sign/PORT-NOTES.md: change them there first, on purpose.
    Runs on three r170 through the "three-neon" npm alias so the glass, bloom and colour match the prototype exactly;
@@ -209,12 +209,14 @@ const PINK = 0xff2ae6, CYAN = 0x12e8f0, AMBER = 0xffa62b;
 const GLOW = {[PINK]:2.75, [CYAN]:1.15, [AMBER]:2.0};
 const TUBE_R = 0.0155;   // thin, even tube like the reference work
 const cx = l => { let s=0,n=0; for (const it of l.items) for (const v of it.pts){ s+=v.x; n++; } return s/n; };
-const pinkL = LETTERS.filter(l => l.c === 'p'), cyanL = LETTERS.filter(l => l.c === 'c');
+/* the mark after REWIND: the ramen bowl (bw*) or the rewind arrows (ar*), picked by CONFIG.signMark; the other one isn't built */
+const MARK = CONFIG.signMark === 'arrows' ? 'ar' : 'bw', isMark = g => /^(ar|bw)\d/.test(g);
+const pinkL = LETTERS.filter(l => l.c === 'p'), cyanL = LETTERS.filter(l => l.c === 'c' && (!isMark(l.g) || l.g.startsWith(MARK)));
 // one group per letter so each catches on its own; a few carry the coloured spill light
 // each line of lettering lives in its own group: stacked for the title screen, side by side in the top bar
 const lineP = new THREE.Group(), lineC = new THREE.Group(); sign.add(lineP, lineC);
 const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.45]] : [], 0.4, lineP));
-const letterL = cyanL.filter(l => !l.g.startsWith('ar')), arrowL = cyanL.filter(l => l.g.startsWith('ar'));
+const letterL = cyanL.filter(l => !isMark(l.g)), arrowL = cyanL.filter(l => isMark(l.g));   /* arrowL: the mark's tubes, bowl or arrows */
 const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.45]] : [], 0.3, lineC));
 const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [[1.55,-0.35]], 0.3, lineC);
 
@@ -240,9 +242,9 @@ function wire(groups, parent){
   }
 }
 wire(animeGroups, lineP); wire([...wordLetters, gArrows], lineC);
-// the horizontal lockup for the top bar (Eli, Dec 16): "Anime" then "CLERK" on one line, sharing a baseline
+// the horizontal lockup for the top bar (Eli, Dec 16): "Ramen" then "REWIND" on one line, sharing a baseline
 const bounds = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
-// "Anime" is scaled down to the height of "CLERK" so the line reads evenly across (Eli, Dec 16); it keeps its script
+// "Ramen" is scaled down to the height of "REWIND" so the line reads evenly across (Eli, Dec 16); it keeps its script
 const bP0 = bounds(pinkL), bC = bounds(cyanL), LOCK_GAP = 0.3;
 const lockK = (bC.max.y - bC.min.y)/(bP0.max.y - bP0.min.y);
 const bP = new THREE.Box2(bP0.min.clone().multiplyScalar(lockK), bP0.max.clone().multiplyScalar(lockK));
@@ -480,10 +482,10 @@ function scheduleOn(at){
   }
   // "Anime" catches stroke by stroke, left to right
   animeGroups.forEach((g,i) => set(g, at + i*0.11 + rnd()*0.06, strike(1 + Math.floor(rnd()*3))));
-  // then CLERK letter by letter; the third letter (E) fights it for a while, as the W did in REWIND
+  // then REWIND letter by letter; the W fights it for a while
   const r0 = at + 0.55;
   wordLetters.forEach((g,i) => set(g, r0 + i*0.13 + rnd()*0.05, i === 2 ? W_STUTTER : strike(1 + Math.floor(rnd()*2))));
-  // the rewind arrows pop on last
+  // the mark (the ramen bowl, or the rewind arrows) pops on last
   set(gArrows, r0 + 1.75, [[0.05,1],[0.1,0],[0.04,1],[0.06,0.2]]);
   return end;
 }
@@ -532,7 +534,7 @@ const HOLD = 2.4;   // let the lit sign sit in the middle for a couple of beats 
 // home: after the title sign fades out, the lettering lives in the top bar as one horizontal line, and the canvas
 // shrinks to just the bar around it
 let home = false, view = {x:0, y:0, w:innerWidth, h:innerHeight};
-function setLockup(on){         // on: "Anime" and "CLERK" side by side; off: stacked like the title screen
+function setLockup(on){         // on: "Ramen" and "REWIND" side by side; off: stacked like the title screen
   lineP.position.set(on ? lockP.x : 0, on ? lockP.y : 0, 0);
   lineP.scale.setScalar(on ? lockK : 1);
   lineC.position.set(on ? lockC.x : 0, on ? lockC.y : 0, 0);

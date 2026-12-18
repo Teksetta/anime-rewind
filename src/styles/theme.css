@@ -13,7 +13,7 @@ body.lights-off{--bg:#0f0e15;--ink:#f3efe6;--muted:#aaa4b8;--panel:rgba(26,24,35
 body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,238,.9);--solid:#f7f4ee;--line:#d3cbbe;--accent:#b5129f;--accent-ink:#fff;--bezel:#121015;--room-glow:.6;--ico-off:rgba(0,0,0,.38);--neon:#c7bfb2;--bar:#e3ddd2;--chip:#e3ddd2;color-scheme:light}
 :root{
   /* Brand board, Dec 16. Accent = neon pink is ON TRIAL (was off #ff6b3d/#1a0d08, on #d9501a/#fff).
-     VCR readout = the CLERK tube cyan. Labels = League Spartan 700. */
+     VCR readout = the REWIND tube cyan. Labels = League Spartan 700. */
   /* Rocker switches (Eli's tuned values, switches/PORT-NOTES.md) */
   --sw-color:#ff4fb8;    /* backlight colour for both rockers (trial: the sign's pink) */
   --sw-h:44px;           /* rocker height = search field height */
@@ -41,7 +41,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --neon-exit:1600ms;             /* the lit title sign pushes back into the dark it came out of */
   --neon-exit-depth:1;            /* how far back it goes (1 = as far as it came from, 2 = twice that) */
   --neon-fade-gap:150ms;          /* beat of black before the page and the top-bar sign draw in */
-  --lockup-h:clamp(18px,2.2vw,28px);  /* letter height of the one-line "Anime CLERK" in the top bar */
+  --lockup-h:clamp(18px,2.2vw,28px);  /* letter height of the one-line "Ramen REWIND" in the top bar */
   --lockup-left:16px;             /* gap between the screen edge and the top bar sign */
   --day-backer:#ffffff;           /* lights on: colour of the see-through fill behind the sign's tubes */
   --day-backer-a:.55;             /* how solid that fill is (0 = none, 1 = solid) */
