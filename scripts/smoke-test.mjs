@@ -136,18 +136,29 @@ check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
 { const sb = $('#sortBy'); check(!!sb && sb.querySelectorAll('button').length === 2, 'the wall has a Best match / A to Z sort');
   check(!!sb.closest('#rail') && !sb.closest('.rhead'), 'the sort sits in the left rail with the filters');
   sb.querySelector('[data-sort=az]').click(); await sleep(50);
-  const nm = [...d.querySelectorAll('#grid .tape .nm')].map(n => n.textContent.replace(/^(the|a|an)\s+/i, ''));
+  const nm = [...d.querySelectorAll('#grid .tape .slv img')].map(n => n.alt.replace(/^(the|a|an)\s+/i, ''));
   check(nm.length > 1 && nm.every((x, i) => !i || nm[i - 1].localeCompare(x, 'en', { sensitivity: 'base', numeric: true }) <= 0), 'A to Z puts the wall in title order');
   sb.querySelector('[data-sort=match]').click(); await sleep(50); }
 
 { d.querySelector('#grid .tape').click(); await sleep(fly ? 2200 : 600);
-  const ch = d.querySelector('.layer .row .tagz .chip[data-genre]');
-  check(!!ch && ch.tagName === 'BUTTON', 'genre and tag chips on the details page are buttons (Eli, Dec 18: they filter the gallery)');
-  if (ch) { const g = ch.dataset.tag; ch.click(); await sleep(1200);
-    const ids = [...d.querySelectorAll('#grid .tape')].map(b => +b.dataset.i);
-    check(d.querySelectorAll('.layer').length === 0 && $('#results').classList.contains('on'), `clicking the ${g} chip closes the details and shows the gallery`);
-    check(!!d.querySelector(`#fGen .chip[data-g="${g}"][aria-pressed=true]`), `and the rail's ${g} chip lights up`);
-    check(ids.length > 0 && d.querySelectorAll('#grid .tape').length === ids.length, `the gallery shows ${g} tapes (${ids.length})`); } }
+  const row = d.querySelector('.layer .row'), chs = row ? [...row.querySelectorAll('.tagz .chip')] : [], bar = row && row.querySelector('.likebar');
+  check(chs.length > 1 && chs.every(c => c.tagName === 'BUTTON') && !!bar && bar.hidden, 'details page tag chips are buttons and the more-like bar waits hidden (Eli, Dec 18)');
+  if (chs.length > 1 && bar) {
+    chs[0].click(); await sleep(50);
+    check(chs[0].getAttribute('aria-pressed') === 'true' && !bar.hidden && /this 1 thing/.test(bar.querySelector('.likego').textContent), 'one tap turns a chip on and shows "Show me more like this 1 thing"');
+    chs[1].click(); await sleep(50);
+    check(/these 2 things/.test(bar.querySelector('.likego').textContent) && d.querySelectorAll('.layer').length > 0, 'a second tap counts 2 and the details stay open');
+    bar.querySelector('.likeclr').click(); await sleep(50);
+    check(bar.hidden && !row.querySelector('.tagz .chip[aria-pressed=true]'), 'Clear turns every chip off and hides the bar');
+    const picks = [chs[0].dataset.tag, chs[1].dataset.tag]; chs[0].click(); chs[1].click(); await sleep(50);
+    bar.querySelector('.likego').click(); await sleep(1200);
+    const n = d.querySelectorAll('#grid .tape').length;
+    check(d.querySelectorAll('.layer').length === 0 && $('#results').classList.contains('on') && n > 0, `the button closes the details and the gallery shows ${n} tapes like ${picks.join(' and ')}`);
+    check($('#rTitle').textContent.startsWith('More like') && !$('#likeEnd').hidden, 'the heading says "More like" with a Clear button');
+    $('#likeEnd').click(); await sleep(200);
+    check($('#likeEnd').hidden && !$('#rTitle').textContent.startsWith('More like'), 'Clear more like this ends it'); } }
+
+check(!d.querySelector('#grid .tape .nm') && !!d.querySelector('#grid .tape .slv + .yr'), 'no name under the gallery tapes, the year line only (Eli, Dec 18)');
 
 // the in-between path: its first question offers titles from whatever catalog is loaded
 $('#home').click(); await sleep(400);

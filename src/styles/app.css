@@ -851,3 +851,10 @@ body:not(.tune-no-spines) .nowatch .hs .hsi{padding-left:var(--mlt-bleed,64px)}
   transition:transform .35s cubic-bezier(.2,.8,.2,1) .15s,opacity .2s ease .15s}
 .person.hasva:hover .deck>.dubn,.person.hasva:focus-within .deck>.dubn{opacity:1;transform:rotate(calc(-.6 * var(--st)));transition-delay:.1s,.1s}
 @media (prefers-reduced-motion:reduce){.deck>.dubn,.deck.en>.dubn{transition:opacity .2s ease}}
+/* more like this (Eli, Dec 18): the bar shows under the details page's tag chips once one is on, centred */
+.likebar{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+.likebar[hidden]{display:none}
+#likeEnd{flex:none}
+#likeEnd[hidden]{display:none}
+/* no name under the tape (CONFIG.galleryTitles false, Eli Dec 18): the year line takes the name's 10px gap */
+.tape .slv+.yr{margin-top:10px}

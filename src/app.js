@@ -301,7 +301,7 @@ function score(t,a){let s=0;const has=(arr,x)=>(arr||[]).includes(x);
   return s}
 
 /* ---------- results (layer 2) ---------- */
-let LIST=[],showAll=false,sortBy=store.get('sort','match'),F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),want=store.get('want',[]),query='';
+let LIST=[],showAll=false,sortBy=store.get('sort','match'),F=store.get('filters',{services:[],audio:'any',hideSeen:false}),seen=store.get('seen',[]),want=store.get('want',[]),query='',like=[];
 /* search matches other titles and synonyms (alt) too, and ignores spaces and punctuation, so "dragonball" and "DBZ" find Dragon Ball */
 const squash=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),hit=(hay,q)=>{hay=(hay||'').toLowerCase();if(hay.includes(q))return true;const k=squash(q);return !!k&&squash(hay).includes(k)};
 function computeList(){const q=query.trim().toLowerCase();
@@ -312,16 +312,22 @@ function computeList(){const q=query.trim().toLowerCase();
   if(F.audio!=='any')rows=rows.filter(r=>(r.t.audio||[]).includes(F.audio));
   if(F.hideSeen)rows=rows.filter(r=>!seen.includes(r.t.id));
   if(F.onlyWant)rows=rows.filter(r=>want.includes(r.t.id));
+  /* more like this (Eli, Dec 18): the tags and genres picked on a details page. A tape needs at least one; the ones that
+     share the most come first, then the usual order */
+  const lk=t=>like.reduce((n,x)=>n+(t.genres.includes(x)||t.tags.includes(x)?1:0),0);
+  if(like.length)rows=rows.filter(r=>(r.k=lk(r.t))>0);
   if(q)rows=rows.filter(r=>hit([r.t.title,r.t.titleJa,...(r.t.alt||[]),...r.t.genres,...r.t.tags,...r.t.mood.map(m=>MOODS[m])].join(' '),q));
-  rows.sort((x,y)=>y.s-x.s||y.t.year-x.t.year);
+  rows.sort((x,y)=>(like.length?y.k-x.k:0)||y.s-x.s||y.t.year-x.t.year);
   const answered=Object.keys(A).length>1;
   LIST.total=rows.length;
-  LIST=(answered&&!q&&!showAll&&!gp.length&&!F.onlyWant?rows.slice(0,CONFIG.maxPicks):rows).map(r=>r.t);
+  LIST=(answered&&!q&&!showAll&&!gp.length&&!F.onlyWant&&!like.length?rows.slice(0,CONFIG.maxPicks):rows).map(r=>r.t);
   /* A to Z (Eli, Dec 17 call): the same tapes, by title; "the" and "a" at the front don't count */
   if(sortBy==='az'){const key=t=>t.title.replace(/^(the|a|an)\s+/i,'');LIST.sort((x,y)=>key(x).localeCompare(key(y),'en',{sensitivity:'base',numeric:true}))}
   LIST.total=rows.length;
   return LIST}
-function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.length} found. ${sortBy==='az'?'A to Z.':'Your answers still set the order.'}`];
+const andList=a=>a.length<3?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function headline(){if(like.length&&!query)return[`More like ${andList(like)}`,`${LIST.length} tapes, the ones that share the most first.`];
+  if(query)return[`Tapes matching “${query}”`,`${LIST.length} found. ${sortBy==='az'?'A to Z.':'Your answers still set the order.'}`];
   if(Object.keys(A).length<=1)return['Every tape on the wall','Search, filter, or open any case.'];
   const m=A.mood&&A.mood!=='any'?MOODS[A.mood].toLowerCase():null,tm=A.time&&A.time!=='any'?{movie:'movie night',short:'short series',long:'long binge'}[A.time]:null;
   let h=A.fork==='fan'?(A.depth==='gem'?'Hidden gems you probably missed':A.depth==='cult'?'Cult classics for your shelf':'Deep cuts for a longtime fan'):m&&tm?`${m[0].toUpperCase()+m.slice(1)} picks for a ${tm}`:'Your picks';
@@ -365,7 +371,7 @@ const WARM=new Set();function warm(t){if(!t||!REAL||WARM.has(t.id))return;WARM.a
   const u=t.art.banner||t.art.cover;if(u){const im=new Image();im.decoding='async';im.src=u;if(im.decode)im.decode().catch(()=>{})}
   if(t.art.cover)realImg(t.art.cover).catch(()=>{})}
 const GRID_STEP=48;let gridShown=0,gridIO=null;
-const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span><span class="nm">${esc(t.title)}</span><span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}${seen.includes(t.id)?'<span class="seen">Seen</span>':want.includes(t.id)?'<span class="seen want">To watch</span>':''}</span></button>`;
+const tileHTML=(t,i)=>`<button class="tape" data-i="${i}"><span class="slv"><span class="peek"><i></i></span><img src="${ART[t.id].url}" alt="${esc(t.title)}" loading="lazy">${stHtml(t)}</span>${CONFIG.galleryTitles?`<span class="nm">${esc(t.title)}</span>`:''}<span class="yr">${t.year} · ${t.format==='movie'?'Movie':t.format==='ova'?'OVA':'Series'}${t.seasons>1?` · ${t.seasons} seasons`:''}${seen.includes(t.id)?'<span class="seen">Seen</span>':want.includes(t.id)?'<span class="seen want">To watch</span>':''}</span></button>`;
 function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,from+GRID_STEP);if(!g||to<=from)return;
   const old=g.querySelector('.gmore');if(old)old.remove();
   g.insertAdjacentHTML('beforeend',LIST.slice(from,to).map((t,k)=>tileHTML(t,from+k)).join('')+(to<LIST.length?'<span class="gmore" aria-hidden="true"></span>':''));gridShown=to;
@@ -373,16 +379,16 @@ function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,fr
   const m=g.querySelector('.gmore');if(m&&typeof IntersectionObserver!=='undefined'){gridIO=gridIO||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))gridMore()},{rootMargin:'900px 0px'});gridIO.disconnect();gridIO.observe(m)}}
 /* nothing fits (design review, Dec 18): say what's in the way and give one button that clears it, instead of pointing
    "on the left", which is above the tapes on a phone */
-const filtersOn=()=>F.services.length||F.audio!=='any'||F.hideSeen||F.onlyWant||(A.genres||[]).length;
+const filtersOn=()=>F.services.length||F.audio!=='any'||F.hideSeen||F.onlyWant||(A.genres||[]).length||like.length;
 function emptyHTML(){const f=filtersOn(),q=!!query.trim();
   const msg=q&&!f?`No tapes match \u201c${esc(query.trim())}\u201d.`:'No tapes fit all of that.';
   const lab=f&&q?'Clear the filters and search':f?'Clear the filters':q?'Clear the search':'';
   return `<div class="empty"><p>${msg}</p>${lab?`<button class="btn" id="emptyClear" type="button">${lab}</button>`:''}</div>`}
 function wireEmpty(){const b=$('#emptyClear');if(!b)return;b.onclick=()=>{
-  F={services:[],audio:'any',hideSeen:false,onlyWant:false};if(A.genres)A.genres=[];
+  F={services:[],audio:'any',hideSeen:false,onlyWant:false};if(A.genres)A.genres=[];like=[];
   if(query){query='';const q=$('#q');if(q)q.value=''}
   store.set('answers',A);store.set('filters',F);renderRail();computeList();renderGrid(true)}}
-function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
+function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;{const lc=$('#likeEnd');if(lc)lc.hidden=!(like.length&&!query)}
   gridShown=0;if(gridIO)gridIO.disconnect();$('#grid').innerHTML=LIST.length?'':emptyHTML();gridMore();wireEmpty();stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
@@ -765,7 +771,7 @@ function rowInner(t){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pa
    <p class="syn">${esc(t.synopsis)}</p>
    ${studiosHTML(t)}
    ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(castCard(pal)).join('')}</div></div>`:''}
-   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<button type="button" class="chip" data-tag="${esc(g)}"${t.genres.includes(g)?' data-genre=""':''} aria-label="Show every ${esc(g)} tape in the gallery">${esc(g)}</button>`).join('')}</div>
+   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<button type="button" class="chip" data-tag="${esc(g)}"${t.genres.includes(g)?' data-genre=""':''} aria-pressed="false">${esc(g)}</button>`).join('')}</div><div class="likebar" hidden><button type="button" class="btn pri likego"></button><button type="button" class="btn likeclr">Clear</button></div>
    ${watchHTML(t)}
    <h3>More like this</h3>
    <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>`}
@@ -947,13 +953,22 @@ $('#soundBtn').onclick=()=>{const was=soundOn;setSound(!soundOn);if(was||soundOn
 setSound(soundOn);
 {const top=$('header.top'),setH=()=>document.documentElement.style.setProperty('--top-h',top.offsetHeight+'px');setH();if(window.ResizeObserver)new ResizeObserver(setH).observe(top)}
 $('#q').addEventListener('focus',()=>document.body.classList.remove('point-search'));
-/* the genre and tag chips on the details page filter the gallery (Eli, Dec 18): close the details and show every tape
-   with that genre (the rail's genre chip lights up) or tag (a search for it, so it shows in the search box) */
-document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.tagz .chip[data-tag]');if(!c)return;
-  const g=c.dataset.tag;sfx('tick');while(stack.length)closeTop(false);showAll=false;
-  if('genre' in c.dataset){A.genres=[g];query='';$('#q').value=''}else{A.genres=[];query=g;$('#q').value=g}
+/* more like this (Eli, Dec 18): on a details page, a tap turns a genre or tag chip on or off. With one or more on, a button
+   shows under the chips, centred, with the count ("Show me more like this 1 thing"), and Clear turns them all off. The button
+   closes the details and brings the gallery back with the tapes that share those picks, the most shared first. Clear on the
+   gallery's heading ends it. */
+const likeBar=w=>{const on=[...w.querySelectorAll('.tagz .chip[aria-pressed=true]')],bar=w.querySelector('.likebar');if(!bar)return;
+  bar.hidden=!on.length;const n=on.length;bar.querySelector('.likego').textContent=`Show me more like ${n===1?'this':'these'} ${n} thing${n===1?'':'s'}`};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target;if(!t)return;
+  const c=t.closest('.tagz .chip[data-tag]'),w=t.closest('.row')||document;
+  if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');sfx('tick');likeBar(w);return}
+  if(t.closest('.likeclr')){w.querySelectorAll('.tagz .chip[aria-pressed=true]').forEach(x=>x.setAttribute('aria-pressed','false'));sfx('tick');likeBar(w);return}
+  if(!t.closest('.likego'))return;
+  like=[...w.querySelectorAll('.tagz .chip[aria-pressed=true]')].map(x=>x.dataset.tag);if(!like.length)return;
+  sfx('tick');while(stack.length)closeTop(false);showAll=false;A.genres=[];query='';$('#q').value='';
   if(!A.fork)A.fork='browse';store.set('answers',A);
   if(!$('#results').classList.contains('on'))wall.freeze();showResults(true)});
+$('#likeEnd').onclick=()=>{like=[];sfx('tick');computeList();renderGrid(true)};
 $('#home').onclick=()=>{while(stack.length)closeTop(false);query='';$('#q').value='';store.get('answers')?showWelcome():startQuiz()};
 $('#searchForm').onsubmit=e=>{e.preventDefault();query=$('#q').value;if(!$('#results').classList.contains('on')){wall.freeze();showResults(true)}else{computeList();renderGrid(true)}};
 $('#q').oninput=e=>{if($('#results').classList.contains('on')){query=e.target.value;computeList();renderGrid(false)}};
