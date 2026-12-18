@@ -246,7 +246,10 @@ const Q={
 const PATHS={new:['fork','mood','time','genres','grew'],some:['fork','loved','stretch','mood','time'],fan:['fork','favs','depth','era','exclude']};
 let A=store.get('answers',{})||{};let qi=0,FIRST=false;
 
-function counterHTML(){if(FIRST)return `<div class="counter"><span class="lcd">PLAY ▶</span><span class="lbl">First time here? Welcome in.</span></div>`;
+// VT323 has no ◀ or ▶, so the browser borrowed them from another font and they sat a pixel or two off (Eli, Dec 18).
+// Drawn instead on VT323's own pixel grid (50 x 80 units, caps 560 tall), so they sit on the baseline at cap height.
+const TRI_R='<svg class="tri" viewBox="0 0 400 560" aria-hidden="true"><path d="M0 0V560H100V480H200V400H300V320H400V240H300V160H200V80H100V0Z"/></svg>';
+function counterHTML(){if(FIRST)return `<div class="counter"><span class="lcd" aria-label="Play">PLAY ${TRI_R}</span><span class="lbl">First time here? Welcome in.</span></div>`;
   const n=A.fork?PATHS[A.fork].length:null,p=n?qi/(n-1||1):0;
   return `<div class="counter"><span class="lcd">00:0${qi+1}<small> / ${n?'00:0'+n:'--:--'}</small></span>
   <svg class="reels go" viewBox="0 0 120 44" aria-hidden="true"><g class="spin"><circle class="tape" cx="26" cy="22" style="r:${8+12*(1-p)}"/><circle class="hub" cx="26" cy="22" r="6"/></g><rect x="40" y="36" width="40" height="2" fill="#3a2f2a"/><g class="spin"><circle class="tape" cx="94" cy="22" style="r:${8+12*p}"/><circle class="hub" cx="94" cy="22" r="6"/></g></svg>

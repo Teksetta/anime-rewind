@@ -39,6 +39,7 @@ const check = (c, m) => c ? console.log('ok   ' + m) : fail(m);
 await sleep(400);
 check(d.body.classList.contains('nogl') !== use3d, use3d ? '3D path runs' : 'flat path runs (no WebGL)');
 check($('#quiz').classList.contains('on'), 'questions show first');
+{ const c=$('#quiz .counter .lcd'), w=$('#welcome .counter .lcd'); check(c && w && !/[◀▶]/.test(c.textContent+w.textContent) && c.querySelectorAll('svg.tri').length===(c.textContent.includes('PLAY')?1:0) && w.querySelectorAll('svg.tri').length===2, 'VCR readout triangles are drawn, not borrowed font characters'); }
 check(!$('#welcome').classList.contains('on') && !$('#results').classList.contains('on'), 'only one screen shows at a time');
 check(/just want to search/.test($('#qcard').textContent) && d.body.classList.contains('point-search'), 'first visit asks: help picking, or search');
 $('#qcard [data-v=help]').click(); await sleep(350);
