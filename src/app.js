@@ -771,7 +771,7 @@ function rowInner(t){const cast=t.cast||[],tags=[...t.genres,...t.tags];const pa
    <p class="syn">${esc(t.synopsis)}</p>
    ${studiosHTML(t)}
    ${cast.length?`<h3>Cast</h3><div class="hs castwrap" role="region" aria-label="Cast, scrolls sideways" tabindex="0"><div class="hsi cast">${cast.map(castCard(pal)).join('')}</div></div>`:''}
-   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<button type="button" class="chip" data-tag="${esc(g)}"${t.genres.includes(g)?' data-genre=""':''} aria-pressed="false">${esc(g)}</button>`).join('')}</div><div class="likebar" hidden><button type="button" class="btn pri likego"></button><button type="button" class="btn likeclr">Clear</button></div>
+   <h3>Genres and tags</h3><div class="chips tagz">${tags.map(g=>`<button type="button" class="chip" data-tag="${esc(g)}"${t.genres.includes(g)?' data-genre=""':''} aria-pressed="false">${esc(g)}</button>`).join('')}</div><div class="likebar off"><div><button type="button" class="btn pri likego">Show me more like this 1 thing</button><button type="button" class="btn likeclr">Clear</button></div></div>
    ${watchHTML(t)}
    <h3>More like this</h3>
    <div class="mlt"><div class="hs mltrow" role="region" aria-label="More like this, scrolls sideways" tabindex="0"><div class="hsi tapes">${similar(t).map((x,k)=>spineTape(x,k)).join('')}</div></div></div>`}
@@ -958,7 +958,7 @@ $('#q').addEventListener('focus',()=>document.body.classList.remove('point-searc
    closes the details and brings the gallery back with the tapes that share those picks, the most shared first. Clear on the
    gallery's heading ends it. */
 const likeBar=w=>{const on=[...w.querySelectorAll('.tagz .chip[aria-pressed=true]')],bar=w.querySelector('.likebar');if(!bar)return;
-  bar.hidden=!on.length;const n=on.length;bar.querySelector('.likego').textContent=`Show me more like ${n===1?'this':'these'} ${n} thing${n===1?'':'s'}`};
+  bar.classList.toggle('off',!on.length);const n=on.length;if(!n)return;bar.querySelector('.likego').textContent=`Show me more like ${n===1?'this':'these'} ${n} thing${n===1?'':'s'}`};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target;if(!t)return;
   const c=t.closest('.tagz .chip[data-tag]'),w=t.closest('.row')||document;
   if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true');sfx('tick');likeBar(w);return}

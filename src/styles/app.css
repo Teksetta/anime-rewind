@@ -852,8 +852,18 @@ body:not(.tune-no-spines) .nowatch .hs .hsi{padding-left:var(--mlt-bleed,64px)}
 .person.hasva:hover .deck>.dubn,.person.hasva:focus-within .deck>.dubn{opacity:1;transform:rotate(calc(-.6 * var(--st)));transition-delay:.1s,.1s}
 @media (prefers-reduced-motion:reduce){.deck>.dubn,.deck.en>.dubn{transition:opacity .2s ease}}
 /* more like this (Eli, Dec 18): the bar shows under the details page's tag chips once one is on, centred */
-.likebar{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}
-.likebar[hidden]{display:none}
+/* it grows in when the first chip goes on and folds away on Clear or when the last chip goes off (Eli, Dec 18: "animate the
+   button in... versus dropping them in"): the row opens, then the keys rise into place with a small overshoot, Clear a beat
+   after. Hidden, it takes no room and can't be tabbed to. Tune: --like-ms, --like-rise. */
+.likebar{--like-ms:340ms;--like-rise:10px;display:grid;grid-template-rows:1fr;margin-top:16px;opacity:1;visibility:visible;
+  transition:grid-template-rows var(--like-ms) cubic-bezier(.2,.8,.2,1),margin-top var(--like-ms) cubic-bezier(.2,.8,.2,1),opacity calc(var(--like-ms) * .6) ease,visibility 0s}
+.likebar>div{min-height:0;overflow:hidden;display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:2px 4px 6px}
+.likebar .btn{transform:none;opacity:1;transition:transform var(--like-ms) cubic-bezier(.34,1.56,.64,1),opacity calc(var(--like-ms) * .6) ease,background-color .15s}
+.likebar .likeclr{transition-delay:60ms}
+.likebar.off{grid-template-rows:0fr;margin-top:0;opacity:0;visibility:hidden;
+  transition:grid-template-rows var(--like-ms) cubic-bezier(.4,0,.2,1),margin-top var(--like-ms) cubic-bezier(.4,0,.2,1),opacity calc(var(--like-ms) * .5) ease,visibility 0s linear var(--like-ms)}
+.likebar.off .btn{transform:translateY(calc(-1 * var(--like-rise))) scale(.94);opacity:0;transition-duration:calc(var(--like-ms) * .5);transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.likebar,.likebar.off,.likebar .btn,.likebar.off .btn{transition:opacity .15s,visibility 0s;transform:none}}
 #likeEnd{flex:none}
 #likeEnd[hidden]{display:none}
 /* no name under the tape (CONFIG.galleryTitles false, Eli Dec 18): the year line takes the name's 10px gap */

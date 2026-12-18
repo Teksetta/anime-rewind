@@ -142,14 +142,16 @@ check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
 
 { d.querySelector('#grid .tape').click(); await sleep(fly ? 2200 : 600);
   const row = d.querySelector('.layer .row'), chs = row ? [...row.querySelectorAll('.tagz .chip')] : [], bar = row && row.querySelector('.likebar');
-  check(chs.length > 1 && chs.every(c => c.tagName === 'BUTTON') && !!bar && bar.hidden, 'details page tag chips are buttons and the more-like bar waits hidden (Eli, Dec 18)');
+  check(chs.length > 1 && chs.every(c => c.tagName === 'BUTTON') && !!bar && bar.classList.contains('off'), 'details page tag chips are buttons and the more-like bar waits hidden (Eli, Dec 18)');
   if (chs.length > 1 && bar) {
     chs[0].click(); await sleep(50);
-    check(chs[0].getAttribute('aria-pressed') === 'true' && !bar.hidden && /this 1 thing/.test(bar.querySelector('.likego').textContent), 'one tap turns a chip on and shows "Show me more like this 1 thing"');
+    check(chs[0].getAttribute('aria-pressed') === 'true' && !bar.classList.contains('off') && /this 1 thing/.test(bar.querySelector('.likego').textContent), 'one tap turns a chip on and shows "Show me more like this 1 thing"');
     chs[1].click(); await sleep(50);
     check(/these 2 things/.test(bar.querySelector('.likego').textContent) && d.querySelectorAll('.layer').length > 0, 'a second tap counts 2 and the details stay open');
     bar.querySelector('.likeclr').click(); await sleep(50);
-    check(bar.hidden && !row.querySelector('.tagz .chip[aria-pressed=true]'), 'Clear turns every chip off and hides the bar');
+    check(bar.classList.contains('off') && !row.querySelector('.tagz .chip[aria-pressed=true]'), 'Clear turns every chip off and hides the bar');
+    { const css = await readFile(new URL('../src/styles/app.css', import.meta.url), 'utf8');
+    check(/\.likebar\{[^}]*transition:grid-template-rows/.test(css) && /\.likebar\.off\{[^}]*visibility:hidden/.test(css), 'the bar grows in and folds away rather than popping (Eli, Dec 18)'); }
     const picks = [chs[0].dataset.tag, chs[1].dataset.tag]; chs[0].click(); chs[1].click(); await sleep(50);
     bar.querySelector('.likego').click(); await sleep(1200);
     const n = d.querySelectorAll('#grid .tape').length;
