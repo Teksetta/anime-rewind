@@ -103,3 +103,9 @@ body:not(.tune-no-spines) .drawer .mlt .tape{--sp-h:168px;border:0;background:no
 .empty{color:var(--muted);padding:24px 0}
 .flyer{position:fixed;z-index:20;pointer-events:none;transform-origin:50% 50%}
 @media (max-width:760px){.cols{grid-template-columns:1fr;padding-top:60px}.sleeve{width:min(60vw,220px)}.mbar p{display:none}}
+/* face-out: a special tape stands cover-forward (the app's hover pose, held), and the next spine leans on it */
+body:not(.tune-no-spines) .drawer .mlt .tape.face{--cr:0deg;width:var(--cw);transform:none;margin-right:calc(var(--lx) + 4px);z-index:1}
+body:not(.tune-no-spines) .drawer .mlt .tape.face .box{transform:translateZ(calc(var(--sw) / -2)) rotateY(-90deg)}
+body:not(.tune-no-spines) .drawer .mlt .tape.face::after{width:calc(var(--cw) * 1.15);left:calc(var(--cw) * -.05)}
+body:not(.tune-no-spines) .drawer .mlt .tape.face:hover,body:not(.tune-no-spines) .drawer .mlt .tape.face:focus-visible{transform:translateY(-4px);z-index:2}
+body:not(.tune-no-spines) .drawer .mlt .tape.face.here .slv{box-shadow:0 0 0 2px var(--accent)}

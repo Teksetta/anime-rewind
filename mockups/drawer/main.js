@@ -120,23 +120,42 @@ $('#dctl').addEventListener('click', e => {
   renderCtl(); renderBody(); $('#dbody').scrollTop = 0;
 });
 const spineCount = t => t.seasons > 1 ? [String(t.seasons), 'SEASONS'] : null;
-function spine(t) {
+function spine(t, face = false) {
   const sc = spineCount(t), [a, b] = [t.palette[1], t.palette[2]], here = t.id === cur.id, role = D.src.role && D.src.role(t);
-  return `<button type="button" class="tape${here ? ' here' : ''}" data-id="${t.id}" style="--a:${a};--b:${b}" aria-label="${esc(t.title)}, ${t.year}${role ? `, as ${esc(role)}` : ''}${here ? ', showing now' : ''}" title="${esc(t.title)} (${t.year})${role ? ` · ${esc(role)}` : ''}">
+  return `<button type="button" class="tape${here ? ' here' : ''}${face ? ' face' : ''}" data-id="${t.id}" style="--a:${a};--b:${b}" aria-label="${esc(t.title)}, ${t.year}${role ? `, as ${esc(role)}` : ''}${here ? ', showing now' : ''}" title="${esc(t.title)} (${t.year})${role ? ` · ${esc(role)}` : ''}">
     <span class="box"><span class="spn" aria-hidden="true"><span class="sa">${REAL && t.banner ? `<img src="${esc(t.banner)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="sd"></span><span class="sr"></span><b${sc ? '' : ' class="full"'}>${esc(t.title)}</b>${sc ? `<span class="sc" style="--lf:${Math.min(14, 95 / sc[1].length).toFixed(1)};--nf:${Math.min(62, 140 / sc[0].length).toFixed(1)}"><em>${sc[1]}</em><i>${sc[0]}</i></span>` : ''}</span>
     <span class="slv">${coverHTML(t)}</span></span><span class="nm">${esc(t.title)}</span></button>`;
 }
-/* how many spines fit on one shelf: the drawer's width, less the upright first tape's lean and room for one to turn */
-function perShelf() {
-  const w = $('#dbody').clientWidth - 40, h = parseFloat(getComputedStyle($('#drawer')).getPropertyValue('--sp-h')) || 168, sw = h * .134;
-  return Math.max(4, Math.floor((w - h * Math.sin(8.5 * Math.PI / 180) - h * 300 / 540) / (sw + .6)) + 1);
+/* ---------- face-out tapes: the "special" ones stand cover-forward, like a video store's display ----------
+   One rule, easy to change: the top FACE.perEra shows by popularity in each decade shelf group (after the filter),
+   plus the show you came from. Set perEra to 0 for all spines, or current to false to leave yours spine-out. */
+const FACE = { perEra: 2, current: true };
+function specials(list) {
+  const top = list.slice().sort((x, y) => y.pop - x.pop).slice(0, FACE.perEra).map(t => t.id);
+  return new Set(FACE.current ? [...top, cur.id] : top);
+}
+/* filling shelves by width: a spine leans and takes its strip, a face-out tape stands and takes its cover's width,
+   and each shelf keeps room for one spine to turn to its cover on hover */
+function shelvesFor(list, face) {
+  const h = parseFloat(getComputedStyle($('#drawer')).getPropertyValue('--sp-h')) || 168;
+  const sw = h * .134, cw = h * 300 / 540, lx = h * Math.sin(8.5 * Math.PI / 180);
+  const room = $('#dbody').clientWidth - 40 - (cw - sw) - 4;
+  const wide = (t, first) => face.has(t.id) ? cw + lx + 4 : first ? sw + lx : sw / Math.cos(8.5 * Math.PI / 180) + .6;
+  const out = []; let row = [], used = 0;
+  for (const t of list) {
+    const w = wide(t, !row.length);
+    if (row.length && used + w > room) { out.push(row); row = []; used = 0; }
+    used += wide(t, !row.length); row.push(t);
+  }
+  if (row.length) out.push(row);
+  return out;
 }
 function renderBody() {
   let L = D.src.list.filter(t => D.filter === 'all' || (D.filter === 'movie' ? t.format === 'movie' : t.format !== 'movie'));
   L = L.slice().sort(D.sort === 'new' ? (x, y) => y.year - x.year || y.pop - x.pop : (x, y) => y.pop - x.pop);
   const groups = D.group ? ERAS.map(([k, lab]) => [lab, L.filter(t => t.era === k)]).filter(g => g[1].length) : [['', L]];
-  const per = perShelf(), shelves = list => { const out = []; for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per)); return out; };
-  $('#dbody').innerHTML = groups.map(([lab, list]) => `<section class="era">${lab ? `<h3>${lab} <span>${list.length}</span></h3>` : ''}<div class="mlt">${shelves(list).map(s => `<div class="tapes shelf">${s.map(spine).join('')}</div>`).join('')}</div></section>`).join('')
+  $('#dbody').innerHTML = groups.map(([lab, list]) => { const face = specials(list);
+    return `<section class="era">${lab ? `<h3>${lab} <span>${list.length}</span></h3>` : ''}<div class="mlt">${shelvesFor(list, face).map(s => `<div class="tapes shelf">${s.map(t => spine(t, face.has(t.id))).join('')}</div>`).join('')}</div></section>`; }).join('')
     || '<p class="empty">Nothing here with that filter.</p>';
   spFit($('#dbody'));
 }
