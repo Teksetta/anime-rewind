@@ -6,7 +6,7 @@
 body.lights-on #neon.home{display:none!important}   /* three sets display:block inline */
 /* while the neon is home, the text logo stays as the button (keyboard, screen readers) but shows nothing in the dark */
 body.neon-live #home{color:transparent;-webkit-text-stroke:0;text-shadow:none;animation:none;font-size:0;position:relative}
-/* in the dark the #home button is the slot for the one-line "Anime REWIND" lockup: as tall as --lockup-h, as wide as
+/* in the dark the #home button is the slot for the one-line "Anime CLERK" lockup: as tall as --lockup-h, as wide as
    the lettering, and never so wide that it crowds out search and the switches on the right */
 body.neon-live #home{height:var(--lockup-h);width:calc(var(--lockup-h) * var(--lockup-ratio,10.7));max-width:calc(100% - 210px);overflow:hidden;flex:none;margin-left:calc(var(--lockup-left,16px) - max(4vw,16px))}
 /* in the bar, the glow and haze fade out before the canvas edge instead of stopping in a line */
