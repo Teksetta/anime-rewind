@@ -1,0 +1,327 @@
+// Tape wall mock: four ways the floating tapes behind the questions could move (Eli, Dec 18: "Mock 1,2,3 and 5 please").
+// 1 Rental shelf parallax, 2 Answer-driven drift, 3 Rewind stream, 5 Return slot pile. A standalone page, not part of the app.
+// It uses the app's own VHS sleeve (wallKit, the same model the drifting wall uses) and the same camera, lights and fog as
+// the app's wall, so only the motion differs. Dev: npm run dev, then open /mockups/wall/ . Build: see vite.config.js here.
+import '../../src/styles/theme.css';
+import './wall.css';
+import * as THREE from 'three';
+import { wallKit, FILES, webglOK } from '../spin/tape3d-spin.js';
+import SHOWS from './shows.json';
+
+const DEV = import.meta.env.DEV;
+/* claude.ai can't load AniList's pictures, so there the drawn stand-in covers show; real covers load in the Codespace */
+const REAL = !/claude|anthropic|usercontent/.test(location.hostname);
+if (!DEV) FILES.glb = 'vhs.gltf.json';
+const BASE = DEV ? '/vhs/' : 'vhs/';
+const MOTION = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = t => t * t * (3 - 2 * t);
+
+/* ---------- Tune: the values worth trying, saved in this browser ---------- */
+const TKEY = 'animeRewind.wallTune';
+const TUNE = [ // key, label, min, max, step, default, group
+  ['count', 'Tapes floating (drift and rewind)', 20, 120, 1, 68, 'Everything'],
+  ['bright', 'Tape brightness', .3, 1.3, .05, 1, 'Everything'],
+  ['shelfSpeed', 'Drift speed', 0, 1.5, .02, .3, '1 Rental shelf'],
+  ['shelfLayers', 'Layers of shelves', 2, 3, 1, 3, '1 Rental shelf'],
+  ['shelfGap', 'Space from one tape to the next', .62, 1.6, .02, .86, '1 Rental shelf'],
+  ['shelfEmpty', 'Share of empty slots', 0, .5, .01, .12, '1 Rental shelf'],
+  ['shelfGlow', 'Shelf edge glow (0 = none)', 0, 1, .05, .35, '1 Rental shelf'],
+  ['driftSpeed', 'Float speed', 0, 2, .05, 1, '2 Answer drift'],
+  ['fwd', 'How far the matches come forward', 0, 5, .1, 2.4, '2 Answer drift'],
+  ['back', 'How far the rest fall back', 0, 8, .1, 4, '2 Answer drift'],
+  ['dim', 'The rest dim to (1 = no dim)', .1, 1, .05, .45, '2 Answer drift'],
+  ['ease', 'Time to move (s)', .2, 4, .1, 1.4, '2 Answer drift'],
+  ['flow', 'Play speed', 0, 2, .05, .5, '3 Rewind stream'],
+  ['rewX', 'Rewind speed (times play speed)', 5, 80, 1, 36, '3 Rewind stream'],
+  ['rewS', 'Rewind length (s)', .4, 4, .1, 1.4, '3 Rewind stream'],
+  ['dropEvery', 'A tape drops every (s)', .3, 8, .1, 2.2, '5 Return pile'],
+  ['grav', 'Fall speed (gravity)', 2, 30, .5, 14, '5 Return pile'],
+  ['pileMax', 'Tapes in the pile before the bin empties', 10, 80, 1, 42, '5 Return pile']
+];
+const V = Object.fromEntries(TUNE.map(r => [r[0], r[5]]));
+try { Object.assign(V, JSON.parse(localStorage.getItem(TKEY) || '{}')); } catch (e) {}
+const saveTune = () => { try { localStorage.setItem(TKEY, JSON.stringify(V)); } catch (e) {} };
+
+/* ---------- cover art: a drawn stand-in, swapped for the real cover where the image host allows it ---------- */
+function wrap(x, text, max) { const out = []; let line = '';
+  for (const w of text.split(/\s+/)) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out; }
+function drawn(t) {
+  const W = 300, H = 540, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); if (!x) return c;
+  const [a, b, d] = t.art.palette, g = x.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, b); g.addColorStop(1, d); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = a; x.globalAlpha = .9; x.beginPath(); x.arc(W * .62, H * .34, W * .3, 0, TAU); x.fill(); x.globalAlpha = 1;
+  x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 6; i++) x.fillRect(0, H * .34 + i * H * .045, W, H * .012);
+  x.fillStyle = '#0b0b0d'; x.fillRect(0, 0, W, H * .065); x.fillRect(0, H * .935, W, H * .065);
+  let fs = W * .15, lines; do { x.font = `800 ${fs}px Archivo, sans-serif`; lines = wrap(x, t.title.toUpperCase(), W * .86); fs -= 2; } while (lines.length > 3 && fs > 14);
+  const lh = fs * 1.02; let y = H * .88 - lines.length * lh; x.fillStyle = '#fff'; x.textBaseline = 'top';
+  lines.forEach((l, i) => x.fillText(l, W * .07, y + i * lh)); return c;
+}
+const ART = {};
+const artFor = t => ART[t.id] || (ART[t.id] = { cover: drawn(t), users: [], real: false });
+function loadReal(t) {
+  const A = artFor(t); if (!REAL || A.real || !t.art.cover) return; A.real = true;
+  const one = u => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = u; });
+  one(t.art.cover + '?cors=1').catch(() => one(t.art.cover)).then(im => {
+    const c = A.cover, x = c.getContext('2d'), s = Math.max(c.width / im.width, c.height / im.height);
+    x.drawImage(im, (c.width - im.width * s) / 2, (c.height - im.height * s) / 2, im.width * s, im.height * s);
+    A.users.forEach(f => f());
+  }).catch(() => {});
+}
+
+/* ---------- the scene: the app wall's camera, lights and fog ---------- */
+let GL = webglOK(), r = null, scene, cam, kit = null;
+const FLAT = new THREE.BoxGeometry(.56, 1, .13);
+const MATS = {};
+function matFor(t) {
+  const have = MATS[t.id]; if (have && have.kit === !!kit) return have.mat;
+  const A = artFor(t); let mat;
+  if (kit) { const s = kit.sleeveMat(t, A.cover); A.users.push(() => s.paint(A.cover)); mat = s.mat; }
+  else { const tx = new THREE.CanvasTexture(A.cover); tx.encoding = THREE.sRGBEncoding; A.users.push(() => { tx.needsUpdate = true; });
+    const sp = new THREE.MeshStandardMaterial({ color: new THREE.Color(t.art.palette[2]).lerp(new THREE.Color('#111'), .3), roughness: .6 });
+    const ed = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: .5 });
+    mat = [sp, sp, ed, ed, new THREE.MeshStandardMaterial({ map: tx, roughness: .38 }), sp]; }
+  (Array.isArray(mat) ? mat : [mat]).forEach(m => { m.userData.base = m.color.clone(); });
+  MATS[t.id] = { mat, kit: !!kit }; loadReal(t); return mat;
+}
+/* brightness per show: Tune's brightness, times the dimming in Answer drift */
+const DIM = {};
+function shade() { for (const id in MATS) { const k = V.bright * (DIM[id] ?? 1), m = MATS[id].mat;
+  (Array.isArray(m) ? m : [m]).forEach(x => x.color.copy(x.userData.base).multiplyScalar(k)); } }
+
+const POOL = 200, tapes = [];
+function makeTape(i) {
+  const show = SHOWS[i % SHOWS.length], mesh = new THREE.Mesh(kit ? kit.sleeveGeo : FLAT, matFor(show));
+  if (kit) mesh.add(new THREE.Mesh(kit.caseGeo, kit.casMat));
+  mesh.visible = false; scene.add(mesh); return { mesh, show };
+}
+function setShow(tp, t) { tp.show = t; tp.mesh.material = matFor(t); }
+function upgrade(k) { kit = k;
+  for (const tp of tapes) { tp.mesh.geometry = k.sleeveGeo; tp.mesh.material = matFor(tp.show); tp.mesh.add(new THREE.Mesh(k.caseGeo, k.casMat)); }
+  shade(); }
+function hideAll() { for (const tp of tapes) { tp.mesh.visible = false; tp.mesh.rotation.set(0, 0, 0); tp.mesh.rotation.order = 'XYZ'; } }
+
+const day = () => document.body.classList.contains('lights-on');
+function fog() { if (!scene) return; scene.fog = new THREE.Fog(new THREE.Color(day() ? '#ece7de' : '#0f0e15'), 7, 17); if (MODE && MODE.lights) MODE.lights(); }
+
+/* ---------- 1 Rental shelf parallax ---------- */
+/* Shelves at two or three depths, like walking past a video store wall: the near rack slides by faster than the far wall.
+   Each layer is rows of tapes standing face out on a dim plank; a few slots sit empty, the way a real shelf does. */
+const shelf = {
+  key: 'shelf', n: '1', name: 'Rental shelf', sub: 'Layers drifting past',
+  about: 'Dim shelves at different depths slide sideways, the near rack faster than the far wall, like walking past a video store.',
+  enter() {
+    this.layers = []; this.extra = []; const R = rng(7); let used = 0;
+    /* front: one low rack along the bottom; middle: a rack across the middle; back: the wall's upper shelves, above the
+       rack (the rack hides the wall's lower ones, so they'd only cost frames) */
+    const specs = [
+      { z: -.5, k: 1, tops: [-3.45] },
+      { z: -4, k: .6, tops: [-2.4, -.95, .5] },
+      { z: -7.5, k: .36, tops: [1.95, 3.4, 4.85] }
+    ].slice(0, V.shelfLayers);
+    if (V.shelfLayers === 2) specs[1].tops = [-2.4, -.95, .5, 1.95, 3.4];
+    const plankMat = new THREE.MeshStandardMaterial({ color: 0x1a1823, roughness: .9 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xff4fb8, transparent: true, opacity: V.shelfGlow });
+    this.plankMat = plankMat; this.glowMat = glowMat; this.lights();
+    for (const s of specs) {
+      const d = 7 - s.z, halfW = d * Math.tan(25 * Math.PI / 180) * cam.aspect, n = Math.ceil((halfW * 2 + 2) / V.shelfGap), W = n * V.shelfGap;
+      const L = { z: s.z, k: s.k, W, off: 0, tapes: [] };
+      for (const top of s.tops) {
+        if (used + n > POOL) continue;   /* a whole row or none: a part row would leave a gap that drifts past */
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(W + 4, .05, .36), plankMat); plank.position.set(0, top - .025, s.z - .05); scene.add(plank); this.extra.push(plank);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(W + 4, .014, .01), glowMat); edge.position.set(0, top - .008, s.z + .135); scene.add(edge); this.extra.push(edge);
+        for (let i = 0; i < n; i++) {
+          if (R() < V.shelfEmpty) continue;
+          const tp = tapes[used++]; setShow(tp, SHOWS[(i * 7 + Math.round(top * 13) + Math.round(s.z * 5) + 100) % SHOWS.length]);
+          tp.base = i * V.shelfGap; tp.mesh.visible = true;
+          tp.mesh.position.set(0, top + .5, s.z); tp.mesh.rotation.set(0, (R() - .5) * .14, (R() - .5) * .03);
+          L.tapes.push(tp);
+        }
+      }
+      this.layers.push(L);
+    }
+  },
+  update(dt) {
+    for (const L of this.layers) { L.off += V.shelfSpeed * L.k * dt * (MOTION ? 1 : 0);
+      for (const tp of L.tapes) { let x = (tp.base + L.off) % L.W; if (x < 0) x += L.W; tp.mesh.position.x = x - L.W / 2; } }
+  },
+  lights() { if (!this.plankMat) return; this.plankMat.color.set(day() ? 0xcfc6b8 : 0x1a1823); this.glowMat.color.set(day() ? 0xc7bfb2 : 0xff4fb8); this.glowMat.opacity = V.shelfGlow; },
+  tune() { this.glowMat && (this.glowMat.opacity = V.shelfGlow); },
+  rebuildOn: ['shelfLayers', 'shelfGap', 'shelfEmpty'],
+  exit() { for (const m of this.extra) { scene.remove(m); m.geometry.dispose(); } this.extra = []; this.layers = []; }
+};
+
+/* ---------- 2 Answer-driven drift ---------- */
+/* The app's drifting wall, but each answer sorts it: tapes that fit float forward (and turn once as they come), the rest sink
+   back into the fog and dim. Answer the card to try it. */
+let ANS = {};
+const fits = t => (!ANS.mood || t.mood.includes(ANS.mood)) && (!ANS.time || t.length === ANS.time);
+const anyAns = () => !!(ANS.mood || ANS.time);
+const drift = {
+  key: 'drift', n: '2', name: 'Answer drift', sub: 'Your answers sort the wall',
+  about: 'The wall floats as it does now. Each answer sorts it: shows that fit come forward and turn once, the rest sink back and dim.',
+  enter() { const R = rng(42); this.list = tapes.slice(0, V.count);
+    this.list.forEach((tp, i) => { setShow(tp, SHOWS[i % SHOWS.length]); tp.mesh.visible = true;
+      tp.mesh.position.set(-12 + R() * 24, -8 + R() * 16, 0); tp.z0 = -9 + R() * 8; tp.dz = 0; tp.ph = R() * 6; tp.ry = (R() - .5) * .9; tp.spin = 1;
+      tp.mesh.rotation.set((R() - .5) * .3, tp.ry, (R() - .5) * .3); tp.was = null; });
+    this.answer(); },
+  answer() { const on = anyAns();
+    for (const tp of this.list) { const f = on ? fits(tp.show) : null; if (f && tp.was !== true) tp.spin = -Math.random() * .5; tp.was = f; }
+    readout(); },
+  update(dt, now) { const sp = MOTION ? V.driftSpeed : 0, on = anyAns(), a = 1 - Math.exp(-dt * 3 / V.ease);
+    for (const s of SHOWS) { const target = on && !fits(s) ? V.dim : 1; DIM[s.id] = (DIM[s.id] ?? 1) + (target - (DIM[s.id] ?? 1)) * a; }
+    for (const tp of this.list) { const m = tp.mesh;
+      m.position.x += .32 * sp * dt; m.position.y += .52 * sp * dt;
+      if (m.position.y > 8.5) { m.position.y -= 17; m.position.x -= Math.random() * 6; } if (m.position.x > 12.5) m.position.x -= 25;
+      const target = !on ? 0 : fits(tp.show) ? V.fwd : -V.back; tp.dz += (target - tp.dz) * a; m.position.z = tp.z0 + tp.dz;
+      if (tp.spin < 1) tp.spin = Math.min(1, tp.spin + dt / 1.1);
+      m.rotation.y = tp.ry + (MOTION ? Math.sin(now / 1600 + tp.ph) * .12 : 0) + TAU * smooth(clamp(tp.spin, 0, 1)); }
+    shade(); },
+  exit() { for (const s of SHOWS) delete DIM[s.id]; shade(); }
+};
+
+/* ---------- 3 Rewind stream ---------- */
+/* Tapes flow slowly one way, like a tape playing. On load, and when you skip the questions, the whole stream rewinds:
+   it races back the other way for a moment with a VCR readout and tracking lines, then settles into play again. */
+const rew = {
+  key: 'rewind', n: '3', name: 'Rewind stream', sub: 'Plays slow, rewinds fast',
+  about: 'Tapes flow slowly to the right, like a tape playing. On load and when you skip, the stream rewinds fast the other way, then plays on.',
+  enter() { const R = rng(11); this.list = tapes.slice(0, V.count); this.t = -1;
+    this.list.forEach((tp, i) => { setShow(tp, SHOWS[(i * 5) % SHOWS.length]); tp.mesh.visible = true;
+      tp.mesh.position.set(-15 + R() * 30, -6.5 + R() * 13, -9 + R() * 8); tp.ph = R() * 6; tp.ry = (R() - .5) * .6; tp.y0 = tp.mesh.position.y; });
+    clearTimeout(this.tm); this.tm = setTimeout(() => this.burst(), 500); },
+  burst() { if (!MOTION) return; this.t = 0; },
+  env() { if (this.t < 0) return 0; const T = V.rewS, up = Math.min(.22, T * .2), down = Math.min(.6, T * .4);
+    if (this.t < up) return smooth(this.t / up); if (this.t > T - down) return smooth(clamp((T - this.t) / down, 0, 1)); return 1; },
+  update(dt, now) { if (this.t >= 0) { this.t += dt; if (this.t > V.rewS) this.t = -1; }
+    const e = this.env(), v = (MOTION ? V.flow : 0) * (1 - e - e * V.rewX);
+    $('#rew').classList.toggle('on', e > .05); if (e > .05) $('#rew').style.setProperty('--band', (40 + Math.sin(now / 90) * 30) + '%');
+    for (const tp of this.list) { const m = tp.mesh; m.position.x += v * dt;
+      if (m.position.x > 15) m.position.x -= 30; if (m.position.x < -15) m.position.x += 30;
+      m.position.y = tp.y0 + (MOTION ? Math.sin(now / 2200 + tp.ph) * .18 : 0);
+      m.rotation.set(0, tp.ry + (MOTION ? Math.sin(now / 1700 + tp.ph) * .1 : 0) + e * .45, e * Math.sin(now / 40 + tp.ph) * .02); } },
+  exit() { clearTimeout(this.tm); $('#rew').classList.remove('on'); }
+};
+
+/* ---------- 5 Return slot pile ---------- */
+/* Now and then a tape drops in from the top, tumbles and lands on a loose pile at the bottom, like the return bin at a
+   rental store. When the pile is full, the bin empties and it starts again. */
+const FLOOR = -3.7, X0 = -6.6, X1 = 6.6, BIN = .22, NB = Math.ceil((X1 - X0) / BIN);
+const pile = {
+  key: 'pile', n: '5', name: 'Return pile', sub: 'Tapes drop into a bin',
+  about: 'Now and then a tape drops in from the top and lands on a loose pile at the bottom, like a store\'s return bin. When the pile is full, the bin empties.',
+  enter() { this.R = rng(5); this.h = new Float32Array(NB * 2); this.live = []; this.free = tapes.slice(0, POOL); this.next = .6; this.emptying = -1; this.k = 0;
+    const pre = Math.min(18, Math.floor(V.pileMax / 2)); for (let i = 0; i < pre; i++) this.drop(true); },
+  drop(settled) { const tp = this.free.shift(); if (!tp) return; const R = this.R;
+    setShow(tp, SHOWS[(this.k++ * 11 + 3) % SHOWS.length]); const m = tp.mesh; m.visible = true; m.rotation.order = 'YXZ';
+    const yaw = (R() - .5) * 1.8, tilt = .12 + R() * .3, x = X0 + .7 + R() * (X1 - X0 - 1.4), z = -3.3 + R() * 1.6;
+    const half = Math.abs(Math.cos(yaw)) * .28 + Math.abs(Math.sin(yaw)) * .5, b0 = clamp(Math.floor((x - half - X0) / BIN), 0, NB - 1), b1 = clamp(Math.ceil((x + half - X0) / BIN), 0, NB - 1);
+    /* the pile keeps a height for each strip across, in two rows (back and front), so tapes land on what's under them */
+    const row = z > -2.5 ? NB : 0; let base = 0; for (let b = b0; b <= b1; b++) base = Math.max(base, this.h[row + b]);
+    const rest = FLOOR + base + .07 + Math.sin(tilt) * .45, top = base + .1 + Math.sin(tilt) * .3;
+    for (let b = b0; b <= b1; b++) this.h[row + b] = Math.max(this.h[row + b], top - (Math.abs(b - (b0 + b1) / 2) / ((b1 - b0) / 2 + 1)) * .08);
+    Object.assign(tp, { yaw, tilt, rest, vy: 0, st: settled ? 2 : 0, t: 0, spinX: (R() - .5) * 6, spinY: (R() - .5) * 4, spinZ: (R() - .5) * 3 });
+    m.position.set(x, settled ? rest : 6.5, z);
+    if (settled) m.rotation.set(-Math.PI / 2 + tilt, yaw, 0); else m.rotation.set(R() * TAU, R() * TAU, 0);
+    this.live.push(tp); },
+  empty() { if (this.emptying < 0) this.emptying = 0; },
+  update(dt) { const R = this.R;
+    if (this.emptying >= 0) { this.emptying += dt; const e = this.emptying;
+      for (const tp of this.live) { tp.mesh.position.y -= dt * (2 + e * 9); tp.mesh.position.x += Math.sin(e * 40 + tp.yaw * 9) * .004; }
+      if (e > 1.3) { for (const tp of this.live) { tp.mesh.visible = false; this.free.push(tp); } this.live = []; this.h.fill(0); this.emptying = -1; this.next = .4; }
+    } else if (MOTION) { this.next -= dt; if (this.next <= 0) { this.drop(false); this.next = V.dropEvery * (.6 + R() * .8);
+        if (this.live.filter(t => t.st === 2).length >= V.pileMax) this.empty(); } }
+    for (const tp of this.live) { const m = tp.mesh;
+      if (tp.st === 0) { tp.vy += V.grav * dt; m.position.y -= tp.vy * dt; m.rotation.x += tp.spinX * dt; m.rotation.y += tp.spinY * dt; m.rotation.z += tp.spinZ * dt;
+        if (m.position.y <= tp.rest) { m.position.y = tp.rest; tp.st = 1; tp.t = 0; tp.from = m.rotation.clone(); } }
+      else if (tp.st === 1) { tp.t = Math.min(1, tp.t + dt / .32); const k = smooth(tp.t), f = tp.from;
+        const near = (a, b) => b + ((((a - b) % TAU) + TAU * 1.5) % TAU - Math.PI);   /* settle the short way round */
+        m.rotation.set(near(f.x, -Math.PI / 2 + tp.tilt) * (1 - k) + (-Math.PI / 2 + tp.tilt) * k, near(f.y, tp.yaw) * (1 - k) + tp.yaw * k, near(f.z, 0) * (1 - k));
+        m.position.y = tp.rest + Math.sin(Math.PI * tp.t) * .1 * (1 - tp.t); if (tp.t >= 1) tp.st = 2; } } },
+  exit() {}
+};
+
+const MODES = [shelf, drift, rew, pile];
+let MODE = null;
+function setMode(md, first) {
+  if (MODE && MODE.exit) MODE.exit(); hideAll(); MODE = md; try { localStorage.setItem('animeRewind.wallMode', md.key); } catch (e) {}
+  if (GL) md.enter(); marks(); readout();
+  if (!first && GL) { r.domElement.style.transition = 'none'; r.domElement.style.opacity = 0; requestAnimationFrame(() => { r.domElement.style.transition = 'opacity .5s'; r.domElement.style.opacity = 1; }); }
+}
+
+/* ---------- the stand-in question card ---------- */
+const Q = [
+  { id: 'mood', q: 'What are you in the mood for?', opts: [['light', 'Something light', 'Laughs and good vibes'], ['emotional', 'Something emotional', 'Bring the tissues'], ['intense', 'Something intense', 'Edge of your seat'], ['mind', 'Something mind-bending', 'Make my brain hurt']] },
+  { id: 'time', q: 'How much time do you want to give it?', opts: [['movie', 'A movie', 'One sitting, about two hours'], ['short', 'A short series', 'Under about 26 episodes'], ['long', 'A long binge', 'Something to live in for weeks']] }
+];
+let qi = 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function card() {
+  const done = qi >= Q.length, d = Q[Math.min(qi, Q.length - 1)], n = SHOWS.filter(fits).length;
+  $('#card').innerHTML = `<div class="counter"><span class="lcd">${done ? 'STOP ■' : `00:0${qi + 1}<small> / 00:0${Q.length}</small>`}</span><span class="lbl">${done ? 'Sample answers in' : `Question ${qi + 1} of ${Q.length}`}</span></div>
+    <h3>${done ? 'That\'s the sample.' : esc(d.q)}</h3><p class="hint">${done ? `${n} of ${SHOWS.length} shows fit your answers.` : 'A stand-in for the real card, so you can judge the wall behind it.'}</p>
+    ${done ? '' : `<div class="opts">${d.opts.map(([v, l, s], i) => `<button class="opt" data-v="${v}" aria-pressed="${ANS[d.id] === v}"><kbd>${i + 1}</kbd><div><b>${esc(l)}</b><span>${esc(s)}</span></div></button>`).join('')}</div>`}
+    <div class="cnav"><button class="key small" id="cBack" type="button" ${qi ? '' : 'disabled'}>Back</button><span class="fit" id="fit"></span>
+      ${done ? '<button class="key small" id="cOver" type="button">Start over</button>' : '<button class="key small" id="cSkip" type="button">Skip</button>'}</div>`;
+  $('#card').querySelectorAll('.opt').forEach(b => b.onclick = () => { ANS[d.id] = b.dataset.v; qi++; card(); if (MODE === drift) drift.answer(); });
+  $('#cBack').onclick = () => { qi = Math.max(0, qi - 1); delete ANS[Q[qi].id]; card(); if (MODE === drift) drift.answer(); };
+  if ($('#cSkip')) $('#cSkip').onclick = () => { if (MODE === rew) rew.burst(); qi = 0; ANS = {}; card(); if (MODE === drift) drift.answer(); };
+  if ($('#cOver')) $('#cOver').onclick = () => { qi = 0; ANS = {}; card(); if (MODE === drift) drift.answer(); };
+  readout();
+}
+function readout() { const f = $('#fit'); if (!f) return; f.textContent = MODE === drift && anyAns() ? `${SHOWS.filter(fits).length} OF ${SHOWS.length} FIT` : ''; }
+
+/* ---------- the panel ---------- */
+function marks() {
+  $('#dirs').innerHTML = MODES.map(m => `<button class="dir" type="button" data-k="${m.key}" aria-pressed="${m === MODE}"><b>${m.n} · ${m.name}</b><span>${m.sub}</span></button>`).join('');
+  $('#dirs').querySelectorAll('.dir').forEach(b => b.onclick = () => setMode(MODES.find(m => m.key === b.dataset.k)));
+  $('#about').textContent = MODE.about;
+  const A = $('#actions'); A.innerHTML = '';
+  const key = (label, fn) => { const b = document.createElement('button'); b.className = 'key small'; b.type = 'button'; b.textContent = label; b.onclick = fn; A.append(b); return b; };
+  if (MODE === drift) key('Clear answers', () => { ANS = {}; qi = 0; card(); drift.answer(); });
+  if (MODE === rew) key('Rewind now', () => rew.burst()).disabled = !MOTION;
+  if (MODE === pile) { key('Drop one', () => pile.drop(false)).disabled = !GL; key('Empty the bin', () => pile.empty()).disabled = !GL; }
+  A.hidden = !A.children.length;
+}
+function tuneRows() {
+  let g = null, h = '';
+  for (const [k, l, mn, mx, st] of TUNE) { if (TUNE.find(r => r[0] === k)[6] !== g) { g = TUNE.find(r => r[0] === k)[6]; h += `<h3>${esc(g)}</h3>`; }
+    h += `<label class="trow"><span>${esc(l)}</span><input type="range" min="${mn}" max="${mx}" step="${st}" value="${V[k]}" data-k="${k}"><output>${V[k]}</output></label>`; }
+  $('#tuneRows').innerHTML = h;
+  $('#tuneRows').querySelectorAll('input').forEach(inp => inp.oninput = () => { const k = inp.dataset.k; V[k] = +inp.value; inp.nextElementSibling.textContent = inp.value; saveTune();
+    if (!GL) return;
+    if (k === 'bright') shade();
+    else if (k === 'count' && (MODE === drift || MODE === rew)) setMode(MODE, true);
+    else if (MODE.rebuildOn && MODE.rebuildOn.includes(k)) setMode(MODE, true);
+    else if (MODE.tune) MODE.tune(k); });
+}
+$('#tReset').onclick = () => { TUNE.forEach(r => { V[r[0]] = r[5]; }); saveTune(); tuneRows(); if (GL) { shade(); setMode(MODE, true); } };
+$('#tCopy').onclick = () => { const t = TUNE.map(r => `${r[6]}: ${r[1]}: ${V[r[0]]}`).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t).then(() => { $('#tCopy').textContent = 'Copied'; setTimeout(() => { $('#tCopy').textContent = 'Copy values'; }, 1400); }).catch(() => {}); };
+$('#lights').onclick = () => { const on = !day(); document.body.classList.toggle('lights-on', on); document.body.classList.toggle('lights-off', !on); $('#lights').setAttribute('aria-pressed', on); fog(); };
+$('#cardBtn').onclick = () => { const on = document.body.classList.toggle('nocard'); $('#cardBtn').setAttribute('aria-pressed', !on); };
+$('#hidePanel').onclick = () => { const on = document.body.classList.toggle('nopanel'); $('#hidePanel').textContent = on ? 'Show panel' : 'Hide panel'; $('#hidePanel').setAttribute('aria-expanded', !on); };
+
+/* ---------- start ---------- */
+function resize() { if (!r) return; r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+let last = performance.now();
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (MODE && MODE.update) MODE.update(dt, now); r.render(scene, cam); requestAnimationFrame(loop); }
+
+let start = MODES[0]; try { start = MODES.find(m => m.key === localStorage.getItem('animeRewind.wallMode')) || start; } catch (e) {}
+if (GL) {
+  try { r = new THREE.WebGLRenderer({ canvas: $('#wall'), antialias: true, alpha: true }); } catch (e) { GL = false; }
+}
+if (GL) {
+  r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); r.outputEncoding = THREE.sRGBEncoding;
+  scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(50, 1, .1, 60); cam.position.set(0, 0, 7);
+  scene.add(new THREE.AmbientLight(0xffffff, .75)); const d = new THREE.DirectionalLight(0xffffff, .8); d.position.set(-3, 4, 6); scene.add(d);
+  resize(); fog(); for (let i = 0; i < POOL; i++) tapes.push(makeTape(i)); shade();
+  addEventListener('resize', () => { resize(); if (MODE === shelf) setMode(shelf, true); });
+  wallKit(BASE).then(k => upgrade(k)).catch(e => { $('#note').textContent = 'The VHS model didn\'t load, so these are plain boxes: ' + e.message; });
+  requestAnimationFrame(loop);
+} else $('#note').textContent = 'This browser can\'t draw 3D here, so the tapes don\'t show. The card and panel still work.';
+if (!MOTION) $('#note').textContent += ' Your system asks for less motion, so the tapes hold still.';
+tuneRows(); card(); setMode(start, true);
+/* for the page's own checks: ?debug exposes the tapes and the modes */
+if (/[?&]debug\b/.test(location.search)) window.__wall = { tapes, MODES, V, get mode() { return MODE; }, setMode };

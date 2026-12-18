@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tape wall directions</title>
+<meta name="claude:search" content="A mock page for Anime Rewind that tries four ways for the floating VHS tapes behind the questions to move: a rental shelf wall drifting past in layers, tapes that come forward or fall back as you answer, a slow stream that rewinds fast on load and on skip, and tapes dropping into a return-bin pile. Switch between them, answer sample questions, and adjust the values.">
+<meta name="description" content="Four ways the tapes behind Anime Rewind's questions could move, side by side on one page, with sliders for the key values.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=League+Spartan:wght@700&family=VT323&display=swap" rel="stylesheet">
+</head>
+<body class="lights-off">
+<canvas id="wall" aria-hidden="true"></canvas>
+<div id="rew" class="rew" aria-hidden="true"><span class="lcd">◀◀ REW</span></div>
+<header class="bar">
+  <h1>Tape wall <span class="tag">Mock</span></h1>
+  <p>Four ways the tapes behind the questions could move. Answer the card to see how each one feels with the page in front.</p>
+</header>
+<main class="front">
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<aside class="panel" id="panel">
+  <button class="key small hide" id="hidePanel" type="button" aria-expanded="true">Hide panel</button>
+  <h2>Direction</h2>
+  <div class="dirs" id="dirs"></div>
+  <p class="about" id="about"></p>
+  <div class="row" id="actions"></div>
+  <h2>Room</h2>
+  <div class="row">
+    <button class="key" id="lights" type="button" aria-pressed="false">Lights on</button>
+    <button class="key" id="cardBtn" type="button" aria-pressed="true">Show the card</button>
+  </div>
+  <details class="tune" id="tune"><summary>Tune</summary><div id="tuneRows"></div>
+    <div class="row"><button class="key small" id="tReset" type="button">Reset</button><button class="key small" id="tCopy" type="button">Copy values</button></div>
+  </details>
+  <p class="note" id="note"></p>
+</aside>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
