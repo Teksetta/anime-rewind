@@ -215,13 +215,18 @@ const MARK = CONFIG.signMark === 'arrows' ? 'ar' : 'bw', isMark = g => /^(ar|bw)
 const pinkL = LETTERS.filter(l => l.c === 'p' && !isMark(l.g)), markPL = LETTERS.filter(l => l.c === 'p' && isMark(l.g) && l.g.startsWith(MARK)), cyanL = LETTERS.filter(l => l.c === 'c' && (!isMark(l.g) || l.g.startsWith(MARK)));
 // one group per letter so each catches on its own; a few carry the coloured spill light
 // each line of lettering lives in its own group: stacked for the title screen, side by side in the top bar
-const lineP = new THREE.Group(), lineC = new THREE.Group(); sign.add(lineP, lineC);
-const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.45]] : [], 0.4, lineP));
+const lineP = new THREE.Group(), lineC = new THREE.Group(), lineB = new THREE.Group(); sign.add(lineP, lineC, lineB);
+/* Dec 18, Eli's Firefly reference: the bowl stands big on the left of both lines and the paths are centred around it.
+   The arrows version has no bowl, so its two lines shift back to the middle (OFF) on the title screen. */
+const BOWL = MARK === 'bw', OFF = BOWL ? new THREE.Vector2(0, 0) : new THREE.Vector2(-1.0022, 0.12);
+const markParent = BOWL ? lineB : lineC;
+const ctr = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(new THREE.Vector2(v[0] ?? v.x, v[1] ?? v.y)); const c = b.getCenter(new THREE.Vector2()); return [c.x, c.y]; };
+const animeGroups = pinkL.map((l,i) => makeGroup('anime'+i, PINK, l.items, TUBE_R, (i===0||i===3) ? [[cx(l),0.33]] : [], 0.4, lineP));
 const letterL = cyanL.filter(l => !isMark(l.g)), arrowL = cyanL.filter(l => isMark(l.g));   /* arrowL: the mark's tubes, bowl or arrows */
-const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.45]] : [], 0.3, lineC));
-const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [[1.55,-0.35]], 0.3, lineC);
+const wordLetters = letterL.map((l,i) => makeGroup("word"+l.g, CYAN, l.items, TUBE_R, (i===1||i===4) ? [[cx(l),-0.57]] : [], 0.3, lineC));
+const gArrows = makeGroup('arrows', CYAN, arrowL.flatMap(l => l.items), TUBE_R, [ctr(arrowL)], 0.3, markParent);
 /* the bowl's pink tubes (bowl, foot, noodles, chopsticks); none in the arrows version */
-const gMarkP = markPL.length ? makeGroup('bowl', PINK, markPL.flatMap(l => l.items), TUBE_R, [[1.54,-0.5]], 0.3, lineC) : null;
+const gMarkP = markPL.length ? makeGroup('bowl', PINK, markPL.flatMap(l => l.items), TUBE_R, [ctr(markPL)], 0.3, markParent) : null;
 
 /* jumpers: painted-black wire carrying the circuit from one tube to the next, run flat along the board */
 const jumperMat = new THREE.MeshStandardMaterial({color:0x0a090c, roughness:0.3, metalness:0.05});
@@ -244,18 +249,25 @@ function wire(groups, parent){
     if (best) addJumper(best[1], best[2], TUBE_R, parent);
   }
 }
-wire(animeGroups, lineP); wire([...wordLetters, gArrows], lineC); if (gMarkP) wire([gMarkP], lineC);
+wire(animeGroups, lineP);
+if (BOWL){ wire(wordLetters, lineC); wire([gMarkP, gArrows].filter(Boolean), lineB); } else wire([...wordLetters, gArrows], lineC);
 // the horizontal lockup for the top bar (Eli, Dec 16): "Ramen" then "REWIND" on one line, sharing a baseline
 const bounds = ls => { const b = new THREE.Box2(); for (const l of ls) for (const it of l.items) for (const v of it.pts) b.expandByPoint(v); return b; };
 // "Ramen" is scaled down to the height of "REWIND" so the line reads evenly across (Eli, Dec 16); it keeps its script
-const bP0 = bounds(pinkL), bC = bounds([...cyanL, ...markPL]), LOCK_GAP = 0.3;
+const bP0 = bounds(pinkL), bC = bounds(BOWL ? letterL : cyanL), LOCK_GAP = 0.3;
 const bL = bounds(letterL);   /* match "Ramen" to REWIND's letters; the bowl's steam and chopsticks may rise above them */
 const lockK = (bL.max.y - bL.min.y)/(bP0.max.y - bP0.min.y);
 const bP = new THREE.Box2(bP0.min.clone().multiplyScalar(lockK), bP0.max.clone().multiplyScalar(lockK));
-const HW = (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
+/* in the bar the bowl leads the line, a little taller than the words (it spills a few pixels above and below the
+   words' slot, into the bar's own height), everything centred on one line */
+const bB = BOWL ? bounds([...markPL, ...arrowL]) : null, BOWL_K = 1.35, GAP_B = 0.2;
+const kB = BOWL ? BOWL_K*(bL.max.y - bL.min.y)/(bB.max.y - bB.min.y) : 1;
+const wB = BOWL ? kB*(bB.max.x - bB.min.x) + GAP_B : 0;
+const HW = wB + (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
 const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
-const lockP = new THREE.Vector2(-HW/2 - bP.min.x, -HH/2 - bP.min.y);
-const lockC = new THREE.Vector2(-HW/2 + (bP.max.x - bP.min.x) + LOCK_GAP - bC.min.x, -HH/2 - bC.min.y);
+const lockB = BOWL ? new THREE.Vector2(-HW/2 - kB*bB.min.x, -kB*(bB.min.y + bB.max.y)/2) : new THREE.Vector2();
+const lockP = new THREE.Vector2(-HW/2 + wB - bP.min.x, -(bP.min.y + bP.max.y)/2);
+const lockC = new THREE.Vector2(-HW/2 + wB + (bP.max.x - bP.min.x) + LOCK_GAP - bC.min.x, -(bC.min.y + bC.max.y)/2);
 D.documentElement.style.setProperty('--lockup-ratio', (HW/HH).toFixed(3));
 /* lights on: the same one-line lockup, drawn from the same tube paths as a flat SVG in the #home button, so day mode shows
    this sign (switched off in daylight: tinted glass with a highlight) instead of the old text logo (Eli, Dec 16) */
@@ -293,7 +305,7 @@ try {
       const d = rings.map(r => 'M' + r.map(v => P(v, k, o)).join('L') + 'Z').join('');
       out.push(`<path class="${cls} solid" d="${d}" fill-rule="evenodd" stroke-width="${f(TUBE_R*2*k)}"/>`);
     } };
-    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, 1, lockC, 'c'); line(markPL, 1, lockC, 'p');
+    solid(pinkL, lockK, lockP, 'p'); solid(letterL, 1, lockC, 'c'); line(arrowL, BOWL ? kB : 1, BOWL ? lockB : lockC, 'c'); line(markPL, kB, lockB, 'p');
     /* lights on only: a light see-through fill behind the arrow tubes (Eli, Dec 16: "in light mode lets fill the back in with a
        light transparent fill"; since Dec 17 the letters are solid, so it backs the arrows only). Knobs in theme.css */
     home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
@@ -322,7 +334,7 @@ void main(){
            + vec3(.03);
   gl_FragColor = vec4(col*f*m*uAmt, 1.);
 }`;
-const fogs = [[6.2,3.4,0.32,0.0,0.24],[7.4,4.2,0.6,3.7,0.17]].map(([w,h,z,sd,amt]) => {
+const fogs = (BOWL ? [[8.1,4.35,0.32,0.0,0.24],[9.7,5.4,0.6,3.7,0.17]] : [[6.2,3.4,0.32,0.0,0.24],[7.4,4.2,0.6,3.7,0.17]]).map(([w,h,z,sd,amt]) => {
   const mat = new THREE.ShaderMaterial({vertexShader:fogVert, fragmentShader:fogFrag, transparent:true, depthWrite:false,
     blending:THREE.AdditiveBlending, uniforms:{uTime:{value:0}, uPink:{value:0}, uCyan:{value:0}, uAmber:{value:0}, uSeed:{value:sd}, uAmt:{value:amt}}});
 
@@ -342,12 +354,12 @@ function hazeAt(now){
 
 
 /* layout bounds of the lettering (used for framing, the chain and the corner dock) */
-const BW = 4.35, BH = 1.9, BY = 0.02;
+const BW = BOWL ? 5.69 : 4.35, BH = BOWL ? 2.43 : 1.9, BY = 0.02;   /* the bowl layout is wider and taller */
 const steel = new THREE.MeshStandardMaterial({color:0xb8bcc4, roughness:0.25, metalness:0.95});
 
 /* pull chain hanging from a small switch box fixed to the sign, so it travels with the logo */
 const chain = new THREE.Group();
-const CX = 1.66, CUP = 0, CLEN = 0.42, CTOP = 0.56;
+const CX = 2.595 + OFF.x, CUP = 0, CLEN = 0.42, CTOP = 0.44 + OFF.y;   /* hangs just past the end of "Ramen" */
 const switchBox = new THREE.Group(); sign.add(switchBox);
 {
   const housing = new THREE.MeshStandardMaterial({color:0x0b0a0e, roughness:0.45, metalness:0.2});
@@ -356,7 +368,7 @@ const switchBox = new THREE.Group(); sign.add(switchBox);
   const eye = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.004, 8, 16), steel);
   eye.position.set(CX, CTOP - 0.004, 0.08); switchBox.add(eye);
   // black lead from the switch to the end of the E
-  const a = new THREE.Vector3(CX - 0.06, CTOP + 0.06, BOARD_FACE + 0.012), b = new THREE.Vector3(1.44, 0.72, BOARD_FACE + 0.012);
+  const a = new THREE.Vector3(CX - 0.06, CTOP + 0.06, BOARD_FACE + 0.012), b = new THREE.Vector3(2.375 + OFF.x, 0.60 + OFF.y, BOARD_FACE + 0.012);
   const lead = new THREE.CatmullRomCurve3([a, a.clone().lerp(b,0.5).add(new THREE.Vector3(0,-0.02,0)), b]);
   switchBox.add(new THREE.Mesh(new THREE.TubeGeometry(lead, 24, TUBE_R*0.45, 8), jumperMat));
 }
@@ -540,12 +552,15 @@ const HOLD = 2.4;   // let the lit sign sit in the middle for a couple of beats 
 // shrinks to just the bar around it
 let home = false, view = {x:0, y:0, w:innerWidth, h:innerHeight};
 function setLockup(on){         // on: "Ramen" and "REWIND" side by side; off: stacked like the title screen
-  lineP.position.set(on ? lockP.x : 0, on ? lockP.y : 0, 0);
+  lineP.position.set(on ? lockP.x : OFF.x, on ? lockP.y : OFF.y, 0);
   lineP.scale.setScalar(on ? lockK : 1);
-  lineC.position.set(on ? lockC.x : 0, on ? lockC.y : 0, 0);
+  lineC.position.set(on ? lockC.x : OFF.x, on ? lockC.y : OFF.y, 0);
+  lineB.position.set(on ? lockB.x : 0, on ? lockB.y : 0, 0);
+  lineB.scale.setScalar(on ? kB : 1);
   switchBox.visible = chain.visible = !on;    // the pull chain belongs to the title screen, not the bar
   for (const f of fogs) f.scale.set(on ? 1.3 : 1, on ? 0.3 : 1, 1);
 }
+setLockup(false);   /* start stacked; the arrows version also needs OFF applied */
 // the slot in the top bar: the #home button is sized by CSS to the lockup (height --lockup-h, width from the
 // lockup's ratio, capped so search and the switches keep their room); the lettering fills it
 function barSlot(){
