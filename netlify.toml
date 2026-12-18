@@ -1,6 +1,8 @@
 # Netlify, coming-soon branch: builds only the Ramen Rewind title sign (soon.html) as a landing page.
 # The full app (catalog from public/data/, no API key needed) builds with "npm run build" and publishes "dist":
 # that is what the preview and main branches use.
+# To redeploy while builds are switched off: switch builds on, push any commit to this branch, wait for Published,
+# then switch builds off again (Dec 18: the favicon went out this way).
 [build]
   command = "npm run build:soon"
   publish = "dist-soon"
