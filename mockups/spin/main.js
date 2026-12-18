@@ -1,10 +1,11 @@
-// Spin mock: drag the 3D tape to turn it, let go and it springs back; three back-of-box directions on Cowboy Bebop.
+// Spin mock: drag the 3D tape to turn it, let go and it springs back; three back-of-box designs, each show getting one by
+// the rules in backs.js (RULES), shown on six shows that cover every rule.
 // A standalone page, not part of the app. Dev: npm run dev, then open /mockups/spin/ . Build: see vite.config.js here.
 import '../../src/styles/theme.css';
 import './spin.css';
 import { tape3DStage, setBackPainter, FILES, webglOK } from './tape3d-spin.js';
-import { BACKS, ART, loadBackArt, loadImg } from './backs.js';
-import show from './bebop.json';
+import { BACKS, loadBackArt, loadImg, backFor, ruleFor } from './backs.js';
+import SHOWS from './shows.json';
 
 const DEV = import.meta.env.DEV;
 /* the claude.ai page can't load outside pictures, so it uses the drawn stand-ins straight away */
@@ -22,8 +23,8 @@ const TUNE = [
   ['--spin-deg-per-px', 'Turn per pixel dragged', .1, 1.5, .05, .5, '°'],
   ['--spin-stiffness', 'Spring strength', 20, 300, 5, 90, ''],
   ['--spin-damping', 'Damping (1 = no bounce)', .2, 1.5, .05, .7, ''],
-  ['--spin-throw', 'Flick carry', 0, 3, .1, 1, '×'],
-  ['--spin-tilt-max', 'Up and down lean', 0, 20, 1, 8, '°']
+  ['--spin-throw', 'Flick carry', 0, 3, .1, 1.3, '×'],   /* Eli's values, Dec 17 */
+  ['--spin-tilt-max', 'Up and down lean', 0, 30, 1, 20, '°']
 ];
 const KEY = 'animeRewind.spinTune';
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
@@ -44,7 +45,7 @@ $('#tuneCopy').onclick = async () => {
 };
 
 /* ---------- pictures for the front and the cassette label: drawn, or the real ones where the page can load them ---------- */
-function drawn(W, H, withTitle) {
+function drawn(show, W, H, withTitle) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), [a, b, d] = show.art.palette;
   const g = x.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, b); g.addColorStop(1, d); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = a; x.globalAlpha = .9; x.beginPath(); x.arc(W * .62, H * .36, Math.min(W, H) * .26, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1;
@@ -52,10 +53,11 @@ function drawn(W, H, withTitle) {
   if (withTitle) { x.fillStyle = '#fff'; x.font = `800 ${W * .13}px Archivo, sans-serif`; x.textBaseline = 'bottom'; x.fillText(show.title.toUpperCase(), W * .07, H * .9); }
   return c;
 }
-const A = { cover: drawn(780, 1404, true), banner: drawn(900, 420, false), coverUrl: REAL ? show.art.cover : null, bannerUrl: REAL ? (show.art.banner || show.art.cover) : null, load: loadImg };
+const ARTS = {};
+const artFor = t => ARTS[t.id] || (ARTS[t.id] = { cover: drawn(t, 780, 1404, true), banner: drawn(t, 900, 420, false), coverUrl: REAL ? t.art.cover : null, bannerUrl: REAL ? (t.art.banner || t.art.cover) : null, load: loadImg });
 
 /* ---------- the stage ---------- */
-let pick = 0, rest = 'front', stage = null;
+let show = SHOWS[0], pick = backFor(show), rest = 'front', stage = null;
 setBackPainter((x, X, Y, W, H, t) => BACKS[pick].paint(x, X, Y, W, H, t));
 const host = $('#stage');
 const fonts = () => document.fonts && document.fonts.load ? Promise.all(['700 40px "League Spartan"', '40px VT323', '400 20px Archivo', '600 20px Archivo', '800 40px Archivo'].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
@@ -68,21 +70,36 @@ const onSpin = a => {
 
 fonts().then(() => {
   if (!webglOK()) { host.classList.add('no3d'); host.innerHTML = '<p class="t3d-note">This browser can\'t draw the 3D tape. The back designs are still shown on the right.</p>'; return; }
-  stage = tape3DStage(host, { motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, ms, cssv, base: BASE, art: () => A, pileShape: () => [], spinRest: () => rest, onSpin,
+  stage = tape3DStage(host, { motion: !matchMedia('(prefers-reduced-motion: reduce)').matches, ms, cssv, base: BASE, art: artFor, pileShape: () => [], spinRest: () => rest, onSpin,
     onFail() { host.classList.add('no3d'); host.innerHTML = '<p class="t3d-note">The 3D tape couldn\'t load here. The back designs are still shown on the right.</p>'; } });
   /* the app shows the tape with its cassette out; here it goes back in so the back of the box is clear when you turn it */
   stage.show(show, 1, { instant: true }).then(() => stage.slide(false));
   thumbs();
 });
-if (REAL) loadBackArt(show, () => { if (stage) stage.repaint(); thumbs(); });
+const art = t => { if (REAL) loadBackArt(t, s => { if (s !== show) return; if (stage) stage.repaint(); thumbs(); }); };
+art(show);
 
 /* ---------- back picker, with a flat preview of each design ---------- */
 const backs = $('#backs');
 BACKS.forEach((b, i) => {
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bk'; btn.setAttribute('aria-pressed', String(i === pick));
-  btn.innerHTML = `<canvas width="392" height="712" aria-hidden="true"></canvas><span class="bn">${b.name}</span><span class="bl">${b.line}</span>`;
-  btn.onclick = () => { pick = i; backs.querySelectorAll('.bk').forEach((e, j) => e.setAttribute('aria-pressed', String(j === i))); if (stage) { stage.repaint(); if (stage.isOut()) stage.slide(false); stage.spinTo(Math.PI); } };
+  btn.innerHTML = `<canvas width="392" height="712" aria-hidden="true"></canvas><span class="bn">${b.name}<i class="auto" title="The back this show gets">This show</i></span><span class="bl">${b.line}</span>`;
+  btn.onclick = () => { pick = i; marks(); if (stage) { stage.repaint(); if (stage.isOut()) stage.slide(false); stage.spinTo(Math.PI); } };
   backs.append(btn);
+});
+function marks() { $('#why').textContent = ruleFor(show).why; const auto = backFor(show); backs.querySelectorAll('.bk').forEach((e, j) => { e.setAttribute('aria-pressed', String(j === pick)); e.classList.toggle('is-auto', j === auto); }); }
+marks();
+/* ---------- show picker: each show turns up with its own back ---------- */
+const showsBox = $('#shows');
+SHOWS.forEach((t, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'key sh'; b.setAttribute('aria-pressed', String(t === show));
+  b.innerHTML = `${t.title}<small>${BACKS[backFor(t)].name}</small>`;
+  b.onclick = () => {
+    if (t === show) return; const dir = i > SHOWS.indexOf(show) ? 1 : -1; show = t; pick = backFor(t); art(t); marks(); thumbs();
+    showsBox.querySelectorAll('.sh').forEach(e => e.setAttribute('aria-pressed', String(e === b)));
+    if (stage) stage.show(t, dir).then(() => { if (show === t) { stage.slide(false); stage.spinTo(Math.PI); } });
+  };
+  showsBox.append(b);
 });
 function thumbs() {
   backs.querySelectorAll("canvas").forEach((c, i) => { const x = c.getContext("2d"); if (!x) return; x.save(); x.beginPath(); x.rect(0, 0, c.width, c.height); x.clip(); try { BACKS[i].paint(x, 0, 0, c.width, c.height, show); } catch (e) { console.warn(e); } x.restore(); });

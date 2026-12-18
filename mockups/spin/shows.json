@@ -1,0 +1,396 @@
+[
+ {
+  "id": "al1",
+  "title": "Cowboy Bebop",
+  "titleJa": "カウボーイビバップ",
+  "format": "series",
+  "year": 1998,
+  "episodes": 26,
+  "epMin": 24,
+  "seasons": 1,
+  "genres": [
+   "action",
+   "adventure",
+   "drama",
+   "sci-fi"
+  ],
+  "tags": [
+   "space",
+   "crime",
+   "episodic",
+   "ensemble cast",
+   "primarily adult cast",
+   "anti-hero"
+  ],
+  "synopsis": "Enter a world in the distant future, where Bounty Hunters roam the solar system. Spike and Jet, bounty hunting partners, set out on journeys in an ever struggling effort to win bounty rewards to survive. While traveling, they meet up with other very interesting people.",
+  "cast": [
+   {
+    "character": "Spike Spiegel",
+    "va": "Kouichi Yamadera",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b1-ChxaldmieFlQ.png"
+   },
+   {
+    "character": "Faye Valentine",
+    "va": "Megumi Hayashibara",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b2-0Iszg6Izgt4p.png"
+   },
+   {
+    "character": "Jet Black",
+    "va": "Unshou Ishizuka",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b3-JjH9Si9UM1NZ.png"
+   },
+   {
+    "character": "Edward Wong Hau Pepelu Tivrusky IV",
+    "va": "Aoi Tada",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b16-80wd87nl1Rue.png"
+   }
+  ],
+  "studios": [
+   {
+    "name": "Sunrise",
+    "anilistId": 14,
+    "url": "https://anilist.co/studio/14",
+    "urlKind": "anilist",
+    "logo": null
+   }
+  ],
+  "rating": "TV-14",
+  "art": {
+   "palette": [
+    "#f16b50",
+    "#7d3b3a",
+    "#321c20"
+   ],
+   "motif": "sun",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1-GCsPm7waJ4kS.png",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/1-OquNCNB6srGe.jpg"
+  }
+ },
+ {
+  "id": "al154587",
+  "title": "Frieren: Beyond Journey’s End",
+  "titleJa": "葬送のフリーレン",
+  "format": "series",
+  "year": 2023,
+  "episodes": 38,
+  "epMin": 24,
+  "seasons": 3,
+  "genres": [
+   "adventure",
+   "drama",
+   "fantasy"
+  ],
+  "tags": [
+   "travel",
+   "magic",
+   "elf",
+   "female protagonist",
+   "philosophy",
+   "medieval"
+  ],
+  "synopsis": "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. Elf mage Frieren and her courageous fellow adventurers have defeated the Demon King and brought peace to the land. But Frieren will long outlive the rest of her former party.",
+  "cast": [
+   {
+    "character": "Frieren",
+    "va": "Atsumi Tanezaki",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b176754-PCnpqIOkjhFk.png"
+   },
+   {
+    "character": "Fern",
+    "va": "Kana Ichinose",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b183965-uGFohBjlFoTp.png"
+   },
+   {
+    "character": "Stark",
+    "va": "Chiaki Kobayashi",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b184313-CQl6GSt4RSny.jpg"
+   }
+  ],
+  "studios": [
+   {
+    "name": "MADHOUSE",
+    "anilistId": 11,
+    "url": "http://www.madhouse.co.jp/",
+    "urlKind": "site",
+    "logo": "data/studios/11.png",
+    "logoCredit": "https://commons.wikimedia.org/wiki/File:Madhouse_Logo.png",
+    "logoClear": true,
+    "logoLum": 0.14,
+    "logoTone": "mid"
+   }
+  ],
+  "rating": "TV-14",
+  "art": {
+   "palette": [
+    "#bbf1a1",
+    "#65775e",
+    "#2a302d"
+   ],
+   "motif": "grid",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587-ivXNJ23SM1xB.jpg"
+  }
+ },
+ {
+  "id": "al47",
+  "title": "Akira",
+  "titleJa": "AKIRA",
+  "format": "movie",
+  "year": 1988,
+  "seasons": 1,
+  "genres": [
+   "action",
+   "adventure",
+   "horror",
+   "psychological"
+  ],
+  "tags": [
+   "cyberpunk",
+   "post-apocalyptic",
+   "dystopian",
+   "urban",
+   "super power",
+   "male protagonist"
+  ],
+  "synopsis": "It's the year 2019, thirty-one years have passed since the start of World War III. A top-secret child with amazing powers of the mind breaks free from custody and accidentally gets a motorcycle gang involved in the project.",
+  "cast": [
+   {
+    "character": "Shoutarou Kaneda",
+    "va": "Mitsuo Iwata",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b2588-OfACKXYm2lkV.png"
+   },
+   {
+    "character": "Tetsuo Shima",
+    "va": "Nozomu Sasaki",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b2589-HR4oPhkLGq6q.png"
+   },
+   {
+    "character": "Kei",
+    "va": "Mami Koyama",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b9875-GvVG0N6FUOYj.png"
+   }
+  ],
+  "studios": [
+   {
+    "name": "Tokyo Movie Shinsha",
+    "anilistId": 65,
+    "url": "https://www.tms-e.co.jp/",
+    "urlKind": "site",
+    "logo": "data/studios/65.png",
+    "logoCredit": "https://commons.wikimedia.org/wiki/File:TMSEntertainmentLogo.png",
+    "logoClear": true,
+    "logoLum": 0.09,
+    "logoTone": "mid"
+   }
+  ],
+  "rating": "R",
+  "art": {
+   "palette": [
+    "#e45d50",
+    "#77353a",
+    "#301a20"
+   ],
+   "motif": "grid",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx47-4CR68arv452h.jpg",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/47-fof8HqtNDtvx.jpg"
+  }
+ },
+ {
+  "id": "al6",
+  "title": "Trigun",
+  "titleJa": "TRIGUN",
+  "format": "series",
+  "year": 1998,
+  "episodes": 26,
+  "epMin": 24,
+  "seasons": 1,
+  "genres": [
+   "action",
+   "adventure",
+   "comedy",
+   "drama"
+  ],
+  "tags": [
+   "guns",
+   "fugitive",
+   "male protagonist",
+   "philosophy",
+   "primarily adult cast",
+   "cowboys"
+  ],
+  "synopsis": "Vash the Stampede is a wanted man with a habit of turning entire towns into rubble. The price on his head is a fortune, and his path of destruction reaches across the arid wastelands of a desert planet.",
+  "cast": [
+   {
+    "character": "Vash the Stampede",
+    "va": "Kouki Miyata",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b162-kfdfqsX7Xjf0.png"
+   },
+   {
+    "character": "Meryl Stryfe",
+    "va": "Hiromi Tsuru",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b713-ARN91UwGfe3A.jpg"
+   },
+   {
+    "character": "Milly Thompson",
+    "va": "Satsuki Yukino",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b714-bwscmKr1GkxW.jpg"
+   },
+   {
+    "character": "Nicholas D. Wolfwood",
+    "va": "Shou Hayami",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b722-Ernx5wHAXugB.jpg"
+   }
+  ],
+  "studios": [
+   {
+    "name": "MADHOUSE",
+    "anilistId": 11,
+    "url": "http://www.madhouse.co.jp/",
+    "urlKind": "site",
+    "logo": "data/studios/11.png",
+    "logoCredit": "https://commons.wikimedia.org/wiki/File:Madhouse_Logo.png",
+    "logoClear": true,
+    "logoLum": 0.14,
+    "logoTone": "mid"
+   }
+  ],
+  "rating": "TV-14",
+  "art": {
+   "palette": [
+    "#5086c9",
+    "#354770",
+    "#1a2033"
+   ],
+   "motif": "wave",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6-wd4saT1JzStH.jpg",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/6-4pIR2RY8AHZ0.jpg"
+  }
+ },
+ {
+  "id": "al5114",
+  "title": "Fullmetal Alchemist: Brotherhood",
+  "titleJa": "鋼の錬金術師 FULLMETAL ALCHEMIST",
+  "format": "series",
+  "year": 2009,
+  "episodes": 64,
+  "epMin": 25,
+  "seasons": 1,
+  "genres": [
+   "action",
+   "adventure",
+   "drama",
+   "fantasy"
+  ],
+  "tags": [
+   "alchemy",
+   "military",
+   "war",
+   "shounen",
+   "politics",
+   "male protagonist"
+  ],
+  "synopsis": "\"In order for something to be obtained, something of equal value must be lost.\" Alchemy is bound by this Law of Equivalent Exchange—something the young brothers Edward and Alphonse Elric only realize after attempting human transmutation: the one forbidden act of alchemy.",
+  "cast": [
+   {
+    "character": "Edward Elric",
+    "va": "Romi Park",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b11-TA5Nuk7EDUZG.jpg"
+   },
+   {
+    "character": "Alphonse Elric",
+    "va": "Rie Kugimiya",
+    "main": true,
+    "img": "https://s4.anilist.co/file/anilistcdn/character/large/b12-tCKu8yK5kFL5.jpg"
+   }
+  ],
+  "studios": [
+   {
+    "name": "bones",
+    "anilistId": 4,
+    "url": "http://www.bones.co.jp/",
+    "urlKind": "site",
+    "logo": "data/studios/4.png",
+    "logoCredit": "https://commons.wikimedia.org/wiki/File:Bones_logo.svg",
+    "logoClear": true,
+    "logoLum": 0.25,
+    "logoTone": "mid"
+   }
+  ],
+  "rating": "TV-14",
+  "art": {
+   "palette": [
+    "#e4c993",
+    "#776558",
+    "#302a2a"
+   ],
+   "motif": "shards",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5114-nSWCgQlmOMtj.jpg",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5114-q0V5URebphSG.jpg"
+  }
+ },
+ {
+  "id": "al99940",
+  "title": "Junji Ito Collection",
+  "titleJa": "伊藤潤二「コレクション」",
+  "format": "series",
+  "year": 2018,
+  "episodes": 12,
+  "epMin": 24,
+  "seasons": 1,
+  "genres": [
+   "drama",
+   "horror",
+   "mystery",
+   "psychological"
+  ],
+  "tags": [
+   "anthology",
+   "episodic",
+   "gore",
+   "demons",
+   "school",
+   "tragedy"
+  ],
+  "synopsis": "In the light of day and in the dead of night, mysterious horrors await in the darkest shadows of every corner. They are unexplainable, inescapable, and undefeatable. Be prepared, or you may become their next victim. Sit back in terror as traumatizing tales of unparalleled terror unfold.",
+  "cast": [],
+  "studios": [
+   {
+    "name": "Studio DEEN",
+    "anilistId": 37,
+    "url": "https://www.deen.co.jp/",
+    "urlKind": "site",
+    "logo": "data/studios/37.png",
+    "logoCredit": "https://commons.wikimedia.org/wiki/File:Studio_Deen_logo.svg",
+    "logoClear": true,
+    "logoLum": 0.19,
+    "logoTone": "mid"
+   }
+  ],
+  "rating": "TV-MA",
+  "art": {
+   "palette": [
+    "#86285d",
+    "#4d1d40",
+    "#221222"
+   ],
+   "motif": "bars",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/nx99940-pxsliSVHi0sj.jpg",
+   "banner": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/99940-A6OUzUuwTFxw.jpg"
+  }
+ }
+]

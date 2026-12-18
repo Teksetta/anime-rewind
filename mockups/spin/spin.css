@@ -39,3 +39,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-body)}
 .trow input{width:100%;accent-color:var(--vcr)}
 .trow output{font:400 20px/1 var(--font-lcd);color:var(--vcr);text-align:right}
 @media (max-width:900px){.wrap{grid-template-columns:1fr}.stage{width:min(80vw,420px);height:70vh;margin-left:0}.lcd{margin-left:0}}
+.shows .sh{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;padding:8px 10px;text-align:left}
+.shows .sh small{font:400 15px/1 var(--font-lcd);color:var(--vcr)}
+.shows .sh[aria-pressed="true"] small{color:var(--label-red,#e8442e)}
+.why{margin:-2px 0 10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.bk .auto{display:none;margin-left:6px;font:400 13px/1 var(--font-lcd);color:var(--vcr);font-style:normal;vertical-align:1px}
+.bk.is-auto .auto{display:inline}
