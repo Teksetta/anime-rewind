@@ -4,20 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tape wall: drift and return</title>
-<meta name="claude:search" content="A mock page for Ramen Rewind that combines two ways for the floating VHS tapes behind the questions to move: as you answer sample questions, the shows that fit float forward and turn, and the rest drop out of the air into a return bin pile at the bottom, then float back up if you take an answer back. Answer drift and Return pile are there to compare, with sliders for the key values.">
+<meta name="claude:search" content="A mock page for Ramen Rewind that starts on the title screen, with a store return slot under the neon sign that tapes drop into, then combines two ways for the floating VHS tapes behind the questions to move: as you answer sample questions, the shows that fit float forward and turn, and the rest drop out of the air into a return bin pile at the bottom, then float back up if you take an answer back. Answer drift and Return pile are there to compare, with sliders for the key values.">
 <meta name="description" content="Answer drift and the return pile together: what doesn't fit your answers drops into the bin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=League+Spartan:wght@700&family=VT323&display=swap" rel="stylesheet">
 </head>
-<body class="lights-off">
+<body class="lights-off titling">
 <canvas id="wall" aria-hidden="true"></canvas>
 <div id="rew" class="rew" aria-hidden="true"><span class="lcd">◀◀ REW</span></div>
 <header class="bar">
   <h1>Tape wall: drift and return <span class="tag">Mock</span></h1>
-  <p>Answer drift and the return pile together. Answer the card: what fits comes forward, the rest drop into the bin. Go back and they float up again.</p>
+  <p>The title screen has a return slot under the sign, and tapes drop into it while you wait. Pull the chain and the slot slides down to become the front of the bin. Answer the card: what fits comes forward, the rest drop into the bin. Go back and they float up again.</p>
 </header>
 <main class="front">
+  <section class="title" id="title" aria-label="Title screen">
+    <img class="sign" src="./sign.png" alt="Ramen Rewind" width="962" height="410">
+    <div class="slotspot" id="slotspot" aria-hidden="true"></div>
+    <button class="key pull" id="pull" type="button">Pull the chain</button>
+  </section>
   <section class="card" id="card" aria-live="polite"></section>
 </main>
 <aside class="panel" id="panel">
