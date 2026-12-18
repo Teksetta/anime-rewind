@@ -1,5 +1,6 @@
 // Runs the real 3D tape (Eli's VHS model from public/vhs) in a fake browser with a renderer that draws nothing:
-// the model loads, the landing spot for the fly-forward comes back, the cassette slides out and the reels keep turning.
+// the model loads, the landing spot for the fly-forward comes back, the cassette slides out and the reels keep turning,
+// and dragging turns the sleeve.
 import { build } from 'esbuild';
 import { JSDOM } from 'jsdom';
 import http from 'node:http'; import { readFile } from 'node:fs/promises'; import path from 'node:path';
@@ -30,7 +31,8 @@ const gate = new Promise(r => gateOpen = r);
 const ms = (n, d) => d, cssv = n => w.document.documentElement.style.getPropertyValue(n).trim();
 const t = { id: 'x', title: 'Cowboy Bebop', art: {}, seasons: 4 };
 const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: j === 2 ? .1 : 0, flip: j === 1, v: 1, tint: j / 3, shade: j ? .5 : -.5, alt: j / 3, pan: .5, stripe: j / 3 }));
-const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, onFail: () => errs.push('FELL BACK to flat') });
+const backs = [];
+const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, back: (x, X, Y, W, H, t) => backs.push([t.title, W, H]), onFail: () => errs.push('FELL BACK to flat') });
 const done = S.show(t, 1, { gate, onRest: i => rest = i });
 const sleep = m => new Promise(r => setTimeout(r, m));
 for (let i = 0; i < 60 && !rest; i++) await sleep(100);
@@ -81,6 +83,35 @@ if (pl && pl.n) {
 }
 S.show({ id: 'y', title: 'Mushishi', art: {}, seasons: 1 }, 1, {}); await sleep(2600);
 check(S._pile().n === 0, 'switching to a one-season show clears the pile');
+/* drag to spin (Dec 18): only the sleeve turns; the cassette stays put when it's out and goes round with the sleeve when it's in */
+{ const hit = st.querySelector('.t3d-hit'), pe = (type, x, y = 300) => { const e = new w.MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: 7 }); hit.dispatchEvent(e); };
+  const deg = r => r * 180 / Math.PI;
+  await sleep(2500);   /* the slide's spring has a long soft tail */
+  check(backs.some(b => b[0] === 'Mushishi' && b[1] > 100 && b[2] > b[1]), 'the back of the box is painted for the show on the tape');
+  let a = S._spin(); check(a && a.out && a.y === 0 && a.sgY === 0, 'the cassette is out and the sleeve faces front');
+  const piv0 = a.piv.join(), q0 = a.pivQ.join();
+  pe('pointerdown', 200); for (let i = 1; i <= 10; i++) { pe('pointermove', 200 + i * 20); await sleep(16); }
+  a = S._spin(); check(Math.abs(deg(a.sgY) - 100) < 1 && a.drag, `dragging 200px turns the sleeve 100 degrees (Eli's 0.5 per px) (${deg(a.sgY).toFixed(1)})`);
+  check(a.piv.join() === piv0 && a.pivQ.join() === q0, 'with the cassette out, the cassette doesn\'t move while the sleeve turns');
+  check(a.sgZ > 0 && !a.overlap, `the turning sleeve comes forward ${a.sgZ.toFixed(3)} so it never goes through the cassette`);
+  check(Math.abs(a.shY - a.sgY) < 1e-9, 'its shadow turns with it');
+  let worst = false; for (const x of [260, 320, 380, 440, 520, 600]) { pe('pointermove', x); await sleep(16); worst = worst || S._spin().overlap; }
+  check(!worst, 'all the way round, the sleeve never overlaps the cassette');
+  await sleep(150); pe('pointerup', 600);
+  await sleep(2500); a = S._spin();
+  check(a.y === 0 && a.sgY === 0 && a.sgZ === 0 && a.out, 'let go and the spring brings it back to the front, and it steps back into place');
+  hit.click(); a = S._spin(); check(a.out, 'a drag right before a click doesn\'t count as the click');
+  hit.click(); await sleep(1800); a = S._spin(); check(!a.out, 'a click slides the cassette back in');
+  pe('pointerdown', 200); for (let i = 1; i <= 6; i++) { pe('pointermove', 200 + i * 30); await sleep(16); }
+  a = S._spin(); const sq = a.sgQ.map(v => v.toFixed(6)).join(), pq = a.pivQ.map(v => v.toFixed(6)).join();
+  check(Math.abs(deg(a.sgY) - 90) < 1 && sq === pq, `with the cassette inside, it turns with the sleeve (${deg(a.sgY).toFixed(1)} degrees)`);
+  check(Math.abs(Math.hypot(a.piv[0] - a.sgX, a.piv[2] - a.sgZ) - Math.hypot(a.home[0], a.home[2])) < 1e-6, 'and stays inside it, turning about the sleeve\'s middle');
+  await sleep(120); pe('pointerup', 380); hit.click();   /* that click is swallowed as the end of a drag */
+  hit.click(); a = S._spin(); check(!a.out && a.y !== 0, 'a click on a turned tape turns it to the front first');
+  await sleep(2600); a = S._spin(); check(a.out && a.y === 0, 'then slides the cassette out');
+  pe('pointerdown', 200); pe('pointermove', 300); const lean0 = S._spin().y; pe('pointermove', 300, 900); a = S._spin();
+  check(Math.abs(deg(a.x) - 20) < 1e-6 && a.y === lean0, `dragging up and down leans it, up to Eli's 20 degrees (${deg(a.x).toFixed(1)})`);
+  pe('pointerup', 300, 900); await sleep(2000); }
 check(!!w.document.querySelector('.dwrap > canvas.t3d-shadow'), 'in the details panel the shadow is drawn on its own canvas under the text');
 check(errs.length === 0, 'model loads with no errors and no fallback' + (errs.length ? ': ' + errs.join(' | ') : ''));
 srv.close(); process.exit(bad ? 1 : 0);
