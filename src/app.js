@@ -28,6 +28,13 @@ const ms=(n,def=0)=>{const v=cssv(n);if(!v)return def;const f=parseFloat(v);retu
 
 /* ---------- data (matches the data contract; real files drop in here) ---------- */
 const CAT=CATALOG.titles;
+/* about 30 summaries come from AniList with HTML entities in them (&mdash;, &rsquo;, &#12467;...), and the details page showed
+   them as typed text (design review, Dec 18): turn them back into the characters once, before anything reads them */
+const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0',ndash:'\u2013',mdash:'\u2014',lsquo:'\u2018',rsquo:'\u2019',ldquo:'\u201c',rdquo:'\u201d',hellip:'\u2026',
+  auml:'\u00e4',ouml:'\u00f6',uuml:'\u00fc',eacute:'\u00e9',Eacute:'\u00c9',egrave:'\u00e8',aacute:'\u00e1',oacute:'\u00f3',iacute:'\u00ed',uacute:'\u00fa',ccedil:'\u00e7',ntilde:'\u00f1'};
+const unent=s=>typeof s==='string'&&s.includes('&')?s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,(m,k)=>{if(k[0]!=='#')return ENT[k]??m;
+  const n=/^#x/i.test(k)?parseInt(k.slice(2),16):+k.slice(1);return n>0&&n<0x110000?String.fromCodePoint(n):m}):s;
+CAT.forEach(t=>{t.title=unent(t.title);t.synopsis=unent(t.synopsis)});
 const byId=Object.fromEntries(CAT.map(t=>[t.id,t]));
 const GENRES=['action','adventure','comedy','drama','fantasy','mystery','romance','sci-fi','slice of life','sports','psychological','supernatural','mecha','horror','thriller'];
 const SERVICES=[['Crunchyroll','#f47521'],['Netflix','#d81f26'],['Max','#5a2be0'],['Hulu','#1ce783'],['Prime Video','#1a98ff'],['Tubi','#7408ff'],['HIDIVE','#00aeef'],['Disney+','#113ccf'],['Apple TV','#1d1d1f']];
@@ -318,7 +325,7 @@ function headline(){if(query)return[`Tapes matching “${query}”`,`${LIST.leng
   if(Object.keys(A).length<=1)return['Every tape on the wall','Search, filter, or open any case.'];
   const m=A.mood&&A.mood!=='any'?MOODS[A.mood].toLowerCase():null,tm=A.time&&A.time!=='any'?{movie:'movie night',short:'short series',long:'long binge'}[A.time]:null;
   let h=A.fork==='fan'?(A.depth==='gem'?'Hidden gems you probably missed':A.depth==='cult'?'Cult classics for your shelf':'Deep cuts for a longtime fan'):m&&tm?`${m[0].toUpperCase()+m.slice(1)} picks for a ${tm}`:'Your picks';
-  return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, ${sortBy==='az'?'A to Z':'best match first'}. Change anything on the left.`]}
+  return[h,`${LIST.length} tapes${LIST.total>LIST.length?' of '+LIST.total+' that fit':''}, ${sortBy==='az'?'A to Z':'best match first'}. Change any answer or filter.`]}
 /* ---------- sleeve titles (option 4, Eli Dec 17): the full title on a dark fade at the foot of the cover art, in one of
    CONFIG.sleeveTitleFonts (picked by the show's id, so it stays the same). Sized in cqw, hundredths of the tile's width:
    the biggest size whose wrapped lines fit a box a quarter of the sleeve tall (--st-box), never below --st-min. A title that
@@ -364,8 +371,19 @@ function gridMore(){const g=$('#grid'),from=gridShown,to=Math.min(LIST.length,fr
   g.insertAdjacentHTML('beforeend',LIST.slice(from,to).map((t,k)=>tileHTML(t,from+k)).join('')+(to<LIST.length?'<span class="gmore" aria-hidden="true"></span>':''));gridShown=to;
   [...g.querySelectorAll('.tape')].slice(from).forEach(b=>{b.onclick=()=>openDetail(LIST.slice(),+b.dataset.i,b.querySelector('img'),b);b.onpointerenter=()=>warm(LIST[+b.dataset.i]);sleeveTiles(b)});
   const m=g.querySelector('.gmore');if(m&&typeof IntersectionObserver!=='undefined'){gridIO=gridIO||new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))gridMore()},{rootMargin:'900px 0px'});gridIO.disconnect();gridIO.observe(m)}}
+/* nothing fits (design review, Dec 18): say what's in the way and give one button that clears it, instead of pointing
+   "on the left", which is above the tapes on a phone */
+const filtersOn=()=>F.services.length||F.audio!=='any'||F.hideSeen||F.onlyWant||(A.genres||[]).length;
+function emptyHTML(){const f=filtersOn(),q=!!query.trim();
+  const msg=q&&!f?`No tapes match \u201c${esc(query.trim())}\u201d.`:'No tapes fit all of that.';
+  const lab=f&&q?'Clear the filters and search':f?'Clear the filters':q?'Clear the search':'';
+  return `<div class="empty"><p>${msg}</p>${lab?`<button class="btn" id="emptyClear" type="button">${lab}</button>`:''}</div>`}
+function wireEmpty(){const b=$('#emptyClear');if(!b)return;b.onclick=()=>{
+  F={services:[],audio:'any',hideSeen:false,onlyWant:false};if(A.genres)A.genres=[];
+  if(query){query='';const q=$('#q');if(q)q.value=''}
+  store.set('answers',A);store.set('filters',F);renderRail();computeList();renderGrid(true)}}
 function renderGrid(drop){const [h,s]=headline();sortUI();const nm=store.get('name');$('#rTitle').textContent=nm&&!query?nm+', '+h[0].toLowerCase()+h.slice(1):h;$('#rSub').textContent=s;
-  gridShown=0;if(gridIO)gridIO.disconnect();$('#grid').innerHTML=LIST.length?'':`<div class="empty">No tapes fit all of that. Loosen a filter on the left.</div>`;gridMore();stFonts();
+  gridShown=0;if(gridIO)gridIO.disconnect();$('#grid').innerHTML=LIST.length?'':emptyHTML();gridMore();wireEmpty();stFonts();
   const sa=$('#showAll');sa.hidden=!(LIST.total>LIST.length||showAll&&Object.keys(A).length>1&&!query);sa.textContent=showAll?'Show only my best matches':`See all ${LIST.total} that fit`;
   if(drop&&MOTION)gsap.from('#grid .tape',{y:-40,opacity:0,duration:.3,stagger:.035,ease:'back.out(1.6)'})}
 /* gallery tiles: pictures of the same 3D sleeve as the big tape, drawn by one shared hidden renderer (sleeveThumbs).

@@ -146,6 +146,7 @@ body:not(.lights-off) #grid .tape:hover img,body:not(.lights-off) #grid .tape:fo
 @media (prefers-reduced-motion:reduce){.tape .stf,.tape .stb{transition:none}}
 .tape .yr{display:block;font-size:13px;color:var(--muted)}
 .empty{padding:40px;border:1px dashed var(--line);border-radius:16px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 16px}.empty p:only-child{margin:0}
 .more-all{margin:28px auto 0;display:block}
 .depth-back{transform:scale(var(--push));filter:blur(var(--blur)) brightness(.5);pointer-events:none}
 .depth-gone{opacity:0;visibility:hidden;pointer-events:none}
@@ -257,7 +258,7 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 .hero.paused .ctl .pa{display:none}
 .hero.paused .ctl .pl{display:block}
 .hero.playing{cursor:pointer}
-.row h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:20px 0 2px}
+.row h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:20px 0 2px;text-wrap:balance}   /* long titles (up to ~117 characters) break into even lines */
 .ja{margin:0 0 14px;color:var(--muted);font-size:16px}
 .facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin:0 0 16px;padding:12px 0;border-block:1px solid var(--line)}
 .facts div{display:flex;flex-direction:column}
