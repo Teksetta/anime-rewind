@@ -157,8 +157,20 @@ check(d.querySelectorAll('.layer').length === 0, 'Esc closes the detail');
     const n = d.querySelectorAll('#grid .tape').length;
     check(d.querySelectorAll('.layer').length === 0 && $('#results').classList.contains('on') && n > 0, `the button closes the details and the gallery shows ${n} tapes like ${picks.join(' and ')}`);
     check($('#rTitle').textContent.startsWith('More like') && !$('#likeEnd').hidden, 'the heading says "More like" with a Clear button');
+    { const on = [...d.querySelectorAll('#fGen .chip[aria-pressed=true]')].map(c => c.dataset.g || c.dataset.t);
+    check(picks.every(p => on.includes(p)) && on.length === picks.length, `the side panel shows ${picks.join(' and ')} ticked (Eli, Dec 18)`);
+    const c0 = [...d.querySelectorAll('#fGen .chip[aria-pressed=true]')].find(c => (c.dataset.g || c.dataset.t) === picks[0]); c0.click(); await sleep(200);
+    const n2 = d.querySelectorAll('#grid .tape').length, on2 = [...d.querySelectorAll('#fGen .chip[aria-pressed=true]')].map(c => c.dataset.g || c.dataset.t);
+    check(on2.length === 1 && on2[0] === picks[1] && $('#rTitle').textContent.includes(picks[1]) && !$('#rTitle').textContent.includes(picks[0]) && n2 > 0, `unticking ${picks[0]} in the side panel leaves more like ${picks[1]} (${n2} tapes)`); }
     $('#likeEnd').click(); await sleep(200);
-    check($('#likeEnd').hidden && !$('#rTitle').textContent.startsWith('More like'), 'Clear more like this ends it'); } }
+    check($('#likeEnd').hidden && !$('#rTitle').textContent.startsWith('More like') && !d.querySelector('#fGen .chip[aria-pressed=true]'), 'Clear more like this ends it and unticks the side panel');
+    d.querySelector('#grid .tape').click(); await sleep(fly ? 2200 : 600);
+    { const r2 = d.querySelector('.layer .row'), tg = r2 && r2.querySelector('.tagz .chip:not([data-genre])');
+    if (tg) { const name = tg.dataset.tag; tg.click(); await sleep(50); r2.querySelector('.likego').click(); await sleep(1200);
+      const tp = d.querySelector('#fGen .chip.tagpick[aria-pressed=true]');
+      check(!!tp && tp.dataset.t === name && d.querySelectorAll('#grid .tape').length > 0, `a tag pick (${name}) shows as its own ticked chip after the genres`);
+      tp.click(); await sleep(200);
+      check(!d.querySelector('#fGen .chip.tagpick') && $('#likeEnd').hidden, 'unticking the last pick ends more like this'); } } } }
 
 check(!d.querySelector('#grid .tape .nm') && !!d.querySelector('#grid .tape .slv + .yr'), 'no name under the gallery tapes, the year line only (Eli, Dec 18)');
 
