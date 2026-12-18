@@ -1,0 +1,63 @@
+/* tape wall mock page. Tokens come from src/styles/theme.css; the canvas sits behind everything like the app's #wall. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body)}
+#wall{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+.bar{position:relative;z-index:2;padding:22px 32px 0;pointer-events:none;max-width:60ch}
+.bar h1{margin:0;font:700 30px/1 var(--font-label);letter-spacing:.02em;display:flex;align-items:center;gap:12px}
+.bar .tag{font:700 12px/1 var(--font-label);letter-spacing:.08em;text-transform:uppercase;background:var(--label-paper,#f6f3ee);color:var(--label-red,#e8442e);padding:6px 8px 4px;border-radius:5px}
+.bar p{margin:10px 0 0;color:var(--muted);font-size:15px;text-shadow:0 1px 8px var(--bg)}
+/* the card stands in for the question card, so you can judge the background with the page in front of it */
+.front{position:fixed;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;padding-right:var(--panel-w,420px)}
+body.nopanel .front{padding-right:0}
+.card{pointer-events:auto;width:min(560px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-card);padding:26px 28px 24px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 24px 60px rgba(0,0,0,.35);transition:opacity .3s}
+body.nocard .card{opacity:0;pointer-events:none}
+.card .counter{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.card .counter .lcd,.lcd{background:#060507;border-radius:8px;padding:6px 12px 4px;font:400 24px/1 var(--font-lcd);color:var(--vcr);text-shadow:0 0 10px rgba(18,232,240,.45);white-space:pre}
+.card .counter .lbl{font-size:14px;color:var(--muted)}
+.card h3{margin:0 0 6px;font:800 26px/1.15 var(--font-body)}
+.card .hint{margin:0 0 16px;color:var(--muted);font-size:14px;min-height:1em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{appearance:none;text-align:left;display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--solid);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;cursor:pointer}
+.opt kbd{font:400 20px/1 var(--font-lcd);color:var(--vcr);background:#060507;border-radius:6px;padding:4px 7px 2px}
+.opt b{display:block;font-size:15px}
+.opt span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt:focus-visible,.key:focus-visible,.dir:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cnav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
+.cnav .fit{font:400 22px/1 var(--font-lcd);color:var(--vcr)}
+/* the rewind burst: the readout in the corner and a few tracking lines, like a VCR in fast rewind */
+.rew{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .15s}
+.rew.on{opacity:1}
+.rew .lcd{position:absolute;left:32px;bottom:28px;font-size:30px}
+.rew::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(255,255,255,.035) 3px 4px);mix-blend-mode:screen}
+.rew::after{content:"";position:absolute;left:0;right:0;height:14vh;top:var(--band,40%);background:linear-gradient(180deg,transparent,rgba(255,255,255,.06) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.06) 60%,transparent);filter:blur(1px)}
+body.lights-on .rew::before{background:repeating-linear-gradient(180deg,transparent 0 3px,rgba(0,0,0,.04) 3px 4px);mix-blend-mode:multiply}
+/* the panel: switcher, the sample answers' readout, Tune */
+.panel{position:fixed;top:16px;right:16px;bottom:16px;width:calc(var(--panel-w,420px) - 32px);z-index:3;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-card);padding:18px 20px 20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.nopanel .panel{top:auto;bottom:16px;width:auto;padding:0;background:none;border:0;backdrop-filter:none;overflow:visible}
+body.nopanel .panel>*:not(.hide){display:none}
+.panel .hide{position:absolute;top:14px;right:14px}
+body.nopanel .panel .hide{position:static}
+.panel h2{margin:18px 0 10px;font:700 13px/1 var(--font-label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.panel h2:first-of-type{margin-top:2px}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dir{appearance:none;border:2px solid var(--line);background:var(--solid);color:var(--ink);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit}
+.dir b{display:block;font:700 15px/1.15 var(--font-label)}
+.dir span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.dir[aria-pressed="true"]{border-color:var(--vcr);box-shadow:0 0 0 1px var(--vcr),0 0 14px rgba(18,232,240,.25)}
+.about{font-size:14px;line-height:1.45;color:var(--muted);margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.key{appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px/1 var(--font-body);padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.35)}
+.key[aria-pressed="true"]{background:var(--label-paper,#f6f3ee);color:var(--label-red,#e8442e);border-color:transparent}
+.key:disabled{opacity:.38;cursor:default}
+.key.small{font-size:12px;padding:7px 10px}
+.tune{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.tune summary{cursor:pointer;font:700 13px/1 var(--font-label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.tune h3{margin:14px 0 8px;font:700 12px/1 var(--font-label);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.trow{display:grid;grid-template-columns:1fr 110px 52px;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}
+.trow input{width:100%;accent-color:var(--vcr)}
+.trow output{font:400 20px/1 var(--font-lcd);color:var(--vcr);text-align:right}
+.note{font-size:12px;color:var(--muted);margin:14px 0 0;line-height:1.4}
+@media (max-width:900px){:root{--panel-w:0px}.panel{left:16px;width:auto;top:auto;max-height:46vh}.front{align-items:start;padding-top:120px}}
+@media (prefers-reduced-motion:reduce){.rew{display:none}}
