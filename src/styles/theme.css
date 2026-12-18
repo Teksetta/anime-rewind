@@ -42,6 +42,7 @@ body.lights-on{--bg:#ece7de;--ink:#1d1b18;--muted:#5f594f;--panel:rgba(247,244,2
   --neon-exit-depth:1;            /* how far back it goes (1 = as far as it came from, 2 = twice that) */
   --neon-fade-gap:150ms;          /* beat of black before the page and the top-bar sign draw in */
   --lockup-h:clamp(18px,2.2vw,28px);  /* letter height of the one-line "Ramen REWIND" in the top bar */
+  --logo-h:clamp(36px,3.6vw,48px);   /* height of the ramen bowl logo in the top bar (CONFIG.topLogo 'bowl') */
   --lockup-left:16px;             /* gap between the screen edge and the top bar sign */
   --day-backer:#ffffff;           /* lights on: colour of the see-through fill behind the sign's tubes */
   --day-backer-a:.55;             /* how solid that fill is (0 = none, 1 = solid) */

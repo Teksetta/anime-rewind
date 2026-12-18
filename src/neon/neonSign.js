@@ -267,11 +267,15 @@ const bP = new THREE.Box2(bP0.min.clone().multiplyScalar(lockK), bP0.max.clone()
 /* in the bar the bowl leads the line, a little taller than the words (it spills a few pixels above and below the
    words' slot, into the bar's own height), everything centred on one line */
 const bB = BOWL ? bounds([...markPL, ...arrowL]) : null, BOWL_K = 1.35, GAP_B = 0.2;
-const kB = BOWL ? BOWL_K*(bL.max.y - bL.min.y)/(bB.max.y - bB.min.y) : 1;
+/* Dec 18 (Eli: "kill the wordmark but keep the logo and make it bigger"): with CONFIG.topLogo 'bowl' the bar shows the
+   ramen bowl alone, sized by --logo-h in theme.css; 'lockup' brings back the bowl + "Ramen REWIND" line */
+const BAR_BOWL = BOWL && CONFIG.topLogo !== 'lockup';
+const kB = BAR_BOWL ? 1 : BOWL ? BOWL_K*(bL.max.y - bL.min.y)/(bB.max.y - bB.min.y) : 1;
 const wB = BOWL ? kB*(bB.max.x - bB.min.x) + GAP_B : 0;
-const HW = wB + (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
-const HH = Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
+const HW = BAR_BOWL ? bB.max.x - bB.min.x : wB + (bP.max.x - bP.min.x) + LOCK_GAP + (bC.max.x - bC.min.x);
+const HH = BAR_BOWL ? bB.max.y - bB.min.y : Math.max(bP.max.y - bP.min.y, bC.max.y - bC.min.y);
 const lockB = BOWL ? new THREE.Vector2(-HW/2 - kB*bB.min.x, -kB*(bB.min.y + bB.max.y)/2) : new THREE.Vector2();
+if (BAR_BOWL) B.classList.add('bar-bowl');
 const lockP = new THREE.Vector2(-HW/2 + wB - bP.min.x, -(bP.min.y + bP.max.y)/2);
 const lockC = new THREE.Vector2(-HW/2 + wB + (bP.max.x - bP.min.x) + LOCK_GAP - bC.min.x, -(bC.min.y + bC.max.y)/2);
 D.documentElement.style.setProperty('--lockup-ratio', (HW/HH).toFixed(3));
@@ -313,7 +317,7 @@ try {
       const d = rings.map(r => 'M' + r.map(v => P(v, k, o)).join('L') + 'Z').join('');
       out.push(`<path class="${cls} solid" d="${d}" fill-rule="evenodd" stroke-width="${f(TUBE_R*2*k)}"/>`);
     } };
-    solid(pinkL, lockK, lockP, 'p', true); solid(letterL, 1, lockC, 'c'); line(arrowL, BOWL ? kB : 1, BOWL ? lockB : lockC, 'c'); line(markPL, kB, lockB, 'p');
+    if (!BAR_BOWL){ solid(pinkL, lockK, lockP, 'p', true); solid(letterL, 1, lockC, 'c'); } line(arrowL, BOWL ? kB : 1, BOWL ? lockB : lockC, 'c'); line(markPL, kB, lockB, 'p');
     /* lights on only: a light see-through fill behind the arrow tubes (Eli, Dec 16: "in light mode lets fill the back in with a
        light transparent fill"; since Dec 17 the letters are solid, so it backs the arrows only). Knobs in theme.css */
     home0.insertAdjacentHTML('beforeend', `<svg class="lockup-day" aria-hidden="true" viewBox="${f(-HW/2)} ${f(-HH/2)} ${f(HW)} ${f(HH)}" preserveAspectRatio="xMinYMid meet"><g class="bk">${back.join('')}</g>${out.join('')}</svg>`);
@@ -567,7 +571,8 @@ function setLockup(on){         // on: "Ramen" and "REWIND" side by side; off: s
   lineB.position.set(on ? lockB.x : 0, on ? lockB.y : 0, 0);
   lineB.scale.setScalar(on ? kB : 1);
   switchBox.visible = chain.visible = !on;    // the pull chain belongs to the title screen, not the bar
-  for (const f of fogs) f.scale.set(on ? 1.3 : 1, on ? 0.3 : 1, 1);
+  if (BAR_BOWL) lineP.visible = lineC.visible = !on;   // the bar shows the bowl alone
+  for (const f of fogs) f.scale.set(on ? (BAR_BOWL ? 0.32 : 1.3) : 1, on ? (BAR_BOWL ? 0.55 : 0.3) : 1, 1);
 }
 setLockup(false);   /* start stacked; the arrows version also needs OFF applied */
 // the slot in the top bar: the #home button is sized by CSS to the lockup (height --lockup-h, width from the

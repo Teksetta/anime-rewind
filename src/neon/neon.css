@@ -12,6 +12,8 @@ body.neon-live #home{height:var(--lockup-h);width:calc(var(--lockup-h) * var(--l
 /* in the bar, the glow and haze fade out before the canvas edge instead of stopping in a line */
 #neon.home{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent),linear-gradient(#0000,#000 30%,#000 70%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 calc(100% - 90px),transparent),linear-gradient(#0000,#000 30%,#000 70%,#0000);mask-composite:intersect}
 @media(max-width:760px){body.neon-live #home{max-width:calc(100% - 116px)}}
+/* the bowl alone in the bar (CONFIG.topLogo 'bowl'): taller than the word line, as wide as the bowl */
+body.neon-live.bar-bowl #home{height:var(--logo-h);width:calc(var(--logo-h) * var(--lockup-ratio,1.1))}
 /* lights on: the same lockup as a flat drawing of the tubes, switched off in daylight (tinted glass with a highlight) */
 #home .lockup-day{display:none}
 body.neon-live.lights-on #home .lockup-day{display:block;position:absolute;left:0;top:0;height:100%;width:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}

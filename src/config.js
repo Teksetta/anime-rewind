@@ -9,6 +9,8 @@ export const CONFIG={pushBack:.92,blur:7,wallCount:68,wallTitles:60,swapEvery:.9
   neonSign:true,
   // The neon mark after REWIND: 'bowl' (the ramen bowl from Eli's Firefly reference: pink bowl, cyan steam and ◀◀, Dec 18) or 'arrows' (the original traced rewind arrows).
   signMark:'bowl',
+  // The top-left logo once the sign docks: 'bowl' (the ramen bowl alone, sized by --logo-h in styles/theme.css; Eli, Dec 18) or 'lockup' (the bowl plus "Ramen REWIND" on one line).
+  topLogo:'bowl',
   soundOn:true,
   switchClickVolume:1,      /* rocker switch click volume (placeholder click made in code) */       // sound starts on; the Sound button turns it off and remembers the choice
   // "What did you love growing up?" pictures. Anime picks use the catalog cover when that title is in the data.
