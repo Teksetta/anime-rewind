@@ -122,6 +122,10 @@ check(d.querySelectorAll('.layer .stage .case').length === 1, 'switching tapes l
 { const pv = d.querySelector('.layer .navpk[data-pk="-1"]'), t0 = d.querySelectorAll('.layer .row h2')[0].textContent;
   check(!pv.classList.contains('none') && pv.querySelector('.pkt span').textContent === t0, `after a step the previous arrow's card names the tape before (${t0})`); }
 d.querySelector('.layer .stage .case').click(); await sleep(300);
+{ const fk = d.querySelector('.layer .vkey[data-vk=flip]'), ek = d.querySelector('.layer .vkey[data-vk=eject]');
+  check(fk && ek && !fk.textContent.trim() && !ek.textContent.trim() && fk.getAttribute('aria-label') && ek.title, 'Flip and Eject keys sit under the tape, icon only, named for screen readers (Eli, Dec 18)');
+  if (fk && d.querySelector('.layer .stage .case')) { check(fk.disabled && !ek.disabled, 'the flat tape has no back, so Flip is dimmed and Eject is live');
+    const was = ek.getAttribute('aria-pressed'); ek.click(); await sleep(300); check(ek.getAttribute('aria-pressed') !== was, `Eject slides the cassette and the key follows (${was} to ${ek.getAttribute('aria-pressed')})`); } }
 check(!realCat || !$('#fAudio'), 'audio filter hidden when the data has no sub/dub');
 check(!realCat || /AniList|JustWatch/.test(row.textContent) || !row.querySelector('.where'), 'where-to-watch names its source');
 d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await sleep(100);

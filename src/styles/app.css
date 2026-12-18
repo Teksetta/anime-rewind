@@ -216,6 +216,17 @@ body.tune-no-dim #wall.frozen{filter:blur(10px)}
 @media (min-width:761px){.pin .ptitle{display:none}}   /* nothing under the big tape on desktop (Eli, Dec 17 call: "Nothing."); the phone layout keeps it in the shrunk bar */
 .pin .tip{font-size:13px;color:var(--muted);text-align:center;opacity:0;transition:opacity .6s ease}
 .pin .tip.show{opacity:1}
+.pin .vkeys{display:flex;gap:10px;justify-content:center;padding:4px 0 2px}   /* Flip and Eject: icon-only VCR keys under the tape (Eli, Dec 18) */
+.pin .vkey{width:52px;height:40px;display:grid;place-items:center;padding:0;border-radius:6px;border:1px solid var(--line);background:var(--solid);color:var(--ink);cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -3px 0 #0000002e,0 2px 6px -3px #0008;transition:transform .08s ease,box-shadow .08s ease,opacity .2s ease}
+.pin .vkey:hover:not(:disabled){border-color:var(--ink)}
+.pin .vkey:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -1px 0 #0000002e,0 1px 3px -2px #0008}
+.pin .vkey:focus-visible{outline:2px solid var(--accent,#e8442e);outline-offset:2px}
+.pin .vkey:disabled{opacity:.35;cursor:default}
+.pin .vkey svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pin .vkey svg .fill{fill:currentColor;stroke:none}
+.pin .vkey[aria-pressed=true] svg{transform:rotate(180deg)}   /* tape out: the same key points back in */
+.pin .vkey svg{transition:transform .25s ease}
 .rows{padding:12px clamp(16px,3vw,36px) 40vh}
 .row{padding:0 0 calc(var(--row-space,160px) / 2)}
 /* the row's scroll-fade mask stops at the row's own edges, and it was cutting off the More like this spines past the

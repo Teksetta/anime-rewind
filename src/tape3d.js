@@ -450,7 +450,7 @@ export function tape3DStage(stage, opts) {
      with the sleeve it's in; with the cassette out, the cassette stays where it is and the sleeve comes forward just enough
      to clear it while it turns. A click on a turned sleeve turns it back to the front first, then slides the cassette. ---------- */
   const TAU = Math.PI * 2, RAD = Math.PI / 180;
-  const SP = { y: 0, v: 0, x: 0, vx: 0, goal: 0, drag: false, id: null, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, vel: 0, moved: 0, quiet: false, then: null };
+  const SP = { y: 0, v: 0, x: 0, vx: 0, goal: 0, drag: false, id: null, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, vel: 0, moved: 0, quiet: false, then: null, pend: false };
   const snum = (k, d) => { const v = parseFloat(opts.cssv(k)); return isNaN(v) ? d : v; };
   const spring = () => { const k = Math.max(1, snum('--spin-stiffness', 90)), z = Math.max(.05, snum('--spin-damping', .7)); return { k, c: 2 * z * Math.sqrt(k) }; };
   const spinStill = () => !SP.drag && SP.y === SP.goal && SP.v === 0 && SP.x === 0 && SP.vx === 0;
@@ -459,6 +459,7 @@ export function tape3DStage(stage, opts) {
   /* the slide's spring has a long soft tail, so "in" and "out" don't wait for it to stop dead: in = all but home, out = well clear of the sleeve */
   const inside = () => !out && sGoal === 0 && su < .02, clearOut = () => out && sGoal === 1 && su > .85, canSpin = () => inside() || clearOut();
   function spinStep(dt) {
+    if (SP.pend && !SP.drag && canSpin() && !anims.length) { SP.pend = false; flipNow(); }   /* a Flip pressed mid-slide waits for the slide */
     if (SP.drag || dt <= 0) return;
     if (!spinStill()) {
       const { k, c } = spring(), n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
@@ -473,8 +474,26 @@ export function tape3DStage(stage, opts) {
     SP.goal = Math.round(proj / step) * step;
   }
   function spinTo(a) { SP.goal = a + Math.round((SP.y - a) / TAU) * TAU; }
+  /* the Flip and Eject keys under the tape (Eli, Dec 18: icon only, at the bottom of the tape's column). Flip turns the
+     sleeve to its other face; Eject slides the cassette out or back, and has nowhere to go while the back is showing */
+  const backShowing = () => Math.cos(SP.drag ? SP.y : SP.goal) < 0;
+  const keysBusy = () => !M || !cur || flying || anims.length > 0 || SP.drag;
+  function flipNow() {
+    SP.then = null; spinTo(Math.round(SP.goal / Math.PI) * Math.PI + Math.PI);
+    if (!motion) { const w = Math.round(SP.goal / TAU) * TAU; SP.goal -= w; SP.y = SP.goal; SP.v = SP.x = SP.vx = 0; applySpin(); dirty = true; }
+  }
+  function flipKey() { if (keysBusy()) return; if (canSpin()) flipNow(); else SP.pend = true; }
+  function ejectKey() {
+    if (keysBusy() || backShowing()) return;
+    SP.pend = false;
+    const go = () => { if (!M || !cur || flying || anims.length) return; out ? tuck() : reveal(); };
+    if (spinFront()) go(); else { spinTo(0); SP.then = go; }
+  }
+  let keySig = '';
+  function keyState() { return { flip: !keysBusy(), eject: !keysBusy() && !backShowing(), out: !!out, back: backShowing() }; }
+  function keysTell() { if (!opts.onKeys) return; const k = keyState(), sig = [k.flip, k.eject, k.out, k.back].join(); if (sig !== keySig) { keySig = sig; opts.onKeys(k); } }
   /* straight back to the front, no motion: a new tape, the flight, or a slide the app starts itself */
-  function spinSnap() { if (SP.drag) { SP.drag = false; hit.classList.remove('grab'); } SP.then = null; if (SP.y || SP.x || SP.v || SP.vx || SP.goal) { SP.y = SP.goal = SP.v = SP.x = SP.vx = 0; applySpin(); } }
+  function spinSnap() { if (SP.drag) { SP.drag = false; hit.classList.remove('grab'); } SP.then = null; SP.pend = false; if (SP.y || SP.x || SP.v || SP.vx || SP.goal) { SP.y = SP.goal = SP.v = SP.x = SP.vx = 0; applySpin(); } }
   const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3();
   const corners = (cx, cy, cz, hw, hh, hd, q, o) => { for (const a of [-1, 1]) for (const b of [-1, 1]) for (const d of [-1, 1]) { _v.set(a * hw, b * hh, d * hd).applyQuaternion(q); o.x0 = Math.min(o.x0, cx + _v.x); o.x1 = Math.max(o.x1, cx + _v.x); o.y0 = Math.min(o.y0, cy + _v.y); o.y1 = Math.max(o.y1, cy + _v.y); o.z0 = Math.min(o.z0, cz + _v.z); o.z1 = Math.max(o.z1, cz + _v.z); } return o; };
   const bnds = () => ({ x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity });
@@ -724,6 +743,7 @@ export function tape3DStage(stage, opts) {
   function frame(now) {
     if (!stage.isConnected) { destroy(); return; }
     raf = requestAnimationFrame(frame);
+    keysTell();
     for (const a of [...anims]) {
       if (!a.alive()) { anims.splice(anims.indexOf(a), 1); a.res(); continue; }
       const f = (now - a.start) / a.dur; if (f < 0) continue;
@@ -861,6 +881,7 @@ export function tape3DStage(stage, opts) {
     /* the sleeve's back again, e.g. once the character pictures for it have loaded */
     repaint(t) { if (!M || !cur || (t && t.id !== cur.id)) return; const A = pile.art; if (!A || A.t !== cur) return; paintSleeve(M.slvC, M.I.slv.color, A.cov, cur, A.ban, opts.back, 1); M.slvT.needsUpdate = true; dirty = true; },
     spinAngle: () => SP.y,
+    flip: flipKey, eject: ejectKey, keys: keyState,
     _spin: () => { if (!M) return null; applySpin(); const sg = M.sg; _e.set(sg.rotation.x, sg.rotation.y, 0); _q.setFromEuler(_e);
       const sb = corners(sg.position.x, sg.position.y, sg.position.z, M.SW / 2, M.SH / 2, M.ST / 2, _q, bnds()), p = M.piv.position; _qc.copy(M.piv.quaternion);
       const cb = corners(p.x, p.y, p.z, M.CW / 2, M.CH / 2, M.CT / 2, _qc, bnds());

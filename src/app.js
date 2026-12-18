@@ -430,8 +430,10 @@ function show(id){['welcome','quiz','results'].forEach(v=>$('#'+v).classList.tog
 /* ---------- the selected tape: a sleeve with the cassette sliding out of it ---------- */
 const revealKind=()=>cssv('--tape-reveal')==='under'?'under':'side';
 function caseHTML(t){return `<div class="case" role="button" tabindex="0" aria-label="${esc(t.title)}: slide the tape in or out"><div class="cas"><div class="ctop"><i></i><em>VHS</em><i></i></div><div class="wn l"><i class="reel"></i></div><div class="lab"><div class="stk"><div class="hd"><span>☐ SP ☐ LP</span><span>☐ MONO ☐ STEREO</span><span>NOISE REDUCTION ☐ ON ☐ OFF</span></div><div class="art"><img src="${ART[t.id].hero}" alt=""><b>${esc(t.title)}</b></div></div></div><div class="wn r"><i class="reel"></i></div></div><div class="shell"><img src="${ART[t.id].url}" alt=""><div class="sheen"></div></div></div>`}
-function tapeStage(stage){
+function tapeStage(stage,onKeys){
   let cur=null,busy=null,want=null;
+  /* the Flip and Eject keys: the flat sleeve has no back, so only Eject does anything here */
+  const tell=()=>{if(onKeys)onKeys({flip:false,eject:!!cur,out:!!(cur&&cur.out),back:false})};
   /* one geometry for both reveals; sizes scale with the column so the tape fills it */
   const geo=c=>{const v=revealKind(),SW=stage.clientWidth||300,SH=stage.clientHeight||0,ratio=v==='side'?.6/.66:(.6/.66-.12+.9*103/187);
     const W=Math.max(120,Math.min(SW,SH?SH/ratio:SW)),sx=v==='side'?0:.2*W,sw=.6*W,sh=sw/.66,cw=.9*W,ch=cw*103/187,left=.05*W,top=sh-.12*W,s=.9;
@@ -441,14 +443,14 @@ function tapeStage(stage){
     c.v=v;c.G={start:T(inX,inY,90,s),side:T(sx+sw-.26*.54*W+.27*W,inY,0,.6),mid:T(inX,sh+cw*s/2+.03*W,90,s),under:'translate(0px,0px) rotate(0deg) scale(1)'};return c.G};
   const stopAnims=c=>{if(c&&c.tape.getAnimations)c.tape.getAnimations().forEach(a=>a.cancel())};
   const fade=(el,from,to,dur,ease)=>MOTION&&el.animate?el.animate([from,to],{duration:dur,easing:ease,fill:'forwards'}).finished.catch(()=>{}):Promise.resolve();
-  function out(c,instant,dl){geo(c);stopAnims(c);const end=c.G[c.v];c.out=true;
+  function out(c,instant,dl){geo(c);stopAnims(c);const end=c.G[c.v];c.out=true;tell();
     if(instant||!MOTION||!c.tape.animate){c.tape.style.transform=end;return Promise.resolve()}
     c.tape.style.transform=c.G.start;const side=c.v==='side',delay=dl!=null?dl:ms('--reveal-delay',350);
     const k=side?[{transform:c.G.start},{transform:end}]:[{transform:c.G.start},{transform:c.G.mid,offset:.45,easing:'cubic-bezier(.5,0,.3,1)'},{transform:end}];
     const a=c.tape.animate(k,{duration:side?ms('--reveal-side',1000):ms('--reveal-under',1900),delay,easing:side?'cubic-bezier(.2,.7,.2,1)':'ease-out',fill:'both'});
     setTimeout(()=>{if(c===cur&&c.out)sfx('clunk')},delay);
     return a.finished.then(()=>{c.tape.style.transform=end;a.cancel()}).catch(()=>{})}
-  function back(c){geo(c);stopAnims(c);c.out=false;sfx('tick');if(!MOTION||!c.tape.animate){c.tape.style.transform=c.G.start;return}
+  function back(c){geo(c);stopAnims(c);c.out=false;tell();sfx('tick');if(!MOTION||!c.tape.animate){c.tape.style.transform=c.G.start;return}
     const from=c.G[c.v],k=c.v==='side'?[{transform:from},{transform:c.G.start}]:[{transform:from},{transform:c.G.mid,offset:.55},{transform:c.G.start}];
     const a=c.tape.animate(k,{duration:c.v==='side'?450:900,easing:'ease-in-out',fill:'both'});a.finished.then(()=>{c.tape.style.transform=c.G.start;a.cancel()}).catch(()=>{})}
   function build(t){const w=document.createElement('div');w.innerHTML=caseHTML(t);const el=w.firstElementChild;stage.append(el);
@@ -458,16 +460,16 @@ function tapeStage(stage){
   /* switching tapes: the old one leaves completely, then the new one comes in and slides out. Never both at once. */
   async function run(){while(want){const {t,dir,o}=want;want=null;
       if(cur&&cur.t.id===t.id){if(!cur.out)await out(cur,o.instant);continue}
-      const old=cur;cur=null;
+      const old=cur;cur=null;tell();
       if(old){stopAnims(old);if(!o.instant)await fade(old.el,{transform:'none',opacity:1},{transform:`translateY(${-dir*35}%)`,opacity:0},ms('--swap-out',360),'cubic-bezier(.5,0,.75,0)');old.el.remove()}
       if(want)continue;
-      cur=build(t);const land=!o.instant&&!!o.gate;  /* fly-forward: arrives by air, so no slide-in; wait for the landing */
+      cur=build(t);tell();const land=!o.instant&&!!o.gate;  /* fly-forward: arrives by air, so no slide-in; wait for the landing */
       if(!o.instant&&!land)await fade(cur.el,{transform:`translateY(${dir*35}%)`,opacity:0},{transform:'none',opacity:1},ms('--swap-in',520),'cubic-bezier(.2,.8,.2,1)');
       if(want)continue;
       if(land){if(o.onRest){const b=cur.shell.getBoundingClientRect();o.onRest({left:b.left,top:b.top,width:b.width,height:b.height,yaw:0,depth:.22})}await o.gate;if(want)continue}
       await out(cur,o.instant,land?ms('--fly-reveal-delay',120):null)}
     busy=null}
-  return{pile3d:()=>false,show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
+  return{pile3d:()=>false,flip(){},eject(){if(cur)cur.out?back(cur):out(cur)},show(t,dir=1,o={}){want={t,dir,o};if(busy){if(!(cur&&cur.t.id===t.id))stopAnims(cur);return busy}return busy=run()},
     spin(on){if(cur)cur.tape.classList.toggle('spin',on)},
     resize(){if(!cur)return;const running=cur.tape.getAnimations&&cur.tape.getAnimations().length;geo(cur);if(!running)cur.tape.style.transform=cur.out?cur.G[cur.v]:cur.G.start}}}
 
@@ -475,15 +477,16 @@ function tapeStage(stage){
 const HI={};
 const art3d=t=>HI[t.id]||(HI[t.id]={cover:drawCover(t,780,1404),banner:drawCover(t,900,420,false),coverUrl:REAL&&t.art.cover||null,bannerUrl:REAL&&(t.art.banner||t.art.cover)||null,load:realImg});
 const use3dTape=()=>CONFIG.vhs3d!==false&&realGL();
-function tapeStageAuto(stage){
-  if(!use3dTape())return tapeStage(stage);
+function tapeStageAuto(stage,onKeys){
+  if(!use3dTape())return tapeStage(stage,onKeys);
   let impl;
   impl=tape3DStage(stage,{motion:MOTION,ms,cssv,base:CONFIG.vhsBase||'vhs/',sleeve:CONFIG.vhsSleeve,art:art3d,pileShape,
     back:(x,X,Y,W,H,t)=>BACKS[backFor(t)].paint(x,X,Y,W,H,t),   /* the back of the box: one of three designs, picked by the show (backs.js RULES) */
-    onFail(){const last=impl&&impl.current();impl=tapeStage(stage);if(last)impl.show(last,1,{instant:true})}});
+    onKeys,
+    onFail(){const last=impl&&impl.current();impl=tapeStage(stage,onKeys);if(last)impl.show(last,1,{instant:true})}});
   /* the back's character pictures, once each, where the image host allows it; the back repaints as they arrive */
   const backArt=t=>{if(REAL&&t)loadBackArt(t,s=>impl&&impl.repaint&&impl.repaint(s),realImg)};
-  return{show:(t,d,o)=>{backArt(t);return impl.show(t,d,o)},spin:on=>impl.spin(on),resize:()=>impl.resize(),pile3d:()=>!!(impl&&impl.hasPile&&impl.hasPile()),
+  return{flip:()=>impl.flip&&impl.flip(),eject:()=>impl.eject&&impl.eject(),show:(t,d,o)=>{backArt(t);return impl.show(t,d,o)},spin:on=>impl.spin(on),resize:()=>impl.resize(),pile3d:()=>!!(impl&&impl.hasPile&&impl.hasPile()),
     can3d:()=>!!(impl&&impl.ready3d&&impl.ready3d()),fly3d:(s,o)=>impl&&impl.fly3d?impl.fly3d(s,o):null}}
 
 /* ---------- fly-forward: click a tape on the shelf and it spins toward you, stops hard where the big tape sits,
@@ -774,6 +777,14 @@ function spineTiles(root){if(!root||CONFIG.spineShots3d===false||!use3dTape())re
 /* a side-scroll row fades out on the side that has more to see */
 function hsEdge(h){const m=h.scrollWidth-h.clientWidth;h.classList.toggle('more-l',h.scrollLeft>2);h.classList.toggle('more-r',m>2&&h.scrollLeft<m-2)}
 const navPk=(d,lab,path)=>`<span class="navpk" data-pk="${d}"><button class="icon-btn" data-nav="${d}" aria-label="${lab}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg></button><span class="pkcard" aria-hidden="true"><img alt=""><span class="pkt"><b></b><span></span></span></span></span>`;
+/* the tape's two keys, VCR style, at the bottom of its column (Eli, Dec 18: "icon only and at the bottom of that column... No
+   words"). Flip turns the sleeve to its other face; Eject slides the cassette out and back. Each says what it does in its
+   tooltip and to a screen reader only, and is dimmed when it has nowhere to go (Eject while the back is showing) */
+const VKEYS=`<div class="vkeys" role="group" aria-label="Tape controls"><button type="button" class="vkey" data-vk="flip" aria-label="Turn the tape around" title="Turn the tape around" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="15" rx="1"/><path d="M6.5 10.6C4.3 11.1 3 11.9 3 12.8c0 1.8 4 3.2 9 3.2s9-1.4 9-3.2c0-.9-1.3-1.7-3.5-2.2"/><path d="M15.4 9.2l2.1 1.4-1.4 2.1"/></svg></button><button type="button" class="vkey" data-vk="eject" aria-label="Eject the tape" title="Eject the tape" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 5l7 8H5z"/><rect class="fill" x="5" y="16" width="14" height="3" rx=".5"/></svg></button></div>`;
+function vkeys(el,k){const f=el.querySelector('[data-vk=flip]'),e=el.querySelector('[data-vk=eject]');if(!f||!e)return;
+  f.disabled=!k.flip;const fl=k.back?'Turn the tape to the front':'Turn the tape around';f.setAttribute('aria-label',fl);f.title=fl;
+  e.disabled=!k.eject;e.setAttribute('aria-pressed',String(!!k.out));const el2=k.out?'Put the tape back in':'Eject the tape';e.setAttribute('aria-label',el2);e.title=el2}
+function vkeysWire(el,L){el.querySelector('[data-vk=flip]').onclick=()=>L.stg.flip();el.querySelector('[data-vk=eject]').onclick=()=>L.stg.eject()}
 function openDetail(list,i,fromImg,flyFrom){
   /* the details page holds the clicked tape and the 48 around it, not the whole gallery (Dec 17: ~690 rows froze it);
      the counter still counts across the whole list */
@@ -783,11 +794,11 @@ function openDetail(list,i,fromImg,flyFrom){
   el.innerHTML=`<div class="scrim"></div><div class="dwrap"><div class="dbg" aria-hidden="true"><img alt=""><img alt=""></div><div class="dbar"><span class="ct"></span>
    ${navPk(-1,'Previous tape','M15 6l-6 6 6 6')}${navPk(1,'Next tape','M9 6l6 6-6 6')}
    <button class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
-   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div></div><div class="rows">${list.map((t,k)=>`<section class="row" data-i="${k}" aria-label="${esc(t.title)}"></section>`).join('')}</div></div></div></div>`;
+   <div class="dscroll"><div class="dgrid"><div class="pin"><div class="stage"><div class="pile" aria-hidden="true"></div></div><div class="ptitle"></div><div class="pseasons" hidden></div><div class="tip">Click the tape to slide it in or out. Arrow keys step through.</div>${VKEYS}</div><div class="rows">${list.map((t,k)=>`<section class="row" data-i="${k}" aria-label="${esc(t.title)}"></section>`).join('')}</div></div></div></div>`;
   $('#layers').append(el);
   const L={el,list,active:i,pending:i,last:0,from:fromImg,scroll:el.querySelector('.dscroll'),stage:el.querySelector('.stage'),pin:el.querySelector('.pin'),rows:[...el.querySelectorAll('.row')]};
   L.fly=F;if(F)L.stage.classList.add('landing');stack.push(L);depths();
-  L.stg=tapeStageAuto(L.stage);L.hero=heroCtl(on=>L.stg.spin(on));
+  L.stg=tapeStageAuto(L.stage,k=>vkeys(el,k));vkeysWire(el,L);L.hero=heroCtl(on=>L.stg.spin(on));
   L.setUI=k=>{const t=list[k];el.querySelector('.ct').textContent=`${String(k+1+off).padStart(2,'0')} / ${String(total).padStart(2,'0')}`;el.querySelector('.ptitle').textContent=t.title;L.peekFill(k)};
   const pad2=n=>String(n).padStart(2,'0');
   L.peekFill=k=>el.querySelectorAll('.navpk').forEach(p=>{const d=+p.dataset.pk,j=k+d,t=list[j],b=p.querySelector('button'),nm=d<0?'Previous':'Next';

@@ -32,7 +32,7 @@ const ms = (n, d) => d, cssv = n => w.document.documentElement.style.getProperty
 const t = { id: 'x', title: 'Cowboy Bebop', art: {}, seasons: 4 };
 const pileShape = t => Array.from({ length: Math.min(t.seasons || 1, 5) - 1 }, (_, j) => ({ dx: j % 2 ? .02 : -.02, yaw: j % 2 ? 3 : -3, dz: j === 2 ? .1 : 0, flip: j === 1, v: 1, tint: j / 3, shade: j ? .5 : -.5, alt: j / 3, pan: .5, stripe: j / 3 }));
 const backs = [];
-const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, back: (x, X, Y, W, H, t) => backs.push([t.title, W, H]), onFail: () => errs.push('FELL BACK to flat') });
+let KEYS = null; const S = w.tape3DStage(st, { motion: true, ms, cssv, base: 'vhs/', sleeve: 'tex/slv_08.jpg', art: () => ({ cover: new w.Image(), banner: new w.Image() }), pileShape, back: (x, X, Y, W, H, t) => backs.push([t.title, W, H]), onFail: () => errs.push('FELL BACK to flat'), onKeys: k => { KEYS = k; } });
 const done = S.show(t, 1, { gate, onRest: i => rest = i });
 const sleep = m => new Promise(r => setTimeout(r, m));
 for (let i = 0; i < 60 && !rest; i++) await sleep(100);
@@ -125,7 +125,19 @@ check(S._pile().n === 0, 'switching to a one-season show clears the pile');
   { const e = new w.MouseEvent('pointermove', { clientX: 400, clientY: 300, buttons: 0, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: 7 }); Object.defineProperty(e, 'pointerType', { value: 'mouse' }); st.querySelector('.t3d-hit').dispatchEvent(e); }
   check(!S._spin().drag, 'a mouse move with no button held ends a drag whose release was missed');
   pe('pointerdown', 200); pe('pointermove', 240); w.dispatchEvent(new w.Event('blur')); check(!S._spin().drag, 'so does the window losing focus');
-  await sleep(2000); }
+  await sleep(2000);
+  /* Eli, Dec 18: the Flip and Eject keys under the tape */
+  check(KEYS && KEYS.back === (Math.cos(S._spin().y) < 0) && KEYS.flip, `the keys know which face is showing (${KEYS && KEYS.back ? 'back' : 'front'})`);
+  if (KEYS.back) { S.flip(); await sleep(2500); }
+  a = S._spin(); check(a.out && a.y === 0 && KEYS && KEYS.flip && KEYS.eject && KEYS.out && !KEYS.back, 'with the cassette out and the front showing, both keys are live and Eject reads as out');
+  S.flip(); await sleep(2500); a = S._spin();
+  check(Math.abs(Math.abs(a.y) - Math.PI) < 1e-9 && a.out && KEYS.back && !KEYS.eject && KEYS.flip, 'Flip turns the sleeve to its back and Eject dims (nowhere to go)');
+  S.eject(); await sleep(1500); check(S._spin().out, 'Eject does nothing while the back is showing');
+  S.flip(); await sleep(2500); a = S._spin(); check(a.y === 0 && !KEYS.back && KEYS.eject, 'Flip again turns it to the front and Eject comes back');
+  S.eject(); await sleep(1800); a = S._spin(); check(!a.out && !KEYS.out, 'Eject puts the cassette back');
+  S.flip(); await sleep(2500); a = S._spin(); check(!a.out && Math.abs(Math.abs(a.y) - Math.PI) < 1e-9, 'with the cassette inside, Flip turns the whole tape round');
+  S.flip(); await sleep(2500); S.eject(); await sleep(2600); a = S._spin(); check(a.out && a.y === 0, 'and back, then Eject slides it out again');
+  await sleep(500); }
 check(!!w.document.querySelector('.dwrap > canvas.t3d-shadow'), 'in the details panel the shadow is drawn on its own canvas under the text');
 check(errs.length === 0, 'model loads with no errors and no fallback' + (errs.length ? ': ' + errs.join(' | ') : ''));
 srv.close(); process.exit(bad ? 1 : 0);
